@@ -18,6 +18,32 @@ from sevm.commands import CommandResult
 from sevm.evaluate import Evaluator, make_eval_hook
 
 
+def test_function_name_completion():
+    from sevm.tui.app import _complete_function
+
+    assert _complete_function("break dep", ["deposit", "withdraw"]) == "break deposit"
+    assert _complete_function("tb wi", ["withdraw", "wipe"]) == "tb wi"
+    assert _complete_function("p dep", ["deposit"]) is None
+
+
+def test_tui_completes_function_name_on_tab(bank):
+    session, _proj, app, size = tui_app(bank)
+
+    async def body(pilot):
+        from textual.widgets import Input
+
+        prompt = app.query_one("#prompt", Input)
+        prompt.value = "break dep"
+        prompt.cursor_position = len(prompt.value)
+        await pilot.press("tab")
+        await pilot.pause()
+        return prompt.value, prompt.cursor_position
+
+    value, cursor = run_tui(session, app, size, body)
+    assert value == "break deposit"
+    assert cursor == len(value)
+
+
 def test_tui_renders_every_pane(bank):
     w3, proj_, contract, _callee, alice = bank
 
