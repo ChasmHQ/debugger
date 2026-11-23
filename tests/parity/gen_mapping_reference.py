@@ -314,6 +314,114 @@ def breakpoints_case() -> dict:
     return {"steps": steps}
 
 
+def locals_case() -> dict:
+    """The static locals index over the WorkshopVault AST, plus declaration pcs."""
+    from chasm_debugger.compile.importer import load_build_info
+    from chasm_debugger.locals import LocalsIndex, declaration_pcs, referenced_names
+    from chasm_debugger.srcmap import PcMap
+
+    root = Path(__file__).resolve().parents[2]
+    project = load_build_info(str(root / "examples" / "web-debugger" / "build-info.json"))
+    index = LocalsIndex(project.asts)
+
+    def var_json(var) -> dict:
+        return {
+            "ast_id": var.ast_id,
+            "name": var.name,
+            "type_string": var.type_string,
+            "location": var.location,
+            "kind": var.kind,
+            "file_id": var.file_id,
+            "start": var.start,
+            "length": var.length,
+            "scope_start": var.scope_start,
+            "scope_end": var.scope_end,
+            "statement_start": var.statement_start,
+            "statement_end": var.statement_end,
+            "function_id": var.function_id,
+            "index": var.index,
+            "end": var.end,
+            "slots": var.slots,
+            "display_type": var.display_type,
+            "modifier_owned": index.owned_by_modifier(var),
+        }
+
+    functions = []
+    for function_id in sorted(index.by_function):
+        entry = index.by_function[function_id]
+        functions.append(
+            {
+                "function_id": function_id,
+                "params": [var_json(var) for var in entry.params],
+                "returns": [var_json(var) for var in entry.returns],
+                "body": [var_json(var) for var in entry.body],
+            }
+        )
+
+    entries = [(function_id, entry) for function_id, entry in sorted(index.by_function.items())]
+    offsets = set()
+    for _, entry in entries:
+        for var in entry.all:
+            offsets |= {var.start, var.start - 1, var.start + var.length, var.scope_end - 1, var.scope_end}
+    visible = []
+    for function_id, _ in entries:
+        for offset in sorted(offsets):
+            visible.append(
+                {
+                    "function_id": function_id,
+                    "offset": offset,
+                    "vars": [var.ast_id for var in index.visible(function_id, offset)],
+                }
+            )
+
+    artifact = project.artifact("WorkshopVault")
+    line_indexes = {source.file_id: LineIndex(source.text) for source in project.sources.values() if source.file_id >= 0}
+    pc_map = PcMap(artifact.deployed_bytecode, artifact.deployed_source_map, line_indexes)
+    declarations = declaration_pcs(pc_map, index)
+
+    from chasm_debugger.locals.layout import stack_slots
+
+    slot_cases = [
+        ("uint256", "default"),
+        ("bool", "default"),
+        ("string", "memory"),
+        ("string", "calldata"),
+        ("bytes", "calldata"),
+        ("uint256[]", "calldata"),
+        ("uint256[]", "memory"),
+        ("function () external", "default"),
+        ("function () internal", "default"),
+        ("", "default"),
+        ("  uint256   storage  ", "default"),
+    ]
+
+    return {
+        "functions": functions,
+        "by_range": [
+            {
+                "file_id": var.file_id,
+                "start": var.start,
+                "length": var.length,
+                "ast_id": None if (found := index.at_range(var.file_id, var.start, var.length)) is None else found.ast_id,
+            }
+            for _, entry in entries
+            for var in entry.all
+        ],
+        "by_ast_id": [
+            {"ast_id": var.ast_id, "name": var.name}
+            for _, entry in entries
+            for var in entry.all
+        ],
+        "visible": visible,
+        "declarations": [{"pc": pc, "ast_id": var.ast_id} for pc, var in sorted(declarations.items())],
+        "referenced": {
+            expression: sorted(referenced_names(expression))
+            for expression in ["balances[msg.sender] + 100 ether", "a.b + c", "$stack[3] + _x", "ü + x", "a1_b$c", "msg.sender"]
+        },
+        "slots": {f"{type_string}|{location}": stack_slots(type_string, location) for type_string, location in slot_cases},
+    }
+
+
 def code_index_case() -> dict:
     """A synthetic source-mapped program, so stop-line lookups are differential too."""
     from chasm_debugger.session.code import CodeIndex
@@ -421,6 +529,7 @@ def main() -> None:
         "code_index": code_index_case(),
         "frames": frames_case(),
         "breakpoints": breakpoints_case(),
+        "locals": locals_case(),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")

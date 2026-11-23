@@ -29,7 +29,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 
 | File | Contents | Generator |
 |---|---|---|
-| `modules.json` | source maps, instruction pcs, disassembly, line indexes, all 256 opcode names, CBOR metadata stripping, artifact lookup, code-index line snapping, the WorkshopVault `FunctionIndex`, and a scripted breakpoint/watchpoint session | `tests/parity/gen_mapping_reference.py` |
+| `modules.json` | source maps, instruction pcs, disassembly, line indexes, all 256 opcode names, CBOR metadata stripping, artifact lookup, code-index line snapping, the WorkshopVault `FunctionIndex` and locals index (declaration pcs included), and a scripted breakpoint/watchpoint session | `tests/parity/gen_mapping_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -53,7 +53,7 @@ the Rust port has to follow or the change needs to be justified.
 | `session/code.py` | `rust/debugger/src/code.rs` | ported (pending-breakpoint resolver added with the session) |
 | `frames.py` (AST index) | `rust/debugger/src/frames.rs` | ported, differential test |
 | `breakpoints.py` | `rust/debugger/src/breakpoints.rs` | ported, differential test |
-| `locals/` | `rust/debugger/src/locals/` | next |
+| `locals/` (index + layout) | `rust/debugger/src/locals/` | index and slot layout ported; `values.py` lands with the session |
 | `session/revm.py`, `session/snapshots.py`, `session/framelocals.py` | `rust/debugger/src/session/` | next |
 | `commands/*` | `rust/debugger/src/commands/` | after the session |
 | `tui/*`, `console.py` | `rust/debugger/src/ui/` | after commands |

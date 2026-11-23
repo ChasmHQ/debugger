@@ -17,6 +17,17 @@ pub const PUSH0: u8 = 0x5f;
 pub const PUSH1: u8 = 0x60;
 pub const PUSH32: u8 = 0x7f;
 
+/// solc "start:length:file" -> ints. A malformed field falls back to zero rather than
+/// aborting a whole index; a zero-length range never matches a lookup.
+pub fn parse_src(src: Option<&str>) -> (i64, i64, i64) {
+    let text = src.filter(|text| !text.is_empty()).unwrap_or("0:0:-1");
+    let mut parts = text.split(':');
+    let start = parts.next().unwrap_or("0").trim().parse().unwrap_or(0);
+    let length = parts.next().unwrap_or("0").trim().parse().unwrap_or(0);
+    let file_id = parts.next().unwrap_or("-1").trim().parse().unwrap_or(-1);
+    (start, length, file_id)
+}
+
 /// One instruction's source attribution.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SrcMapEntry {

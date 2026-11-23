@@ -10,5 +10,6 @@ pub mod breakpoints;
 pub mod code;
 pub mod disasm;
 pub mod frames;
+pub mod locals;
 pub mod mapping;
 pub mod metadata;

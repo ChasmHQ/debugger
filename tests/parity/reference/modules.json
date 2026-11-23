@@ -3021,6 +3021,397 @@
    "text": "h\u00e9llo\nw\u00f6rld"
   }
  ],
+ "locals": {
+  "by_ast_id": [
+   {
+    "ast_id": 21,
+    "name": "amount"
+   },
+   {
+    "ast_id": 24,
+    "name": ""
+   },
+   {
+    "ast_id": 35,
+    "name": "amount"
+   },
+   {
+    "ast_id": 49,
+    "name": "fee"
+   }
+  ],
+  "by_range": [
+   {
+    "ast_id": 21,
+    "file_id": 0,
+    "length": 14,
+    "start": 306
+   },
+   {
+    "ast_id": 24,
+    "file_id": 0,
+    "length": 7,
+    "start": 345
+   },
+   {
+    "ast_id": 35,
+    "file_id": 0,
+    "length": 14,
+    "start": 425
+   },
+   {
+    "ast_id": 49,
+    "file_id": 0,
+    "length": 11,
+    "start": 533
+   }
+  ],
+  "declarations": [
+   {
+    "ast_id": 49,
+    "pc": 440
+   },
+   {
+    "ast_id": 24,
+    "pc": 690
+   }
+  ],
+  "functions": [
+   {
+    "body": [],
+    "function_id": 33,
+    "params": [
+     {
+      "ast_id": 21,
+      "display_type": "uint256",
+      "end": 320,
+      "file_id": 0,
+      "function_id": 33,
+      "index": 0,
+      "kind": "param",
+      "length": 14,
+      "location": "default",
+      "modifier_owned": false,
+      "name": "amount",
+      "scope_end": 401,
+      "scope_start": 292,
+      "slots": 1,
+      "start": 306,
+      "statement_end": -1,
+      "statement_start": -1,
+      "type_string": "uint256"
+     }
+    ],
+    "returns": [
+     {
+      "ast_id": 24,
+      "display_type": "uint256",
+      "end": 352,
+      "file_id": 0,
+      "function_id": 33,
+      "index": 1,
+      "kind": "return",
+      "length": 7,
+      "location": "default",
+      "modifier_owned": false,
+      "name": "",
+      "scope_end": 401,
+      "scope_start": 292,
+      "slots": 1,
+      "start": 345,
+      "statement_end": -1,
+      "statement_start": -1,
+      "type_string": "uint256"
+     }
+    ]
+   },
+   {
+    "body": [
+     {
+      "ast_id": 49,
+      "display_type": "uint256",
+      "end": 544,
+      "file_id": 0,
+      "function_id": 75,
+      "index": 1,
+      "kind": "local",
+      "length": 11,
+      "location": "default",
+      "modifier_owned": false,
+      "name": "fee",
+      "scope_end": 687,
+      "scope_start": 450,
+      "slots": 1,
+      "start": 533,
+      "statement_end": 559,
+      "statement_start": 533,
+      "type_string": "uint256"
+     }
+    ],
+    "function_id": 75,
+    "params": [
+     {
+      "ast_id": 35,
+      "display_type": "uint256",
+      "end": 439,
+      "file_id": 0,
+      "function_id": 75,
+      "index": 0,
+      "kind": "param",
+      "length": 14,
+      "location": "default",
+      "modifier_owned": false,
+      "name": "amount",
+      "scope_end": 687,
+      "scope_start": 407,
+      "slots": 1,
+      "start": 425,
+      "statement_end": -1,
+      "statement_start": -1,
+      "type_string": "uint256"
+     }
+    ],
+    "returns": []
+   }
+  ],
+  "referenced": {
+   "$stack[3] + _x": [
+    "$stack",
+    "_x"
+   ],
+   "a.b + c": [
+    "a",
+    "c"
+   ],
+   "a1_b$c": [
+    "a1_b$c"
+   ],
+   "balances[msg.sender] + 100 ether": [
+    "balances",
+    "ether",
+    "msg"
+   ],
+   "msg.sender": [
+    "msg"
+   ],
+   "\u00fc + x": [
+    "x"
+   ]
+  },
+  "slots": {
+   "  uint256   storage  |default": 1,
+   "bool|default": 1,
+   "bytes|calldata": 2,
+   "function () external|default": 2,
+   "function () internal|default": 1,
+   "string|calldata": 2,
+   "string|memory": 1,
+   "uint256[]|calldata": 2,
+   "uint256[]|memory": 1,
+   "uint256|default": 1,
+   "|default": null
+  },
+  "visible": [
+   {
+    "function_id": 33,
+    "offset": 305,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 306,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 320,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 344,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 345,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 352,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 400,
+    "vars": [
+     21,
+     24
+    ]
+   },
+   {
+    "function_id": 33,
+    "offset": 401,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 424,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 425,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 439,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 532,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 533,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 544,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 686,
+    "vars": []
+   },
+   {
+    "function_id": 33,
+    "offset": 687,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 305,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 306,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 320,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 344,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 345,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 352,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 400,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 401,
+    "vars": []
+   },
+   {
+    "function_id": 75,
+    "offset": 424,
+    "vars": [
+     35
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 425,
+    "vars": [
+     35
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 439,
+    "vars": [
+     35
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 532,
+    "vars": [
+     35
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 533,
+    "vars": [
+     35,
+     49
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 544,
+    "vars": [
+     35,
+     49
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 686,
+    "vars": [
+     35,
+     49
+    ]
+   },
+   {
+    "function_id": 75,
+    "offset": 687,
+    "vars": []
+   }
+  ]
+ },
  "lookups": [
   {
    "artifacts": {

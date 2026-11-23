@@ -56,16 +56,8 @@ impl FunctionInfo {
     }
 }
 
-/// solc "start:length:file" -> ints. A malformed field falls back to zero rather than
-/// aborting the whole index; a zero-length range never matches a lookup.
-fn parse_src(src: Option<&str>) -> (i64, i64, i64) {
-    let text = src.filter(|text| !text.is_empty()).unwrap_or("0:0:-1");
-    let mut parts = text.split(':');
-    let start = parts.next().unwrap_or("0").trim().parse().unwrap_or(0);
-    let length = parts.next().unwrap_or("0").trim().parse().unwrap_or(0);
-    let file_id = parts.next().unwrap_or("-1").trim().parse().unwrap_or(-1);
-    (start, length, file_id)
-}
+/// solc "start:length:file" -> ints.
+use crate::mapping::parse_src;
 
 fn param_list(node: Option<&Value>) -> Vec<(String, String)> {
     let Some(node) = node else { return Vec::new() };
