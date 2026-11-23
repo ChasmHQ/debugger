@@ -12,6 +12,8 @@ path = "src/lib.rs"
 
 [dependencies]
 chasm-revm-core.workspace = true
+crossterm = "0.29.0"
+ratatui = "0.30.2"
 revm.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

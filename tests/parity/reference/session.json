@@ -1,0 +1,496 @@
+{
+ "advance": [
+  {
+   "initial_previous": null,
+   "label": "declaration slot",
+   "steps": [
+    {
+     "after": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 440,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "before": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 440,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "PUSH1",
+      "opcode": 0,
+      "pc": 440,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    },
+    {
+     "after": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 440,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {
+        "49": 3
+       }
+      }
+     ],
+     "before": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 440,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "PUSH32",
+      "opcode": 0,
+      "pc": 441,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    }
+   ]
+  },
+  {
+   "initial_previous": null,
+   "label": "jump into a function",
+   "steps": [
+    {
+     "after": [],
+     "before": [],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "JUMP",
+      "opcode": 0,
+      "pc": 217,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    },
+    {
+     "after": [
+      {
+       "ast_id": 75,
+       "call_site_pc": 217,
+       "entry_pc": 197,
+       "entry_sp": 4,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "before": [],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "JUMPDEST",
+      "opcode": 0,
+      "pc": 197,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    }
+   ]
+  },
+  {
+   "initial_previous": null,
+   "label": "jump out of a function",
+   "steps": [
+    {
+     "after": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 285,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "before": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 285,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "JUMP",
+      "opcode": 0,
+      "pc": 283,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    },
+    {
+     "after": [],
+     "before": [
+      {
+       "ast_id": 75,
+       "call_site_pc": -1,
+       "entry_pc": 285,
+       "entry_sp": 0,
+       "name": "WorkshopVault.withdraw(uint256)",
+       "slots": {}
+      }
+     ],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "JUMPDEST",
+      "opcode": 0,
+      "pc": 285,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000",
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    }
+   ]
+  },
+  {
+   "initial_previous": {
+    "address": "0x1111111111111111111111111111111111111111",
+    "depth": 0,
+    "mnemonic": "JUMP",
+    "opcode": 0,
+    "pc": 217,
+    "stack": [
+     "0x0000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "step": 0
+   },
+   "label": "a fallthrough jump is ignored",
+   "steps": [
+    {
+     "after": [],
+     "before": [],
+     "raw": {
+      "address": "0x1111111111111111111111111111111111111111",
+      "depth": 0,
+      "mnemonic": "PUSH1",
+      "opcode": 0,
+      "pc": 218,
+      "stack": [
+       "0x0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "step": 0
+     }
+    }
+   ]
+  }
+ ],
+ "backtrace": {
+  "case": {
+   "address": "2222222222222222222222222222222222222222",
+   "frames": [
+    {
+     "internals": [
+      {
+       "ast_id": 75,
+       "call_site_pc": 10,
+       "entry_pc": 0
+      },
+      {
+       "ast_id": 33,
+       "call_site_pc": 7,
+       "entry_pc": 8
+      }
+     ],
+     "pc": 69
+    },
+    {
+     "internals": [],
+     "pc": 27
+    }
+   ]
+  },
+  "rows": [
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "call depth=0",
+    "evm_index": 1,
+    "index": 0,
+    "internal_index": -1,
+    "kind": "evm",
+    "line": 4,
+    "name": "WorkshopVault",
+    "pc": 26,
+    "render": "#0  WorkshopVault at line 4 [call depth=0]",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "",
+    "evm_index": 0,
+    "index": 1,
+    "internal_index": 1,
+    "kind": "solidity",
+    "line": 0,
+    "name": "WorkshopVault._fee(uint256)",
+    "pc": 68,
+    "render": "#1  WorkshopVault._fee(uint256) at pc 0x44",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "",
+    "evm_index": 0,
+    "index": 2,
+    "internal_index": 0,
+    "kind": "solidity",
+    "line": 4,
+    "name": "WorkshopVault.withdraw(uint256)",
+    "pc": 7,
+    "render": "#2  WorkshopVault.withdraw(uint256) at line 4",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "call depth=0",
+    "evm_index": 0,
+    "index": 3,
+    "internal_index": -1,
+    "kind": "evm",
+    "line": 0,
+    "name": "WorkshopVault",
+    "pc": 10,
+    "render": "#3  WorkshopVault at pc 0xa [call depth=0]",
+    "source_key": "WorkshopVault.sol"
+   }
+  ]
+ },
+ "breakpoint_hits": {
+  "conditions": [
+   "ok:true",
+   "ok:false",
+   "error:no such variable",
+   "ok:true"
+  ],
+  "results": [
+   {
+    "breakpoints": [
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 1,
+      "ignore_count": 0,
+      "number": 1,
+      "pcs": [
+       100,
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 0,
+      "ignore_count": 0,
+      "number": 2,
+      "pcs": [
+       100,
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 0,
+      "ignore_count": 0,
+      "number": 3,
+      "pcs": [
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 1,
+      "ignore_count": 0,
+      "number": 4,
+      "pcs": [
+       100
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 0,
+      "ignore_count": 0,
+      "number": 5,
+      "pcs": [
+       999
+      ]
+     }
+    ],
+    "hits": [
+     1
+    ],
+    "label": "first"
+   },
+   {
+    "breakpoints": [
+     {
+      "condition_error": "no such variable",
+      "enabled": true,
+      "hit_count": 2,
+      "ignore_count": 0,
+      "number": 1,
+      "pcs": [
+       100,
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 1,
+      "ignore_count": 0,
+      "number": 2,
+      "pcs": [
+       100,
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 0,
+      "ignore_count": 0,
+      "number": 3,
+      "pcs": [
+       104
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 2,
+      "ignore_count": 0,
+      "number": 4,
+      "pcs": [
+       100
+      ]
+     },
+     {
+      "condition_error": null,
+      "enabled": true,
+      "hit_count": 0,
+      "ignore_count": 0,
+      "number": 5,
+      "pcs": [
+       999
+      ]
+     }
+    ],
+    "hits": [
+     1,
+     2,
+     4
+    ],
+    "label": "second"
+   }
+  ],
+  "setup": [
+   {
+    "condition": "amount > 0",
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "kind": "function",
+    "line": 12,
+    "location": "withdraw",
+    "pcs": [
+     100,
+     104
+    ],
+    "temporary": false
+   },
+   {
+    "condition": "amount > 10",
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "kind": "function",
+    "line": 12,
+    "location": "withdraw",
+    "pcs": [
+     100,
+     104
+    ],
+    "temporary": false
+   },
+   {
+    "condition": null,
+    "contract": null,
+    "file_id": 0,
+    "kind": "line",
+    "line": 12,
+    "location": "temporary",
+    "pcs": [
+     104
+    ],
+    "temporary": true
+   },
+   {
+    "condition": null,
+    "contract": null,
+    "file_id": 0,
+    "ignore": 1,
+    "kind": "line",
+    "line": 12,
+    "location": "ignored",
+    "pcs": [
+     100
+    ],
+    "temporary": false
+   },
+   {
+    "kind": "pc",
+    "pc": 999
+   }
+  ]
+ }
+}

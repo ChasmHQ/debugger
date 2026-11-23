@@ -30,6 +30,12 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | File | Contents | Generator |
 |---|---|---|
 | `modules.json` | source maps, instruction pcs, disassembly, line indexes, all 256 opcode names, CBOR metadata stripping, artifact lookup, code-index line snapping, the WorkshopVault `FunctionIndex` and locals index (declaration pcs included), and a scripted breakpoint/watchpoint session | `tests/parity/gen_mapping_reference.py` |
+| `policy.json` | 616 stop-policy decisions plus four multi-step runs (`step 3`, `next` through a call, `finish`, `until`) | `tests/parity/gen_policy_reference.py` |
+| `session.json` | frame transitions on real JUMP `i`/`o` markers, the interleaved backtrace, and breakpoint hits with conditions/ignore/temporary removal | `tests/parity/gen_session_reference.py` |
+| `values.json` | 97 local-value decode/read/read-frame cases on WorkshopVault with synthetic stacks and memory | `tests/parity/gen_values_reference.py` |
+| `commands.json` | command parsing corpus, `@file` expansion, difflib `did_you_mean`, convenience variables, escapes, word formatting, and the help strings | `tests/parity/gen_commands_reference.py` |
+| `tui.json` | 56 Textual-resolved region sets, 75 pane text/span cases, and 42 layout helpers | `tests/parity/gen_tui_reference.py` |
+| `evaluate.json` | type normalisation, source injection, value formatting, local bindings, `msg` rewrites | `tests/parity/gen_evaluate_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -37,6 +43,12 @@ Regenerate with the debugger virtualenv:
 
 ```bash
 .venv/Scripts/python.exe tests/parity/gen_mapping_reference.py
+.venv/Scripts/python.exe tests/parity/gen_policy_reference.py
+.venv/Scripts/python.exe tests/parity/gen_session_reference.py
+.venv/Scripts/python.exe tests/parity/gen_values_reference.py
+.venv/Scripts/python.exe tests/parity/gen_commands_reference.py
+.venv/Scripts/python.exe tests/parity/gen_tui_reference.py
+.venv/Scripts/python.exe tests/parity/gen_evaluate_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -53,10 +65,15 @@ the Rust port has to follow or the change needs to be justified.
 | `session/code.py` | `rust/debugger/src/code.rs` | ported (pending-breakpoint resolver added with the session) |
 | `frames.py` (AST index) | `rust/debugger/src/frames.rs` | ported, differential test |
 | `breakpoints.py` | `rust/debugger/src/breakpoints.rs` | ported, differential test |
-| `locals/` (index + layout) | `rust/debugger/src/locals/` | index and slot layout ported; `values.py` lands with the session |
-| `session/revm.py`, `session/snapshots.py`, `session/framelocals.py` | `rust/debugger/src/session/` | next |
-| `commands/*` | `rust/debugger/src/commands/` | after the session |
-| `tui/*`, `console.py` | `rust/debugger/src/ui/` | after commands |
+| `locals/` (index, layout, values) | `rust/debugger/src/locals/` | ported, differential tests |
+| `session/revm.py` stop policy | `rust/debugger/src/session/policy.rs` | ported (616 decisions), differential test |
+| `session/revm.py` frame state | `rust/debugger/src/session/frames.rs` | `_advance_internal`, `_reconcile_internal`, `_sync_frames`, `_breakpoint_hits`, differential test |
+| `session/snapshots.py` | `rust/debugger/src/session/snapshots.rs` | `build_backtrace`, differential test |
+| `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
+| `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |
+| `commands/{parsing,result,render,help}.py` | `rust/debugger/src/commands/` | ported, differential test |
+| `tui/{layout,panes,theme,pane,opcodes}.py` | `rust/debugger/src/ui/` | layout, pane text/spans and theme ported; Textual event loop and terminal driver pending |
+| `commands` verb handlers, `console.py` | `rust/debugger/src/commands/`, `src/ui/console.rs` | next |
 | `cli.py` | `rust/debugger/src/cli.rs` | last |
 
 The Rust crate uses the existing REVM engine in `rust/core`; it never calls the PyO3

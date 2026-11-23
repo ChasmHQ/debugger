@@ -1,0 +1,3014 @@
+{
+  "contract": "WorkshopVault",
+  "decode_value_type": [
+    {
+      "name": "bool false",
+      "type_string": "bool",
+      "word": "0x0",
+      "expected": {
+        "display": "false",
+        "abi_type": "bool",
+        "abi_value": false
+      }
+    },
+    {
+      "name": "bool true",
+      "type_string": "bool",
+      "word": "0x1",
+      "expected": {
+        "display": "true",
+        "abi_type": "bool",
+        "abi_value": true
+      }
+    },
+    {
+      "name": "bool any nonzero word",
+      "type_string": "bool",
+      "word": "0x2",
+      "expected": {
+        "display": "true",
+        "abi_type": "bool",
+        "abi_value": true
+      }
+    },
+    {
+      "name": "address",
+      "type_string": "address",
+      "word": "0x1234567890abcdef1234567890abcdef12345678",
+      "expected": {
+        "display": "0x1234567890abcdef1234567890abcdef12345678",
+        "abi_type": "address",
+        "abi_value": "0x1234567890abcdef1234567890abcdef12345678"
+      }
+    },
+    {
+      "name": "address payable",
+      "type_string": "address payable",
+      "word": "0x1234567890abcdef1234567890abcdef12345678",
+      "expected": {
+        "display": "0x1234567890abcdef1234567890abcdef12345678",
+        "abi_type": "address",
+        "abi_value": "0x1234567890abcdef1234567890abcdef12345678"
+      }
+    },
+    {
+      "name": "contract",
+      "type_string": "contract WorkshopVault",
+      "word": "0x1234567890abcdef1234567890abcdef12345678",
+      "expected": {
+        "display": "0x1234567890abcdef1234567890abcdef12345678",
+        "abi_type": "address",
+        "abi_value": "0x1234567890abcdef1234567890abcdef12345678"
+      }
+    },
+    {
+      "name": "bytes1",
+      "type_string": "bytes1",
+      "word": "0xab00000000000000000000000000000000000000000000000000000000000000",
+      "expected": {
+        "display": "0xab",
+        "abi_type": "bytes1",
+        "abi_value": "0xab"
+      }
+    },
+    {
+      "name": "bytes4",
+      "type_string": "bytes4",
+      "word": "0xdeadbeef00000000000000000000000000000000000000000000000000000000",
+      "expected": {
+        "display": "0xdeadbeef",
+        "abi_type": "bytes4",
+        "abi_value": "0xdeadbeef"
+      }
+    },
+    {
+      "name": "bytes32",
+      "type_string": "bytes32",
+      "word": "0x102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "expected": {
+        "display": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "abi_type": "bytes32",
+        "abi_value": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    },
+    {
+      "name": "enum",
+      "type_string": "enum Direction",
+      "word": "0x2",
+      "expected": {
+        "display": "2",
+        "abi_type": "uint256",
+        "abi_value": "2"
+      }
+    },
+    {
+      "name": "int8 -1",
+      "type_string": "int8",
+      "word": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expected": {
+        "display": "-1",
+        "abi_type": "int8",
+        "abi_value": "-1"
+      }
+    },
+    {
+      "name": "int256 -123",
+      "type_string": "int256",
+      "word": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff85",
+      "expected": {
+        "display": "-123",
+        "abi_type": "int256",
+        "abi_value": "-123"
+      }
+    },
+    {
+      "name": "int256 minimum",
+      "type_string": "int256",
+      "word": "0x8000000000000000000000000000000000000000000000000000000000000000",
+      "expected": {
+        "display": "-57896044618658097711785492504343953926634992332820282019728792003956564819968",
+        "abi_type": "int256",
+        "abi_value": "-57896044618658097711785492504343953926634992332820282019728792003956564819968"
+      }
+    },
+    {
+      "name": "int bare",
+      "type_string": "int",
+      "word": "0x7",
+      "expected": {
+        "display": "7",
+        "abi_type": "int256",
+        "abi_value": "7"
+      }
+    },
+    {
+      "name": "uint8",
+      "type_string": "uint8",
+      "word": "0xff",
+      "expected": {
+        "display": "255",
+        "abi_type": "uint8",
+        "abi_value": "255"
+      }
+    },
+    {
+      "name": "uint96",
+      "type_string": "uint96",
+      "word": "0xffffffffffffffffffffffff",
+      "expected": {
+        "display": "79228162514264337593543950335",
+        "abi_type": "uint96",
+        "abi_value": "79228162514264337593543950335"
+      }
+    },
+    {
+      "name": "uint128",
+      "type_string": "uint128",
+      "word": "0xffffffffffffffffffffffffffffffff",
+      "expected": {
+        "display": "340282366920938463463374607431768211455",
+        "abi_type": "uint128",
+        "abi_value": "340282366920938463463374607431768211455"
+      }
+    },
+    {
+      "name": "uint bare",
+      "type_string": "uint",
+      "word": "0x2a",
+      "expected": {
+        "display": "42",
+        "abi_type": "uint256",
+        "abi_value": "42"
+      }
+    },
+    {
+      "name": "uint256 zero",
+      "type_string": "uint256",
+      "word": "0x0",
+      "expected": {
+        "display": "0",
+        "abi_type": "uint256",
+        "abi_value": "0"
+      }
+    },
+    {
+      "name": "uint256 one",
+      "type_string": "uint256",
+      "word": "0x1",
+      "expected": {
+        "display": "1",
+        "abi_type": "uint256",
+        "abi_value": "1"
+      }
+    },
+    {
+      "name": "uint256 below ether formatting",
+      "type_string": "uint256",
+      "word": "0x38d7ea4c67fff",
+      "expected": {
+        "display": "999999999999999",
+        "abi_type": "uint256",
+        "abi_value": "999999999999999"
+      }
+    },
+    {
+      "name": "uint256 ether floor",
+      "type_string": "uint256",
+      "word": "0x38d7ea4c68000",
+      "expected": {
+        "display": "1000000000000000 (0.001000 ether)",
+        "abi_type": "uint256",
+        "abi_value": "1000000000000000"
+      }
+    },
+    {
+      "name": "uint256 one ether",
+      "type_string": "uint256",
+      "word": "0xde0b6b3a7640000",
+      "expected": {
+        "display": "1000000000000000000 (1 ether)",
+        "abi_type": "uint256",
+        "abi_value": "1000000000000000000"
+      }
+    },
+    {
+      "name": "uint256 one and a half ether",
+      "type_string": "uint256",
+      "word": "0x14d1120d7b160000",
+      "expected": {
+        "display": "1500000000000000000 (1.500000 ether)",
+        "abi_type": "uint256",
+        "abi_value": "1500000000000000000"
+      }
+    },
+    {
+      "name": "uint256 six-decimal rounding",
+      "type_string": "uint256",
+      "word": "0x112210f47de98115",
+      "expected": {
+        "display": "1234567890123456789 (1.234568 ether)",
+        "abi_type": "uint256",
+        "abi_value": "1234567890123456789"
+      }
+    },
+    {
+      "name": "uint256 division is correctly rounded",
+      "type_string": "uint256",
+      "word": "0x1fb53551e337907e612b43c",
+      "expected": {
+        "display": "613318917112157557222454332 (613318917.112158 ether)",
+        "abi_type": "uint256",
+        "abi_value": "613318917112157557222454332"
+      }
+    },
+    {
+      "name": "uint256 ether ceiling minus one",
+      "type_string": "uint256",
+      "word": "0x33b2e3c9fd0803ce7ffffff",
+      "expected": {
+        "display": "999999999999999999999999999 (1000000000.000000 ether)",
+        "abi_type": "uint256",
+        "abi_value": "999999999999999999999999999"
+      }
+    },
+    {
+      "name": "uint256 ether ceiling",
+      "type_string": "uint256",
+      "word": "0x33b2e3c9fd0803ce8000000",
+      "expected": {
+        "display": "1000000000000000000000000000",
+        "abi_type": "uint256",
+        "abi_value": "1000000000000000000000000000"
+      }
+    },
+    {
+      "name": "uint256 maximum",
+      "type_string": "uint256",
+      "word": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expected": {
+        "display": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "abi_type": "uint256",
+        "abi_value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+      }
+    },
+    {
+      "name": "uint256 memory suffix",
+      "type_string": "uint256 memory",
+      "word": "0x5",
+      "expected": {
+        "display": "5",
+        "abi_type": "uint256",
+        "abi_value": "5"
+      }
+    },
+    {
+      "name": "int8 memory suffix",
+      "type_string": "int8 memory",
+      "word": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expected": {
+        "display": "-1",
+        "abi_type": "int8",
+        "abi_value": "-1"
+      }
+    },
+    {
+      "name": "bytes32 calldata suffix",
+      "type_string": "bytes32 calldata",
+      "word": "0x102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "expected": {
+        "display": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "abi_type": "bytes32",
+        "abi_value": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    },
+    {
+      "name": "address storage suffix",
+      "type_string": "address storage",
+      "word": "0xffffffffffffffffffffffffffffffffffffffff",
+      "expected": {
+        "display": "0xffffffffffffffffffffffffffffffffffffffff",
+        "abi_type": "address",
+        "abi_value": "0xffffffffffffffffffffffffffffffffffffffff"
+      }
+    }
+  ],
+  "read_local": [
+    {
+      "name": "bool true",
+      "var": {
+        "name": "flag",
+        "type_string": "bool",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "flag",
+        "type_label": "bool",
+        "display": "true",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bool",
+        "abi_value": true,
+        "words": [
+          "0x1"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bool false",
+      "var": {
+        "name": "flag",
+        "type_string": "bool",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x0"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "flag",
+        "type_label": "bool",
+        "display": "false",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bool",
+        "abi_value": false,
+        "words": [
+          "0x0"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "uint256 ether",
+      "var": {
+        "name": "amount",
+        "type_string": "uint256",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1bc16d674ec80000"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "amount",
+        "type_label": "uint256",
+        "display": "2000000000000000000 (2 ether)",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint256",
+        "abi_value": "2000000000000000000",
+        "words": [
+          "0x1bc16d674ec80000"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "int256 negative",
+      "var": {
+        "name": "negative",
+        "type_string": "int256",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "negative",
+        "type_label": "int256",
+        "display": "-7",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "int256",
+        "abi_value": "-7",
+        "words": [
+          "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "address",
+      "var": {
+        "name": "who",
+        "type_string": "address",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1234567890abcdef1234567890abcdef12345678"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "who",
+        "type_label": "address",
+        "display": "0x1234567890abcdef1234567890abcdef12345678",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "address",
+        "abi_value": "0x1234567890abcdef1234567890abcdef12345678",
+        "words": [
+          "0x1234567890abcdef1234567890abcdef12345678"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "contract",
+      "var": {
+        "name": "vault",
+        "type_string": "contract WorkshopVault",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1234567890abcdef1234567890abcdef12345678"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "vault",
+        "type_label": "contract WorkshopVault",
+        "display": "0x1234567890abcdef1234567890abcdef12345678",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "address",
+        "abi_value": "0x1234567890abcdef1234567890abcdef12345678",
+        "words": [
+          "0x1234567890abcdef1234567890abcdef12345678"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "enum param",
+      "var": {
+        "name": "direction",
+        "type_string": "enum Direction",
+        "location": "default",
+        "kind": "param"
+      },
+      "words": [
+        "0x1"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "direction",
+        "type_label": "enum Direction",
+        "display": "1",
+        "available": true,
+        "reason": "",
+        "kind": "param",
+        "abi_type": "uint256",
+        "abi_value": "1",
+        "words": [
+          "0x1"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bytes1",
+      "var": {
+        "name": "tag",
+        "type_string": "bytes1",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0xab00000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "tag",
+        "type_label": "bytes1",
+        "display": "0xab",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes1",
+        "abi_value": "0xab",
+        "words": [
+          "0xab00000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bytes32",
+      "var": {
+        "name": "hash",
+        "type_string": "bytes32",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "hash",
+        "type_label": "bytes32",
+        "display": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes32",
+        "abi_value": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "words": [
+          "0x102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "unnamed return",
+      "var": {
+        "name": "",
+        "type_string": "uint256",
+        "location": "default",
+        "kind": "return"
+      },
+      "words": [
+        "0x9"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "<return>",
+        "type_label": "uint256",
+        "display": "9",
+        "available": true,
+        "reason": "",
+        "kind": "return",
+        "abi_type": "uint256",
+        "abi_value": "9",
+        "words": [
+          "0x9"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "unnamed local memory",
+      "var": {
+        "name": "",
+        "type_string": "struct Point memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "<local>",
+        "type_label": "struct Point memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "cannot decode struct Point from memory yet",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "memory location still a value type",
+      "var": {
+        "name": "v",
+        "type_string": "uint256 memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x2a"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "v",
+        "type_label": "uint256 memory",
+        "display": "42",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint256",
+        "abi_value": "42",
+        "words": [
+          "0x2a"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "memory bytes1 is a value type",
+      "var": {
+        "name": "b",
+        "type_string": "bytes1 memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0xcd00000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "b",
+        "type_label": "bytes1 memory",
+        "display": "0xcd",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes1",
+        "abi_value": "0xcd",
+        "words": [
+          "0xcd00000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "position": null,
+        "writable": true,
+        "bindable": true
+      }
+    },
+    {
+      "name": "storage slot",
+      "var": {
+        "name": "p",
+        "type_string": "uint256",
+        "location": "storage",
+        "kind": "local"
+      },
+      "words": [
+        "0x5"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "p",
+        "type_label": "uint256 storage",
+        "display": "<storage pointer -> slot 5>",
+        "available": true,
+        "reason": "storage pointers are not dereferenced; index the state variable instead",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x5"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "storage slot above sixteen bits",
+      "var": {
+        "name": "p",
+        "type_string": "struct Point storage",
+        "location": "storage",
+        "kind": "local"
+      },
+      "words": [
+        "0x10000"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "p",
+        "type_label": "struct Point storage",
+        "display": "<storage pointer -> slot 0x10000>",
+        "available": true,
+        "reason": "storage pointers are not dereferenced; index the state variable instead",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x10000"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "storage slot zero",
+      "var": {
+        "name": "p",
+        "type_string": "uint256[] storage",
+        "location": "storage",
+        "kind": "local"
+      },
+      "words": [
+        "0x0"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "p",
+        "type_label": "uint256[] storage",
+        "display": "<storage pointer -> slot 0>",
+        "available": true,
+        "reason": "storage pointers are not dereferenced; index the state variable instead",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x0"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "calldata bytes reference",
+      "var": {
+        "name": "payload",
+        "type_string": "bytes calldata",
+        "location": "calldata",
+        "kind": "local"
+      },
+      "words": [
+        "0x40",
+        "0x3"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "payload",
+        "type_label": "bytes calldata",
+        "display": "<calldata reference: 0x40, 0x3>",
+        "available": true,
+        "reason": "calldata references are not decoded; `info args` decodes the call's arguments",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x40",
+          "0x3"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "calldata dynamic array reference",
+      "var": {
+        "name": "items",
+        "type_string": "uint256[] calldata",
+        "location": "calldata",
+        "kind": "local"
+      },
+      "words": [
+        "0x80",
+        "0x4"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "items",
+        "type_label": "uint256[] calldata",
+        "display": "<calldata reference: 0x80, 0x4>",
+        "available": true,
+        "reason": "calldata references are not decoded; `info args` decodes the call's arguments",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80",
+          "0x4"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "calldata fixed array reference",
+      "var": {
+        "name": "fixed",
+        "type_string": "uint256[3] calldata",
+        "location": "calldata",
+        "kind": "local"
+      },
+      "words": [
+        "0x60"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "fixed",
+        "type_label": "uint256[3] calldata",
+        "display": "<calldata reference: 0x60>",
+        "available": true,
+        "reason": "calldata references are not decoded; `info args` decodes the call's arguments",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x60"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "calldata value reference",
+      "var": {
+        "name": "size",
+        "type_string": "uint256 calldata",
+        "location": "calldata",
+        "kind": "local"
+      },
+      "words": [
+        "0x3"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "size",
+        "type_label": "uint256 calldata",
+        "display": "<calldata reference: 0x3>",
+        "available": true,
+        "reason": "calldata references are not decoded; `info args` decodes the call's arguments",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x3"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "string is not a stack value",
+      "var": {
+        "name": "s",
+        "type_string": "string",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "s",
+        "type_label": "string",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "no decoder for string",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x1"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "struct has no stack decoder",
+      "var": {
+        "name": "point",
+        "type_string": "struct Point",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "point",
+        "type_label": "struct Point",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "no decoder for struct Point",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x1"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "external function has no decoder",
+      "var": {
+        "name": "cb",
+        "type_string": "function (uint256) external returns (uint256)",
+        "location": "default",
+        "kind": "local"
+      },
+      "words": [
+        "0x1234",
+        "0x5678"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "cb",
+        "type_label": "function (uint256) external returns (uint256)",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "no decoder for function (uint256) external returns (uint256)",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x1234",
+          "0x5678"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "string memory",
+      "var": {
+        "name": "label",
+        "type_string": "string memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000005"
+        },
+        {
+          "offset": 160,
+          "hex": "68656c6c6f"
+        }
+      ],
+      "expected": {
+        "name": "label",
+        "type_label": "string memory",
+        "display": "\"hello\"",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "string",
+        "abi_value": "hello",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "empty string memory",
+      "var": {
+        "name": "label",
+        "type_string": "string memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "name": "label",
+        "type_label": "string memory",
+        "display": "\"\"",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "string",
+        "abi_value": "",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "utf-8 string memory",
+      "var": {
+        "name": "label",
+        "type_string": "string memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000006"
+        },
+        {
+          "offset": 160,
+          "hex": "68c3a96c6c6f"
+        }
+      ],
+      "expected": {
+        "name": "label",
+        "type_label": "string memory",
+        "display": "\"h\u00e9llo\"",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "string",
+        "abi_value": "h\u00e9llo",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "string memory that is not utf-8",
+      "var": {
+        "name": "raw",
+        "type_string": "string memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 160,
+          "hex": "fffe"
+        }
+      ],
+      "expected": {
+        "name": "raw",
+        "type_label": "string memory",
+        "display": "0xfffe",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes",
+        "abi_value": "0xfffe",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bytes memory",
+      "var": {
+        "name": "raw",
+        "type_string": "bytes memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000005"
+        },
+        {
+          "offset": 160,
+          "hex": "68656c6c6f"
+        }
+      ],
+      "expected": {
+        "name": "raw",
+        "type_label": "bytes memory",
+        "display": "0x68656c6c6f",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes",
+        "abi_value": "0x68656c6c6f",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "empty bytes memory",
+      "var": {
+        "name": "raw",
+        "type_string": "bytes memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "name": "raw",
+        "type_label": "bytes memory",
+        "display": "0x",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes",
+        "abi_value": "0x",
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bytes pointer into unwritten memory",
+      "var": {
+        "name": "raw",
+        "type_string": "bytes memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x777"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "raw",
+        "type_label": "bytes memory",
+        "display": "0x",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes",
+        "abi_value": "0x",
+        "words": [
+          "0x777"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "bytes with an implausible length",
+      "var": {
+        "name": "raw",
+        "type_string": "bytes memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x100"
+      ],
+      "memory": [
+        {
+          "offset": 256,
+          "hex": "0000000000000000000000000000000000000000000000000000000000100001"
+        }
+      ],
+      "expected": {
+        "name": "raw",
+        "type_label": "bytes memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "implausible length 1048577",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x100"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "dynamic uint256 array",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000003"
+        },
+        {
+          "offset": 160,
+          "hex": "000000000000000000000000000000000000000000000000000000000000000a"
+        },
+        {
+          "offset": 192,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000014"
+        },
+        {
+          "offset": 224,
+          "hex": "000000000000000000000000000000000000000000000000000000000000001e"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[] memory",
+        "display": "[3 items] [10, 20, 30]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint256[]",
+        "abi_value": [
+          "10",
+          "20",
+          "30"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "empty dynamic array",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[] memory",
+        "display": "[0 items] []",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint256[]",
+        "abi_value": [],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "dynamic array with too many elements",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000101"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "257 elements is too many to display",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "fixed uint8 array",
+      "var": {
+        "name": "list",
+        "type_string": "uint8[3] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 192,
+          "hex": "00000000000000000000000000000000000000000000000000000000000000ff"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint8[3] memory",
+        "display": "[3 items] [1, 2, 255]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint8[3]",
+        "abi_value": [
+          "1",
+          "2",
+          "255"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "zero-length fixed array",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[0] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[0] memory",
+        "display": "[0 items] []",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "uint256[0]",
+        "abi_value": [],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "fixed address array",
+      "var": {
+        "name": "list",
+        "type_string": "address[2] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000001234567890abcdef1234567890abcdef12345678"
+        },
+        {
+          "offset": 160,
+          "hex": "000000000000000000000000ffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "address[2] memory",
+        "display": "[2 items] [0x1234567890abcdef1234567890abcdef12345678, 0xffffffffffffffffffffffffffffffffffffffff]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "address[2]",
+        "abi_value": [
+          "0x1234567890abcdef1234567890abcdef12345678",
+          "0xffffffffffffffffffffffffffffffffffffffff"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "fixed bool array",
+      "var": {
+        "name": "list",
+        "type_string": "bool[2] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "bool[2] memory",
+        "display": "[2 items] [true, false]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bool[2]",
+        "abi_value": [
+          true,
+          false
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "fixed bytes32 array",
+      "var": {
+        "name": "list",
+        "type_string": "bytes32[2] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000001234567890abcdef1234567890abcdef12345678"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "bytes32[2] memory",
+        "display": "[2 items] [0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f, 0x0000000000000000000000001234567890abcdef1234567890abcdef12345678]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "bytes32[2]",
+        "abi_value": [
+          "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "0x0000000000000000000000001234567890abcdef1234567890abcdef12345678"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "fixed signed array",
+      "var": {
+        "name": "list",
+        "type_string": "int256[2] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000005"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "int256[2] memory",
+        "display": "[2 items] [-1, 5]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "int256[2]",
+        "abi_value": [
+          "-1",
+          "5"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": true
+      }
+    },
+    {
+      "name": "dynamic string array",
+      "var": {
+        "name": "list",
+        "type_string": "string[] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000120"
+        },
+        {
+          "offset": 192,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000160"
+        },
+        {
+          "offset": 288,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000005"
+        },
+        {
+          "offset": 320,
+          "hex": "68656c6c6f"
+        },
+        {
+          "offset": 352,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000005"
+        },
+        {
+          "offset": 384,
+          "hex": "776f726c64"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "string[] memory",
+        "display": "[2 items] [\"hello\", \"world\"]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": [
+          "hello",
+          "world"
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "nested dynamic arrays",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[][] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000100"
+        },
+        {
+          "offset": 192,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000200"
+        },
+        {
+          "offset": 256,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 288,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 320,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 512,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 544,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000003"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[][] memory",
+        "display": "[2 items] [[2 items] [1, 2], [1 items] [3]]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "3"
+          ]
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "four nested arrays is allowed",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[][][][] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000200"
+        },
+        {
+          "offset": 192,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000500"
+        },
+        {
+          "offset": 512,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 544,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000300"
+        },
+        {
+          "offset": 768,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 800,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000400"
+        },
+        {
+          "offset": 1024,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        {
+          "offset": 1056,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000007"
+        },
+        {
+          "offset": 1088,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000008"
+        },
+        {
+          "offset": 1280,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 1312,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000600"
+        },
+        {
+          "offset": 1536,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 1568,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000700"
+        },
+        {
+          "offset": 1792,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 1824,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000009"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[][][][] memory",
+        "display": "[2 items] [[1 items] [[1 items] [[2 items] [7, 8]]], [1 items] [[1 items] [[1 items] [9]]]]",
+        "available": true,
+        "reason": "",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": [
+          [
+            [
+              [
+                "7",
+                "8"
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                "9"
+              ]
+            ]
+          ]
+        ],
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "five nested arrays is too deep",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[][][][][] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000200"
+        },
+        {
+          "offset": 512,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 544,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000300"
+        },
+        {
+          "offset": 768,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 800,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000400"
+        },
+        {
+          "offset": 1024,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        {
+          "offset": 1056,
+          "hex": "000000000000000000000000000000000000000000000000000000000000dead"
+        }
+      ],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[][][][][] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "nested too deeply to display",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "struct memory has no decoder",
+      "var": {
+        "name": "point",
+        "type_string": "struct Point memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "point",
+        "type_label": "struct Point memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "cannot decode struct Point from memory yet",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "array of structs has no decoder",
+      "var": {
+        "name": "points",
+        "type_string": "struct Point[2] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [
+        {
+          "offset": 128,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "offset": 160,
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "name": "points",
+        "type_label": "struct Point[2] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "cannot decode struct Point from memory yet",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "fixed array with too many elements",
+      "var": {
+        "name": "list",
+        "type_string": "string[257] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "list",
+        "type_label": "string[257] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "257 elements is too many to display",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "fixed array with a leading-zero size",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[0257] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[0257] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "257 elements is too many to display",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    },
+    {
+      "name": "fixed array with an enormous size",
+      "var": {
+        "name": "list",
+        "type_string": "uint256[99999999999999999999] memory",
+        "location": "memory",
+        "kind": "local"
+      },
+      "words": [
+        "0x80"
+      ],
+      "memory": [],
+      "expected": {
+        "name": "list",
+        "type_label": "uint256[99999999999999999999] memory",
+        "display": "<unavailable>",
+        "available": false,
+        "reason": "99999999999999999999 elements is too many to display",
+        "kind": "local",
+        "abi_type": "",
+        "abi_value": null,
+        "words": [
+          "0x80"
+        ],
+        "position": null,
+        "writable": false,
+        "bindable": false
+      }
+    }
+  ],
+  "frame_locals": [
+    {
+      "name": "withdraw: fee is still inside its initialiser",
+      "program_counter": 441,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "5000000000000000 (0.005000 ether)",
+          "available": true,
+          "reason": "still inside its own initialiser",
+          "kind": "local",
+          "abi_type": "uint256",
+          "abi_value": "5000000000000000",
+          "words": [
+            "0x11c37937e08000"
+          ],
+          "position": 4,
+          "writable": true,
+          "bindable": true
+        }
+      ]
+    },
+    {
+      "name": "withdraw: both locals allocated after the initialiser",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "5000000000000000 (0.005000 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "local",
+          "abi_type": "uint256",
+          "abi_value": "5000000000000000",
+          "words": [
+            "0x11c37937e08000"
+          ],
+          "position": 4,
+          "writable": true,
+          "bindable": true
+        }
+      ]
+    },
+    {
+      "name": "withdraw: stopped on the instruction that allocates fee",
+      "program_counter": 441,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "this instruction allocates it; step once to see it",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "withdraw: fee not allocated later in the function",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "not allocated yet at this instruction",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "withdraw: frame entry was never observed",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": null,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "not allocated yet at this instruction",
+          "kind": "param",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "not allocated yet at this instruction",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "fee: parameter slot has been popped",
+      "program_counter": 695,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 33,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 3,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x2",
+        "0x1"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "out of scope: its stack slot has been popped",
+          "kind": "param",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "withdraw: fee pending while its slot is below the stack top",
+      "program_counter": 441,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x2",
+        "0x1"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "out of scope: its stack slot has been popped",
+          "kind": "param",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "this instruction allocates it; step once to see it",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "withdraw: a negative recorded slot is out of scope",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              -1
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "out of scope: its stack slot has been popped",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "withdraw: optimized/viaIR locals are unavailable",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": "optimized/viaIR local reconstruction is unsupported",
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "optimized/viaIR local reconstruction is unsupported",
+          "kind": "param",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "optimized/viaIR local reconstruction is unsupported",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "not innermost uses the callee call site",
+      "program_counter": 454,
+      "internal_index": 0,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": []
+        },
+        {
+          "function_ast_id": 33,
+          "entry_pc": 0,
+          "call_site_pc": 440,
+          "return_pc": null,
+          "entry_sp": 3,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "<unavailable>",
+          "available": false,
+          "reason": "not allocated yet at this instruction",
+          "kind": "local",
+          "abi_type": "",
+          "abi_value": null,
+          "words": [],
+          "position": null,
+          "writable": false,
+          "bindable": false
+        }
+      ]
+    },
+    {
+      "name": "out-of-range internal index clamps to the innermost frame",
+      "program_counter": 454,
+      "internal_index": 99,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "2000000000000000000 (2 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "2000000000000000000",
+          "words": [
+            "0x1bc16d674ec80000"
+          ],
+          "position": 3,
+          "writable": true,
+          "bindable": true
+        },
+        {
+          "name": "fee",
+          "type_label": "uint256",
+          "display": "5000000000000000 (0.005000 ether)",
+          "available": true,
+          "reason": "",
+          "kind": "local",
+          "abi_type": "uint256",
+          "abi_value": "5000000000000000",
+          "words": [
+            "0x11c37937e08000"
+          ],
+          "position": 4,
+          "writable": true,
+          "bindable": true
+        }
+      ]
+    },
+    {
+      "name": "no internal frames",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": []
+    },
+    {
+      "name": "compiler-generated internal frame",
+      "program_counter": 454,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": null,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": []
+    },
+    {
+      "name": "program counter with no source location",
+      "program_counter": 1549,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 75,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 4,
+          "slots": [
+            [
+              49,
+              4
+            ]
+          ]
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x0",
+        "0x11c37937e08000",
+        "0x1bc16d674ec80000",
+        "0x33",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": []
+    },
+    {
+      "name": "unnamed return parameter is not listed",
+      "program_counter": 691,
+      "internal_index": null,
+      "unavailable_reason": null,
+      "internals": [
+        {
+          "function_ast_id": 33,
+          "entry_pc": 0,
+          "call_site_pc": -1,
+          "return_pc": null,
+          "entry_sp": 3,
+          "slots": []
+        }
+      ],
+      "decl_pcs": [
+        [
+          440,
+          49
+        ],
+        [
+          690,
+          24
+        ]
+      ],
+      "stack": [
+        "0x2a",
+        "0x0",
+        "0x0"
+      ],
+      "memory": [],
+      "expected": [
+        {
+          "name": "amount",
+          "type_label": "uint256",
+          "display": "42",
+          "available": true,
+          "reason": "",
+          "kind": "param",
+          "abi_type": "uint256",
+          "abi_value": "42",
+          "words": [
+            "0x2a"
+          ],
+          "position": 2,
+          "writable": true,
+          "bindable": true
+        }
+      ]
+    }
+  ]
+}

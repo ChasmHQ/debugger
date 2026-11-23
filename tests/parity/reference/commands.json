@@ -1,0 +1,3042 @@
+{
+ "call_shaped": [
+  {
+   "input": "",
+   "matches": false
+  },
+  {
+   "input": "mstore(0x80, 1)",
+   "matches": true
+  },
+  {
+   "input": "mstore (",
+   "matches": true
+  },
+  {
+   "input": "mstore   (1)",
+   "matches": true
+  },
+  {
+   "input": "mstore",
+   "matches": false
+  },
+  {
+   "input": "(x)",
+   "matches": false
+  },
+  {
+   "input": "1foo(",
+   "matches": false
+  },
+  {
+   "input": "foo-bar(",
+   "matches": false
+  },
+  {
+   "input": "foo.bar(",
+   "matches": false
+  },
+  {
+   "input": "vm.warp(",
+   "matches": false
+  },
+  {
+   "input": "foo\n(",
+   "matches": true
+  },
+  {
+   "input": "foo\t(",
+   "matches": true
+  },
+  {
+   "input": "_f(",
+   "matches": true
+  },
+  {
+   "input": "f0(",
+   "matches": true
+  },
+  {
+   "input": "f (x)",
+   "matches": true
+  },
+  {
+   "input": " f(",
+   "matches": false
+  },
+  {
+   "input": "f",
+   "matches": false
+  },
+  {
+   "input": "f$(",
+   "matches": false
+  }
+ ],
+ "close_matches": [
+  {
+   "candidates": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance",
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch",
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why",
+    "info",
+    "i",
+    "sig",
+    "selector",
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind",
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ],
+   "cutoff": 0.55,
+   "matches": [
+    "print",
+    "break"
+   ],
+   "n": 4,
+   "word": "brekpoint"
+  },
+  {
+   "candidates": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance",
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch",
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why",
+    "info",
+    "i",
+    "sig",
+    "selector",
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind",
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ],
+   "cutoff": 0.55,
+   "matches": [
+    "print",
+    "parity",
+    "run"
+   ],
+   "n": 4,
+   "word": "prnt"
+  },
+  {
+   "candidates": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance",
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch",
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why",
+    "info",
+    "i",
+    "sig",
+    "selector",
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind",
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ],
+   "cutoff": 0.55,
+   "matches": [
+    "p",
+    "up"
+   ],
+   "n": 4,
+   "word": "p"
+  },
+  {
+   "candidates": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance",
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch",
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why",
+    "info",
+    "i",
+    "sig",
+    "selector",
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind",
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ],
+   "cutoff": 0.55,
+   "matches": [],
+   "n": 4,
+   "word": ""
+  },
+  {
+   "candidates": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance",
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch",
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why",
+    "info",
+    "i",
+    "sig",
+    "selector",
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind",
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ],
+   "cutoff": 0.55,
+   "matches": [
+    "set",
+    "reset",
+    "reseat",
+    "inspect"
+   ],
+   "n": 4,
+   "word": "set"
+  },
+  {
+   "candidates": [
+    "abc",
+    "abd",
+    "xyz"
+   ],
+   "cutoff": 0.0,
+   "matches": [
+    "abc",
+    "abd",
+    "xyz"
+   ],
+   "n": 3,
+   "word": "abc"
+  },
+  {
+   "candidates": [
+    "abc",
+    "abd",
+    "xyz"
+   ],
+   "cutoff": 0.6,
+   "matches": [
+    "abc"
+   ],
+   "n": 1,
+   "word": "abc"
+  },
+  {
+   "candidates": [
+    "",
+    "a",
+    "ab"
+   ],
+   "cutoff": 0.0,
+   "matches": [
+    "",
+    "ab",
+    "a"
+   ],
+   "n": 4,
+   "word": ""
+  },
+  {
+   "candidates": [
+    "abc",
+    "abc"
+   ],
+   "cutoff": 0.55,
+   "matches": [
+    "abc",
+    "abc"
+   ],
+   "n": 2,
+   "word": "abc"
+  },
+  {
+   "candidates": [
+    "abcde",
+    "abce"
+   ],
+   "cutoff": 0.75,
+   "matches": [
+    "abcde",
+    "abce"
+   ],
+   "n": 4,
+   "word": "abcd"
+  },
+  {
+   "candidates": [
+    "aaa",
+    "bbb"
+   ],
+   "cutoff": 0.0,
+   "matches": [
+    "bbb",
+    "aaa"
+   ],
+   "n": 4,
+   "word": "zzz"
+  },
+  {
+   "candidates": [
+    "aaa",
+    "aaa",
+    "aaa"
+   ],
+   "cutoff": 0.5,
+   "matches": [
+    "aaa",
+    "aaa"
+   ],
+   "n": 2,
+   "word": "aaa"
+  },
+  {
+   "candidates": [],
+   "cutoff": 0.55,
+   "matches": [],
+   "n": 4,
+   "word": "abc"
+  },
+  {
+   "candidates": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ],
+   "cutoff": 0.5,
+   "matches": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+   ],
+   "n": 4,
+   "word": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ ],
+ "convenience": [
+  {
+   "input": "",
+   "matches": []
+  },
+  {
+   "input": "$pc",
+   "matches": [
+    {
+     "end": 3,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "$gas",
+   "matches": [
+    {
+     "end": 4,
+     "history": null,
+     "kind": "gas",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$gas",
+     "token": "gas"
+    }
+   ]
+  },
+  {
+   "input": "$gasused",
+   "matches": [
+    {
+     "end": 4,
+     "history": null,
+     "kind": "gas",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$gas",
+     "token": "gas"
+    }
+   ]
+  },
+  {
+   "input": "$pcx",
+   "matches": [
+    {
+     "end": 3,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "$sp",
+   "matches": [
+    {
+     "end": 3,
+     "history": null,
+     "kind": "sp",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$sp",
+     "token": "sp"
+    }
+   ]
+  },
+  {
+   "input": "$step",
+   "matches": [
+    {
+     "end": 5,
+     "history": null,
+     "kind": "step",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$step",
+     "token": "step"
+    }
+   ]
+  },
+  {
+   "input": "$stepping",
+   "matches": [
+    {
+     "end": 5,
+     "history": null,
+     "kind": "step",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$step",
+     "token": "step"
+    }
+   ]
+  },
+  {
+   "input": "$stacking",
+   "matches": []
+  },
+  {
+   "input": "$stack[0]",
+   "matches": [
+    {
+     "end": 9,
+     "history": null,
+     "kind": "stack",
+     "mem": null,
+     "stack": "0",
+     "start": 0,
+     "storage": null,
+     "text": "$stack[0]",
+     "token": "stack[0]"
+    }
+   ]
+  },
+  {
+   "input": "$stack[07]",
+   "matches": [
+    {
+     "end": 10,
+     "history": null,
+     "kind": "stack",
+     "mem": null,
+     "stack": "07",
+     "start": 0,
+     "storage": null,
+     "text": "$stack[07]",
+     "token": "stack[07]"
+    }
+   ]
+  },
+  {
+   "input": "$stack[12]",
+   "matches": [
+    {
+     "end": 10,
+     "history": null,
+     "kind": "stack",
+     "mem": null,
+     "stack": "12",
+     "start": 0,
+     "storage": null,
+     "text": "$stack[12]",
+     "token": "stack[12]"
+    }
+   ]
+  },
+  {
+   "input": "$stack[]",
+   "matches": []
+  },
+  {
+   "input": "$stack[12",
+   "matches": []
+  },
+  {
+   "input": "$mem[0x40]",
+   "matches": [
+    {
+     "end": 10,
+     "history": null,
+     "kind": "mem",
+     "mem": "0x40",
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$mem[0x40]",
+     "token": "mem[0x40]"
+    }
+   ]
+  },
+  {
+   "input": "$mem[0]",
+   "matches": [
+    {
+     "end": 7,
+     "history": null,
+     "kind": "mem",
+     "mem": "0",
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$mem[0]",
+     "token": "mem[0]"
+    }
+   ]
+  },
+  {
+   "input": "$mem[0x]",
+   "matches": []
+  },
+  {
+   "input": "$mem[xyz]",
+   "matches": []
+  },
+  {
+   "input": "$mem[12abc]",
+   "matches": []
+  },
+  {
+   "input": "$storage[1]",
+   "matches": [
+    {
+     "end": 11,
+     "history": null,
+     "kind": "storage",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": "1",
+     "text": "$storage[1]",
+     "token": "storage[1]"
+    }
+   ]
+  },
+  {
+   "input": "$storage[0xAB]",
+   "matches": [
+    {
+     "end": 14,
+     "history": null,
+     "kind": "storage",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": "0xAB",
+     "text": "$storage[0xAB]",
+     "token": "storage[0xAB]"
+    }
+   ]
+  },
+  {
+   "input": "$storage[0X40]",
+   "matches": []
+  },
+  {
+   "input": "$1",
+   "matches": [
+    {
+     "end": 2,
+     "history": "1",
+     "kind": "history",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$1",
+     "token": "1"
+    }
+   ]
+  },
+  {
+   "input": "$12",
+   "matches": [
+    {
+     "end": 3,
+     "history": "12",
+     "kind": "history",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$12",
+     "token": "12"
+    }
+   ]
+  },
+  {
+   "input": "$0",
+   "matches": [
+    {
+     "end": 2,
+     "history": "0",
+     "kind": "history",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$0",
+     "token": "0"
+    }
+   ]
+  },
+  {
+   "input": "$gas$pc",
+   "matches": [
+    {
+     "end": 4,
+     "history": null,
+     "kind": "gas",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$gas",
+     "token": "gas"
+    },
+    {
+     "end": 7,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 4,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "$$pc",
+   "matches": [
+    {
+     "end": 4,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 1,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "$pc $gas $stack[2] $mem[0x40] $storage[1] $3",
+   "matches": [
+    {
+     "end": 3,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    },
+    {
+     "end": 8,
+     "history": null,
+     "kind": "gas",
+     "mem": null,
+     "stack": null,
+     "start": 4,
+     "storage": null,
+     "text": "$gas",
+     "token": "gas"
+    },
+    {
+     "end": 18,
+     "history": null,
+     "kind": "stack",
+     "mem": null,
+     "stack": "2",
+     "start": 9,
+     "storage": null,
+     "text": "$stack[2]",
+     "token": "stack[2]"
+    },
+    {
+     "end": 29,
+     "history": null,
+     "kind": "mem",
+     "mem": "0x40",
+     "stack": null,
+     "start": 19,
+     "storage": null,
+     "text": "$mem[0x40]",
+     "token": "mem[0x40]"
+    },
+    {
+     "end": 41,
+     "history": null,
+     "kind": "storage",
+     "mem": null,
+     "stack": null,
+     "start": 30,
+     "storage": "1",
+     "text": "$storage[1]",
+     "token": "storage[1]"
+    },
+    {
+     "end": 44,
+     "history": "3",
+     "kind": "history",
+     "mem": null,
+     "stack": null,
+     "start": 42,
+     "storage": null,
+     "text": "$3",
+     "token": "3"
+    }
+   ]
+  },
+  {
+   "input": "p $pc + 1",
+   "matches": [
+    {
+     "end": 5,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 2,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "p $storage[1] + 1 ether",
+   "matches": [
+    {
+     "end": 13,
+     "history": null,
+     "kind": "storage",
+     "mem": null,
+     "stack": null,
+     "start": 2,
+     "storage": "1",
+     "text": "$storage[1]",
+     "token": "storage[1]"
+    }
+   ]
+  },
+  {
+   "input": "$unknown",
+   "matches": []
+  },
+  {
+   "input": "$",
+   "matches": []
+  },
+  {
+   "input": "$ stack[0]",
+   "matches": []
+  },
+  {
+   "input": "é$pc",
+   "matches": [
+    {
+     "end": 5,
+     "history": null,
+     "kind": "pc",
+     "mem": null,
+     "stack": null,
+     "start": 2,
+     "storage": null,
+     "text": "$pc",
+     "token": "pc"
+    }
+   ]
+  },
+  {
+   "input": "x$stack[999999999999999999999999]y",
+   "matches": [
+    {
+     "end": 33,
+     "history": null,
+     "kind": "stack",
+     "mem": null,
+     "stack": "999999999999999999999999",
+     "start": 1,
+     "storage": null,
+     "text": "$stack[999999999999999999999999]",
+     "token": "stack[999999999999999999999999]"
+    }
+   ]
+  },
+  {
+   "input": "$mem[0xdeadBEEF]",
+   "matches": [
+    {
+     "end": 16,
+     "history": null,
+     "kind": "mem",
+     "mem": "0xdeadBEEF",
+     "stack": null,
+     "start": 0,
+     "storage": null,
+     "text": "$mem[0xdeadBEEF]",
+     "token": "mem[0xdeadBEEF]"
+    }
+   ]
+  },
+  {
+   "input": "$storage[999999999999999999999999]",
+   "matches": [
+    {
+     "end": 34,
+     "history": null,
+     "kind": "storage",
+     "mem": null,
+     "stack": null,
+     "start": 0,
+     "storage": "999999999999999999999999",
+     "text": "$storage[999999999999999999999999]",
+     "token": "storage[999999999999999999999999]"
+    }
+   ]
+  }
+ ],
+ "did_you_mean": [
+  {
+   "suggestion": " Did you mean `break`, `print`?",
+   "verb": "brekpoint"
+  },
+  {
+   "suggestion": " Did you mean `print`, `parity`?",
+   "verb": "prnt"
+  },
+  {
+   "suggestion": " Did you mean `continue`, `cont`?",
+   "verb": "continew"
+  },
+  {
+   "suggestion": "",
+   "verb": "bogusop"
+  },
+  {
+   "suggestion": "",
+   "verb": "x"
+  },
+  {
+   "suggestion": " Did you mean `fin`, `info`?",
+   "verb": "in"
+  },
+  {
+   "suggestion": " Did you mean `step`, `stepi`?",
+   "verb": "stp"
+  },
+  {
+   "suggestion": " Did you mean `watch`, `rwatch`?",
+   "verb": "watc"
+  },
+  {
+   "suggestion": " Did you mean `set`, `reset`?",
+   "verb": "set"
+  },
+  {
+   "suggestion": " Did you mean `run`?",
+   "verb": "run"
+  },
+  {
+   "suggestion": "",
+   "verb": "p"
+  },
+  {
+   "suggestion": " Did you mean `disas`, `disable`?",
+   "verb": "disas"
+  },
+  {
+   "suggestion": " Did you mean `finish`, `fin`?",
+   "verb": "finishh"
+  },
+  {
+   "suggestion": "",
+   "verb": "loacl"
+  },
+  {
+   "suggestion": " Did you mean `list`, `set`?",
+   "verb": "lst"
+  },
+  {
+   "suggestion": " Did you mean `info`?",
+   "verb": "sinfo"
+  },
+  {
+   "suggestion": "",
+   "verb": "vmm"
+  },
+  {
+   "suggestion": " Did you mean `tbreak`, `break`?",
+   "verb": "tbreakk"
+  },
+  {
+   "suggestion": " Did you mean `until`?",
+   "verb": "untill"
+  },
+  {
+   "suggestion": "",
+   "verb": "mutate"
+  },
+  {
+   "suggestion": " Did you mean `copy`?",
+   "verb": "copyy"
+  },
+  {
+   "suggestion": "",
+   "verb": ""
+  },
+  {
+   "suggestion": "",
+   "verb": "ab"
+  },
+  {
+   "suggestion": "",
+   "verb": "?"
+  },
+  {
+   "suggestion": " Did you mean `delete`?",
+   "verb": "deletee"
+  },
+  {
+   "suggestion": " Did you mean `info`, `fin`?",
+   "verb": "inf"
+  },
+  {
+   "suggestion": " Did you mean `help`?",
+   "verb": "hepl"
+  },
+  {
+   "suggestion": " Did you mean `quit`, `until`?",
+   "verb": "quti"
+  },
+  {
+   "suggestion": " Did you mean `exit`, `next`?",
+   "verb": "exitt"
+  },
+  {
+   "suggestion": " Did you mean `inspect`?",
+   "verb": "inspec"
+  }
+ ],
+ "escape": [
+  {
+   "input": "",
+   "output": ""
+  },
+  {
+   "input": "plain",
+   "output": "plain"
+  },
+  {
+   "input": "[bold]x[/bold]",
+   "output": "\\[bold]x\\[/bold]"
+  },
+  {
+   "input": "\\[escaped]",
+   "output": "\\\\[escaped]"
+  },
+  {
+   "input": "[",
+   "output": "["
+  },
+  {
+   "input": "[]",
+   "output": "[]"
+  },
+  {
+   "input": "[/]",
+   "output": "[/]"
+  },
+  {
+   "input": "[/bold]",
+   "output": "\\[/bold]"
+  },
+  {
+   "input": "[#123]a[/#123]",
+   "output": "\\[#123]a\\[/#123]"
+  },
+  {
+   "input": "[1abc]",
+   "output": "[1abc]"
+  },
+  {
+   "input": "[a]b]c]",
+   "output": "\\[a]b]c]"
+  },
+  {
+   "input": "a[red]b[/red]c",
+   "output": "a\\[red]b\\[/red]c"
+  },
+  {
+   "input": "[[x]]",
+   "output": "[\\[x]]"
+  },
+  {
+   "input": "[bold [x]",
+   "output": "\\[bold [x]"
+  },
+  {
+   "input": "[red",
+   "output": "[red"
+  },
+  {
+   "input": "[x][y]",
+   "output": "\\[x]\\[y]"
+  },
+  {
+   "input": "[A-Z][z9]",
+   "output": "\\[A-Z]\\[z9]"
+  },
+  {
+   "input": "[é]",
+   "output": "[é]"
+  },
+  {
+   "input": "[bold]multi\nline[/bold]",
+   "output": "\\[bold]multi\nline\\[/bold]"
+  },
+  {
+   "input": "tag [/] close",
+   "output": "tag [/] close"
+  }
+ ],
+ "expand_file_args": [
+  {
+   "args": [
+    "@{root_fwd}/payload.hex"
+   ],
+   "files": {
+    "payload.hex": "  0xdeadbeef \n"
+   },
+   "name": "plain",
+   "rest": "@{root_fwd}/payload.hex",
+   "result": [
+    "0xdeadbeef"
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/payload.hex"
+   ],
+   "files": {
+    "payload.hex": "  0xdeadbeef \n"
+   },
+   "name": "quoted",
+   "rest": "\"@{root_fwd}/payload.hex\"",
+   "result": [
+    "0xdeadbeef"
+   ]
+  },
+  {
+   "args": [
+    "7",
+    "0x10"
+   ],
+   "files": {},
+   "name": "plain arguments pass through",
+   "rest": "7 0x10",
+   "result": [
+    "7",
+    "0x10"
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/empty.hex"
+   ],
+   "files": {
+    "empty.hex": ""
+   },
+   "name": "empty file",
+   "rest": "@{root_fwd}/empty.hex",
+   "result": [
+    ""
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/crlf.hex"
+   ],
+   "files": {
+    "crlf.hex": " 0xaa\r\n0xbb \r\n"
+   },
+   "name": "crlf and surrounding whitespace are stripped",
+   "rest": "@{root_fwd}/crlf.hex",
+   "result": [
+    "0xaa\n0xbb"
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/space.hex"
+   ],
+   "files": {
+    "space.hex": " \n\t "
+   },
+   "name": "whitespace only",
+   "rest": "@{root_fwd}/space.hex",
+   "result": [
+    ""
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/control.hex"
+   ],
+   "files": {
+    "control.hex": "\u001c 0xaa \u001f"
+   },
+   "name": "information separators are stripped",
+   "rest": "@{root_fwd}/control.hex",
+   "result": [
+    "0xaa"
+   ]
+  },
+  {
+   "args": [
+    "@{root_fwd}/a.hex",
+    "7",
+    "@{root_fwd}/b.hex"
+   ],
+   "files": {
+    "a.hex": "0xaa\n",
+    "b.hex": "0xbb\n"
+   },
+   "name": "two files and a plain argument",
+   "rest": "@{root_fwd}/a.hex 7 @{root_fwd}/b.hex",
+   "result": [
+    "0xaa",
+    "7",
+    "0xbb"
+   ]
+  },
+  {
+   "args": [
+    "@chasm-parity-missing.hex"
+   ],
+   "error": "cannot read 'chasm-parity-missing.hex': no such file",
+   "files": {},
+   "name": "missing relative file",
+   "rest": "@chasm-parity-missing.hex"
+  },
+  {
+   "args": [
+    "@"
+   ],
+   "error": "cannot read '': no such file",
+   "files": {},
+   "name": "bare at sign",
+   "rest": "@"
+  },
+  {
+   "args": [
+    "@no such.hex"
+   ],
+   "error": "cannot read 'no such.hex': no such file",
+   "files": {},
+   "name": "argument with a space",
+   "rest": "@no such.hex"
+  },
+  {
+   "args": [
+    "@{root_fwd}/missing.hex"
+   ],
+   "error": "cannot read '{root_fwd}/missing.hex': no such file",
+   "files": {},
+   "name": "missing absolute file",
+   "rest": "@{root_fwd}/missing.hex"
+  },
+  {
+   "args": [
+    "@{root_fwd}/a.hex",
+    "@chasm-parity-missing.hex"
+   ],
+   "files": {
+    "a.hex": "0xaa\n"
+   },
+   "name": "recovery falls back to the first at path in the line",
+   "rest": "@{root_fwd}/a.hex @chasm-parity-missing.hex",
+   "result": [
+    "0xaa",
+    "0xaa"
+   ]
+  },
+  {
+   "args": [
+    "@{root_noslash}payload.hex"
+   ],
+   "files": {
+    "payload.hex": "  0xdeadbeef \n"
+   },
+   "name": "windows backslashes eaten by shlex are recovered",
+   "rest": "@{root}\\payload.hex",
+   "result": [
+    "0xdeadbeef"
+   ],
+   "windows_only": true
+  }
+ ],
+ "first_line": [
+  {
+   "input": "ValueError: boom\nsecond",
+   "limit": 90,
+   "output": "boom"
+  },
+  {
+   "input": "  RuntimeError: hi  ",
+   "limit": 90,
+   "output": "hi"
+  },
+  {
+   "input": "EvalError: \nnext",
+   "limit": 90,
+   "output": ""
+  },
+  {
+   "input": "no error",
+   "limit": 90,
+   "output": "no error"
+  },
+  {
+   "input": "OSError: cannot read 'x'",
+   "limit": 90,
+   "output": "cannot read 'x'"
+  },
+  {
+   "input": "Error: x",
+   "limit": 90,
+   "output": "Error: x"
+  },
+  {
+   "input": "XError: a\nb\nc",
+   "limit": 90,
+   "output": "a"
+  },
+  {
+   "input": "valueerror: x",
+   "limit": 90,
+   "output": "valueerror: x"
+  },
+  {
+   "input": "ValueError: ValueError: x",
+   "limit": 90,
+   "output": "ValueError: x"
+  },
+  {
+   "input": "_PrivateError: x",
+   "limit": 90,
+   "output": "x"
+  },
+  {
+   "input": "A1Error: x",
+   "limit": 90,
+   "output": "x"
+  },
+  {
+   "input": "A Error: x",
+   "limit": 90,
+   "output": "A Error: x"
+  },
+  {
+   "input": "A-Error: x",
+   "limit": 90,
+   "output": "A-Error: x"
+  },
+  {
+   "input": "Nested: inner\nValueError: second",
+   "limit": 90,
+   "output": "Nested: inner"
+  },
+  {
+   "input": "TooLong: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "limit": 90,
+   "output": "TooLong: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "limit": 90,
+   "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "limit": 90,
+   "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "limit": 90,
+   "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "limit": 90,
+   "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "input": "  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ",
+   "limit": 90,
+   "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  },
+  {
+   "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "limit": 90,
+   "output": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…"
+  },
+  {
+   "input": "",
+   "limit": 90,
+   "output": ""
+  },
+  {
+   "input": "abc",
+   "limit": 0,
+   "output": "ab…"
+  },
+  {
+   "input": "abcdef",
+   "limit": 1,
+   "output": "…"
+  },
+  {
+   "input": "abcdef",
+   "limit": 2,
+   "output": "a…"
+  },
+  {
+   "input": "abcdef",
+   "limit": 5,
+   "output": "abcd…"
+  },
+  {
+   "input": "abcdef",
+   "limit": 6,
+   "output": "abcdef"
+  },
+  {
+   "input": "abcdef",
+   "limit": 7,
+   "output": "abcdef"
+  },
+  {
+   "input": "already short",
+   "limit": 1000,
+   "output": "already short"
+  },
+  {
+   "input": "\t\n RuntimeError: x \n ",
+   "limit": 90,
+   "output": "x"
+  },
+  {
+   "input": "\u001c  ValueError: x  \u001f",
+   "limit": 90,
+   "output": "x"
+  },
+  {
+   "input": "\u001c\u001c\u001c\u001c\u001c",
+   "limit": 90,
+   "output": ""
+  }
+ ],
+ "help": {
+  "summary": "\n[bold]Execution[/bold]\n  [cyan]c[/cyan]ontinue               run until a breakpoint\n  [cyan]n[/cyan]ext [N]                  next Solidity line, stepping over calls\n  [cyan]s[/cyan]tep [N]                  next Solidity line, stepping into calls\n  [cyan]si[/cyan] / [cyan]ni[/cyan] [N]               one opcode, into / over calls\n  [cyan]finish[/cyan]                 run to the end of this frame\n  [cyan]u[/cyan]ntil LOC              run to a line or *PC\n  [cyan]reset[/cyan]                 re-run the script: fresh chain, same breakpoints\n  [cyan]run[/cyan] [ARGS]             re-run, replacing the script's arguments\n                         ([dim]run 0x<hex>[/dim] sends new raw calldata;\n                         [dim]@file[/dim] reads an argument from a file)\n\n[bold]Breakpoints[/bold]\n  [cyan]b[/cyan] FILE:LINE            break on a source line\n  [cyan]b[/cyan] FUNC                 break on a function\n  [cyan]b[/cyan] SSTORE               break on every occurrence of an opcode\n  [cyan]b[/cyan] *0x108               break on a program counter\n  [cyan]b[/cyan] LOC if EXPR          conditional, EXPR is Solidity\n  [cyan]tbreak[/cyan] / [cyan]d[/cyan]elete N / [cyan]disable[/cyan] / [cyan]enable[/cyan]\n  [cyan]watch[/cyan] EXPR             break when a storage value changes\n\n[bold]Inspection[/bold]\n  [cyan]p[/cyan] EXPR                 evaluate Solidity: [dim]p balances[msg.sender] + 100 ether[/dim]\n  [cyan]call[/cyan] EXPR              evaluate and KEEP the side effects\n  [cyan]ptype[/cyan] EXPR             report the Solidity type\n  [cyan]display[/cyan] EXPR           re-evaluate at every stop\n  [cyan]x[/cyan]/NFU ADDR             examine memory: [dim]x/32xb 0x40[/dim]\n  [cyan]bt[/cyan] / [cyan]f[/cyan] N / [cyan]up[/cyan] / [cyan]down[/cyan]   call stack, EVM and Solidity frames\n  [cyan]l[/cyan]ist [LINE]                  source listing\n  [cyan]disas[/cyan]semble            disassembly around the pc\n  [cyan]find[/cyan] HEX               offsets of a byte pattern in the running code\n  [cyan]parity[/cyan] [Contract] 0x<hex>  prove the build matches the deployed runtime\n  [cyan]provenance[/cyan] on|off      record every opcode (feeds `why`)\n  [cyan]why[/cyan] N                   what produced the value in $stack[N]\n  [cyan]sig[/cyan] FUNC               the signature and 4-byte selector: [dim]sig withdraw[/dim]\n  [cyan]copy[/cyan] [CMD]                  put a command's output on the system clipboard\n  [cyan]i[/cyan]nfo TOPIC             registers, breakpoints, frame, args, locals, storage,\n                         gas, logs, sources, functions, address [dim](help info)[/dim]\n\n[bold]Mutation[/bold]\n  [cyan]set var[/cyan] X = V          write storage through Solidity: [dim]set var balances[a] = 5 ether[/dim]\n                         a bare local name writes its stack slot: [dim]set var fee = 1 ether[/dim]\n  [cyan]set[/cyan] $pc = 0x108        jump; [cyan]set[/cyan] $gas = N; [cyan]set[/cyan] $stack[0] = V; [cyan]set[/cyan] $storage[1] = V\n  [cyan]reseat[/cyan]                 name the frame at the current pc after a JOP/manual jump\n  [cyan]bind[/cyan] x = $stack[3]     pin a local to a stack slot chasm could not observe\n\n[bold]Assembly[/bold]\n  [cyan]mstore[/cyan](0x80, 1)        type a builtin call straight at the prompt\n  [cyan]sload[/cyan](3)               reads print their value and enter the history as $N\n  [cyan]sstore[/cyan](3, add(sload(3), 1))    calls nest, exactly as in `assembly { }`\n  [cyan]asm[/cyan] YUL                the explicit form; takes `;`-separated statements\n                         [dim]every write shows up in the panes at once[/dim]\n\n[bold]Foundry cheatcodes[/bold]\n  [cyan]vm.warp[/cyan](1735689600)    block.timestamp; [cyan]vm.roll[/cyan](N) block.number\n  [cyan]vm.deal[/cyan](addr, 10 ether)   set a balance\n  [cyan]vm.prank[/cyan](addr)         rewrite msg.sender for the next call\n  [cyan]vm.store[/cyan] / [cyan]vm.load[/cyan] / [cyan]vm.etch[/cyan] / [cyan]vm.label[/cyan] / [cyan]vm.sign[/cyan] / [cyan]vm.addr[/cyan]\n  [cyan]vm.assertEq[/cyan](a, b)      the assertions forge-std calls; see [cyan]help cheatcodes[/cyan]\n\n[bold]Convenience variables[/bold]\n  $pc $gas $gasused $depth $sp $step $stack[N] $mem[0x40] $storage[1] $1 $2 ...\n\n[bold]In the TUI[/bold]\n  [cyan]f2[/cyan]                    hide the low-level panes; SOURCE takes the space\n  [cyan]copy[/cyan] [dim]CMD[/dim]              run CMD and put its output on the system clipboard\n  [cyan]copy[/cyan]                  the last output again, untruncated\n\n  STACK labels the slots that hold this frame's locals.\n  A pane you scroll stays where you left it; scroll back, or click the marker in\n  its border, to have it follow execution again.\n\n[dim]help <topic> for detail. topics: breakpoints, print, memory, mutation, assembly, cheatcodes, foundry, gas, locals, info, selectors[/dim]\n",
+  "topics": [
+   {
+    "name": "info",
+    "text": "\n[bold]info TOPIC[/bold]\n  info registers         pc, opcode, gas, depth, stack height, addresses, static, step\n                         [dim]abbreviated `info r`[/dim]\n  info frame             the EVM frame: depth, kind, artifact, gas, address,\n                         code_address, sender, value, calldata, internal call stack\n                         [dim]calldata colours the selector and each argument word apart[/dim]\n  info args              the arguments of the frame you are in, named and decoded\n                         [dim]an internal frame reports its own parameters, not calldata[/dim]\n  info locals            the frame's locals; see [cyan]help locals[/cyan]\n  info storage [C]       every state variable of C (default: this contract), decoded\n                         from the layout, each marked warm or cold\n  info gas               limit/used/remaining/refund plus a per-line and per-opcode\n                         profile; see [cyan]help gas[/cyan]\n  info logs              events emitted so far in this frame, named against the ABI\n  info breakpoints       breakpoints and watchpoints, with hit counts\n                         [dim]abbreviated `info b`; `info watchpoints` is the same list[/dim]\n  info sources           the compiled sources and their file ids\n  info functions [PAT]   every function, with visibility and line, filtered by PAT\n  info address FUNC      the route a call takes in: the dispatcher's test, the external\n                         wrapper, and the internal JUMPDEST the wrapper calls, which is\n                         the pc every caller of FUNC converges on\n                         [dim]no argument lists every selector in the contract[/dim]\n                         [dim]see [/dim][cyan]help selectors[/cyan]\n"
+   },
+   {
+    "name": "selectors",
+    "text": "\n[bold]Selectors and the dispatcher[/bold]\n  sig withdraw              the signature and selector, by name, for every overload\n  sig withdraw(uint256)     a signature, hashed whether or not this ABI declares it\n  sig 0x2e1a7d4d            the reverse lookup, against the contract in view\n  sig                       every function the contract declares\n  info address withdraw     where that selector routes to in the bytecode\n  info address 0x2e1a7d4d   the same, for a selector no source here explains\n\nA call arrives at the external wrapper, which checks callvalue, decodes calldata, then\njumps to the implementation and comes back to encode the return value. `b withdraw`\nbreaks on the body's first source line; `info address` reports the wrapper and the\nimplementation's JUMPDEST, which is the pc every caller converges on, so\n`b *0x544` catches a proxy, a raw-calldata call and an internal call alike.\n\nBoth work on code chasm never compiled: a target already qualified as a signature or a\nselector is read straight off the running bytecode, ABI or no ABI. Add `Contract.` to\nask about a contract other than the one in view.\n"
+   },
+   {
+    "name": "breakpoints",
+    "text": "\n[bold]Breakpoints[/bold]\n  b Bank.sol:46             a source line (snapped forward to the next line with code)\n  b deposit                 a function, by name or Contract.name\n  b SSTORE                  every SSTORE, in any contract\n  b *0x108                  a raw program counter\n  b Bank.sol:46 if totalDeposits > 1 ether\n                            the condition is real Solidity, evaluated at the stop\n\nConditions can read local variables, state variables, msg/tx/block and call view\nfunctions. A condition that fails to evaluate still breaks, as gdb does, and\n`info breakpoints` says why.\n\n  watch totalDeposits       stop when the value changes, reporting old -> new\n  watch balances[0xabc..]   mapping elements work too\n  watch *0x80               a 32-byte window of memory\n"
+   },
+   {
+    "name": "print",
+    "text": "\n[bold]print[/bold]\n`p EXPR` compiles EXPR as real Solidity against the paused contract and runs it on a state\nsnapshot that is thrown away afterwards, so it cannot disturb the run.\n\n  p owner                            a state variable\n  p balances[msg.sender] + 100 ether units and arithmetic\n  p accounts[owner].nickname         structs and mappings\n  p _fee(msg.value)                  internal and private functions\n  p keccak256(abi.encode(owner))     any builtin\n  p address(this).balance\n  p $storage[1] + 1 ether            mix in low-level convenience variables\n\n`msg.*` reads the frame you are stopped in, `msg.data` and `msg.sig` included: they carry\nthe frame's own calldata, not the call the debugger makes to evaluate the expression.\n\n  p msg.sig                          the selector that got you here\n  p abi.decode(msg.data[4:], (uint256))   arguments straight out of calldata\n\nResults enter the value history as $1, $2 ... and can be reused in later expressions.\n`call EXPR` is the same but KEEPS the effects, which is how you mutate through Solidity.\n"
+   },
+   {
+    "name": "memory",
+    "text": "\n[bold]x, examine memory[/bold]\nSame syntax as gdb: x/NFU ADDR.\n  N  count      F  format x d u o t c s   U  unit b h w g (1, 2, 4, 8 bytes)\n\n  x/32xb 0x40    32 bytes in hex\n  x/4xg 0x80     4 eight-byte words\n  x/s 0xa0       a string\n\nSolidity's fixed layout is annotated for you: 0x00-0x3f scratch, 0x40 free memory\npointer, 0x60 zero slot.\n"
+   },
+   {
+    "name": "mutation",
+    "text": "\n[bold]Changing state mid-execution[/bold]\n  set var owner = msg.sender          writes storage through Solidity, so packed slots,\n  set var balances[alice] = 5 ether   mappings and structs are all encoded correctly\n  call deposit()                      run a function and keep the effects\n\n  set $stack[0] = 0xc0ffee            rewrite an operand before the opcode consumes it\n  set $gas = 100                      force an out-of-gas at an exact instruction\n  set $mem[0x80] = 1\n  set $storage[0] = 0xdead            raw slot write, bypassing the layout\n  jump 0x108                          move the program counter (JUMPDESTs only)\n\n  reseat                              re-name the Solidity frame at the current pc, after a\n  reseat 7 --push                     JOP gadget or manual `jump` landed outside solc's\n                                      calling convention (optional frame base; --push nests)\n  bind arr = $stack[3]                pin a local chasm could not observe to a stack slot\n                                      (n counts from the top, as the STACK pane shows)\n\n  mstore(0x80, 1)                     raw assembly; see `help assembly`\n  vm.deal(alice, 10 ether)            Foundry cheatcodes; see `help cheatcodes`\n\nEvery one of these re-reads the machine as soon as it lands, so the STACK, MEMORY,\nSTORAGE and VARIABLES panes show the change without stepping first.\n"
+   },
+   {
+    "name": "gas",
+    "text": "\n[bold]info gas[/bold]\nShows the frame's limit, used, remaining and refund, the base cost of the current opcode,\nthen a profile: gas attributed to each source line and to each opcode, measured as the\nreal meter delta per instruction rather than from a cost table.\n"
+   },
+   {
+    "name": "locals",
+    "text": "\n[bold]Local variables[/bold]\n  info locals            the frame's locals, named, typed and decoded\n  p amount - fee         expressions over them, in real Solidity\n  b LOC if amount > 1     conditions over them\n  set var fee = 1 ether  writes the local's stack slot\n\nsolc emits no location info for locals; chasm reconstructs it from the AST (name, type,\nscope) plus the stack slot at the current pc. A local shadows a state variable of the\nsame name, as in the contract.\n\nNot readable, reported as <unavailable> rather than guessed at:\n  assembly variables     no AST declaration exists\n  storage pointers       the slot number is shown; index the state variable instead\n  calldata references    use `info args`\n  a local on its own declaration line   step once, then read it\n"
+   },
+   {
+    "name": "assembly",
+    "text": "\n[bold]Inline assembly (Yul)[/bold]\nA Yul builtin typed at the prompt runs for real, on the frame you are stopped in. Unlike\n`p`, which evaluates on a throwaway snapshot, assembly writes to the live machine.\n\n  mstore(0x80, 1)                     write memory\n  sstore(3, add(sload(3), 1))         read-modify-write a slot, nested as in Yul\n  mload(0x40)                         reads print, and enter the value history as $N\n  keccak256(0x80, 0x40)               hash a memory range\n  asm mstore(0x40, 0xa0); mstore8(0xa0, 0x61)     `asm` also takes several statements\n\nArguments: decimal or hex literals, `1 ether`, `true`/`false`, a right-padded string\nliteral (\"hi\"), a nested call, or a convenience variable, e.g. `mstore(0x80, $storage[1])`.\n\nGas is metered and refunded, so this can't turn a passing run into an out-of-gas. Memory\nexpansion sticks, since the write really happened.\n\nRefused: jump/jumpi/pc/push*/dup*/swap* (Yul excludes these itself) and\nstop/return/revert/invalid/selfdestruct (would end the frame; use `finish` instead).\n\n`mstore(...)` at the prompt is assembly; `p mstore(...)` is Solidity, so a contract\nfunction of the same name stays reachable.\n\n[bold]Builtins[/bold]\n  add(x, y)                                    x + y\n  sub(x, y)                                    x - y\n  mul(x, y)                                    x * y\n  div(x, y)                                    x / y, unsigned (0 if y is 0)\n  sdiv(x, y)                                   x / y, two's-complement signed\n  mod(x, y)                                    x % y, unsigned\n  smod(x, y)                                   x % y, signed\n  exp(x, y)                                    x to the power y\n  addmod(x, y, m)                              (x + y) % m, at arbitrary precision\n  mulmod(x, y, m)                              (x * y) % m, at arbitrary precision\n  signextend(i, x)                             sign-extend x from byte i\n  not(x)                                       bitwise negation\n  lt(x, y)                                     1 if x < y, unsigned\n  gt(x, y)                                     1 if x > y, unsigned\n  slt(x, y)                                    1 if x < y, signed\n  sgt(x, y)                                    1 if x > y, signed\n  eq(x, y)                                     1 if x == y\n  iszero(x)                                    1 if x is 0\n  and(x, y)                                    bitwise and\n  or(x, y)                                     bitwise or\n  xor(x, y)                                    bitwise xor\n  byte(n, x)                                   the nth byte of x, counting from the left\n  shl(bits, x)                                 x shifted left\n  shr(bits, x)                                 x shifted right, filling with zeros\n  sar(bits, x)                                 x shifted right, sign-preserving\n  keccak256(offset, length)                    hash a memory range\n  pop(x)                                       discard a value\n  mload(offset)                                read 32 bytes of memory\n  mstore(offset, value)                        write 32 bytes of memory\n  mstore8(offset, byte)                        write one byte of memory\n  mcopy(to, from, length)                      copy a memory range\n  msize()                                      size of the touched memory\n  sload(slot)                                  read a storage slot\n  sstore(slot, value)                          write a storage slot\n  tload(slot)                                  read a transient storage slot\n  tstore(slot, value)                          write a transient storage slot\n  address()                                    the address this frame's storage belongs to\n  balance(account)                             an account's balance\n  selfbalance()                                this contract's balance\n  caller()                                     msg.sender\n  callvalue()                                  msg.value\n  calldataload(offset)                         read 32 bytes of calldata\n  calldatasize()                               size of the calldata\n  calldatacopy(to, from, length)               copy calldata into memory\n  codesize()                                   size of this frame's code\n  codecopy(to, from, length)                   copy this frame's code into memory\n  extcodesize(account)                         size of another account's code\n  extcodecopy(account, to, from, length)       copy another account's code into memory\n  extcodehash(account)                         hash of another account's code\n  returndatasize()                             size of the last call's return data\n  returndatacopy(to, from, length)             copy return data into memory\n  origin()                                     tx.origin\n  gasprice()                                   tx.gasprice\n  blockhash(number)                            hash of a recent block\n  blobhash(index)                              a blob versioned hash\n  coinbase()                                   block.coinbase\n  timestamp()                                  block.timestamp\n  number()                                     block.number\n  prevrandao()                                 block.prevrandao\n  gaslimit()                                   block.gaslimit\n  chainid()                                    the chain id\n  basefee()                                    block.basefee\n  blobbasefee()                                block.blobbasefee\n  gas()                                        gas remaining in this frame\n  log0(offset, length)                         emit an anonymous event\n  log1(offset, length, topic0)                 emit an event with one topic\n  log2(offset, length, topic0, topic1)         emit an event with two topics\n  log3(offset, length, topic0, topic1, topic2) emit an event with three topics\n  log4(offset, length, topic0, topic1, topic2, topic3) emit an event with four topics\n  create(value, offset, length)                deploy a contract\n  create2(value, offset, length, salt)         deploy at a deterministic address\n  call(gas, to, value, in, insize, out, outsize) call another contract\n  callcode(gas, to, value, in, insize, out, outsize) call with our storage (legacy)\n  delegatecall(gas, to, in, insize, out, outsize) call with our storage and sender\n  staticcall(gas, to, in, insize, out, outsize) call, read-only\n"
+   },
+   {
+    "name": "asm",
+    "text": "\n[bold]Inline assembly (Yul)[/bold]\nA Yul builtin typed at the prompt runs for real, on the frame you are stopped in. Unlike\n`p`, which evaluates on a throwaway snapshot, assembly writes to the live machine.\n\n  mstore(0x80, 1)                     write memory\n  sstore(3, add(sload(3), 1))         read-modify-write a slot, nested as in Yul\n  mload(0x40)                         reads print, and enter the value history as $N\n  keccak256(0x80, 0x40)               hash a memory range\n  asm mstore(0x40, 0xa0); mstore8(0xa0, 0x61)     `asm` also takes several statements\n\nArguments: decimal or hex literals, `1 ether`, `true`/`false`, a right-padded string\nliteral (\"hi\"), a nested call, or a convenience variable, e.g. `mstore(0x80, $storage[1])`.\n\nGas is metered and refunded, so this can't turn a passing run into an out-of-gas. Memory\nexpansion sticks, since the write really happened.\n\nRefused: jump/jumpi/pc/push*/dup*/swap* (Yul excludes these itself) and\nstop/return/revert/invalid/selfdestruct (would end the frame; use `finish` instead).\n\n`mstore(...)` at the prompt is assembly; `p mstore(...)` is Solidity, so a contract\nfunction of the same name stays reachable.\n\n[bold]Builtins[/bold]\n  add(x, y)                                    x + y\n  sub(x, y)                                    x - y\n  mul(x, y)                                    x * y\n  div(x, y)                                    x / y, unsigned (0 if y is 0)\n  sdiv(x, y)                                   x / y, two's-complement signed\n  mod(x, y)                                    x % y, unsigned\n  smod(x, y)                                   x % y, signed\n  exp(x, y)                                    x to the power y\n  addmod(x, y, m)                              (x + y) % m, at arbitrary precision\n  mulmod(x, y, m)                              (x * y) % m, at arbitrary precision\n  signextend(i, x)                             sign-extend x from byte i\n  not(x)                                       bitwise negation\n  lt(x, y)                                     1 if x < y, unsigned\n  gt(x, y)                                     1 if x > y, unsigned\n  slt(x, y)                                    1 if x < y, signed\n  sgt(x, y)                                    1 if x > y, signed\n  eq(x, y)                                     1 if x == y\n  iszero(x)                                    1 if x is 0\n  and(x, y)                                    bitwise and\n  or(x, y)                                     bitwise or\n  xor(x, y)                                    bitwise xor\n  byte(n, x)                                   the nth byte of x, counting from the left\n  shl(bits, x)                                 x shifted left\n  shr(bits, x)                                 x shifted right, filling with zeros\n  sar(bits, x)                                 x shifted right, sign-preserving\n  keccak256(offset, length)                    hash a memory range\n  pop(x)                                       discard a value\n  mload(offset)                                read 32 bytes of memory\n  mstore(offset, value)                        write 32 bytes of memory\n  mstore8(offset, byte)                        write one byte of memory\n  mcopy(to, from, length)                      copy a memory range\n  msize()                                      size of the touched memory\n  sload(slot)                                  read a storage slot\n  sstore(slot, value)                          write a storage slot\n  tload(slot)                                  read a transient storage slot\n  tstore(slot, value)                          write a transient storage slot\n  address()                                    the address this frame's storage belongs to\n  balance(account)                             an account's balance\n  selfbalance()                                this contract's balance\n  caller()                                     msg.sender\n  callvalue()                                  msg.value\n  calldataload(offset)                         read 32 bytes of calldata\n  calldatasize()                               size of the calldata\n  calldatacopy(to, from, length)               copy calldata into memory\n  codesize()                                   size of this frame's code\n  codecopy(to, from, length)                   copy this frame's code into memory\n  extcodesize(account)                         size of another account's code\n  extcodecopy(account, to, from, length)       copy another account's code into memory\n  extcodehash(account)                         hash of another account's code\n  returndatasize()                             size of the last call's return data\n  returndatacopy(to, from, length)             copy return data into memory\n  origin()                                     tx.origin\n  gasprice()                                   tx.gasprice\n  blockhash(number)                            hash of a recent block\n  blobhash(index)                              a blob versioned hash\n  coinbase()                                   block.coinbase\n  timestamp()                                  block.timestamp\n  number()                                     block.number\n  prevrandao()                                 block.prevrandao\n  gaslimit()                                   block.gaslimit\n  chainid()                                    the chain id\n  basefee()                                    block.basefee\n  blobbasefee()                                block.blobbasefee\n  gas()                                        gas remaining in this frame\n  log0(offset, length)                         emit an anonymous event\n  log1(offset, length, topic0)                 emit an event with one topic\n  log2(offset, length, topic0, topic1)         emit an event with two topics\n  log3(offset, length, topic0, topic1, topic2) emit an event with three topics\n  log4(offset, length, topic0, topic1, topic2, topic3) emit an event with four topics\n  create(value, offset, length)                deploy a contract\n  create2(value, offset, length, salt)         deploy at a deterministic address\n  call(gas, to, value, in, insize, out, outsize) call another contract\n  callcode(gas, to, value, in, insize, out, outsize) call with our storage (legacy)\n  delegatecall(gas, to, in, insize, out, outsize) call with our storage and sender\n  staticcall(gas, to, in, insize, out, outsize) call, read-only\n"
+   },
+   {
+    "name": "yul",
+    "text": "\n[bold]Inline assembly (Yul)[/bold]\nA Yul builtin typed at the prompt runs for real, on the frame you are stopped in. Unlike\n`p`, which evaluates on a throwaway snapshot, assembly writes to the live machine.\n\n  mstore(0x80, 1)                     write memory\n  sstore(3, add(sload(3), 1))         read-modify-write a slot, nested as in Yul\n  mload(0x40)                         reads print, and enter the value history as $N\n  keccak256(0x80, 0x40)               hash a memory range\n  asm mstore(0x40, 0xa0); mstore8(0xa0, 0x61)     `asm` also takes several statements\n\nArguments: decimal or hex literals, `1 ether`, `true`/`false`, a right-padded string\nliteral (\"hi\"), a nested call, or a convenience variable, e.g. `mstore(0x80, $storage[1])`.\n\nGas is metered and refunded, so this can't turn a passing run into an out-of-gas. Memory\nexpansion sticks, since the write really happened.\n\nRefused: jump/jumpi/pc/push*/dup*/swap* (Yul excludes these itself) and\nstop/return/revert/invalid/selfdestruct (would end the frame; use `finish` instead).\n\n`mstore(...)` at the prompt is assembly; `p mstore(...)` is Solidity, so a contract\nfunction of the same name stays reachable.\n\n[bold]Builtins[/bold]\n  add(x, y)                                    x + y\n  sub(x, y)                                    x - y\n  mul(x, y)                                    x * y\n  div(x, y)                                    x / y, unsigned (0 if y is 0)\n  sdiv(x, y)                                   x / y, two's-complement signed\n  mod(x, y)                                    x % y, unsigned\n  smod(x, y)                                   x % y, signed\n  exp(x, y)                                    x to the power y\n  addmod(x, y, m)                              (x + y) % m, at arbitrary precision\n  mulmod(x, y, m)                              (x * y) % m, at arbitrary precision\n  signextend(i, x)                             sign-extend x from byte i\n  not(x)                                       bitwise negation\n  lt(x, y)                                     1 if x < y, unsigned\n  gt(x, y)                                     1 if x > y, unsigned\n  slt(x, y)                                    1 if x < y, signed\n  sgt(x, y)                                    1 if x > y, signed\n  eq(x, y)                                     1 if x == y\n  iszero(x)                                    1 if x is 0\n  and(x, y)                                    bitwise and\n  or(x, y)                                     bitwise or\n  xor(x, y)                                    bitwise xor\n  byte(n, x)                                   the nth byte of x, counting from the left\n  shl(bits, x)                                 x shifted left\n  shr(bits, x)                                 x shifted right, filling with zeros\n  sar(bits, x)                                 x shifted right, sign-preserving\n  keccak256(offset, length)                    hash a memory range\n  pop(x)                                       discard a value\n  mload(offset)                                read 32 bytes of memory\n  mstore(offset, value)                        write 32 bytes of memory\n  mstore8(offset, byte)                        write one byte of memory\n  mcopy(to, from, length)                      copy a memory range\n  msize()                                      size of the touched memory\n  sload(slot)                                  read a storage slot\n  sstore(slot, value)                          write a storage slot\n  tload(slot)                                  read a transient storage slot\n  tstore(slot, value)                          write a transient storage slot\n  address()                                    the address this frame's storage belongs to\n  balance(account)                             an account's balance\n  selfbalance()                                this contract's balance\n  caller()                                     msg.sender\n  callvalue()                                  msg.value\n  calldataload(offset)                         read 32 bytes of calldata\n  calldatasize()                               size of the calldata\n  calldatacopy(to, from, length)               copy calldata into memory\n  codesize()                                   size of this frame's code\n  codecopy(to, from, length)                   copy this frame's code into memory\n  extcodesize(account)                         size of another account's code\n  extcodecopy(account, to, from, length)       copy another account's code into memory\n  extcodehash(account)                         hash of another account's code\n  returndatasize()                             size of the last call's return data\n  returndatacopy(to, from, length)             copy return data into memory\n  origin()                                     tx.origin\n  gasprice()                                   tx.gasprice\n  blockhash(number)                            hash of a recent block\n  blobhash(index)                              a blob versioned hash\n  coinbase()                                   block.coinbase\n  timestamp()                                  block.timestamp\n  number()                                     block.number\n  prevrandao()                                 block.prevrandao\n  gaslimit()                                   block.gaslimit\n  chainid()                                    the chain id\n  basefee()                                    block.basefee\n  blobbasefee()                                block.blobbasefee\n  gas()                                        gas remaining in this frame\n  log0(offset, length)                         emit an anonymous event\n  log1(offset, length, topic0)                 emit an event with one topic\n  log2(offset, length, topic0, topic1)         emit an event with two topics\n  log3(offset, length, topic0, topic1, topic2) emit an event with three topics\n  log4(offset, length, topic0, topic1, topic2, topic3) emit an event with four topics\n  create(value, offset, length)                deploy a contract\n  create2(value, offset, length, salt)         deploy at a deterministic address\n  call(gas, to, value, in, insize, out, outsize) call another contract\n  callcode(gas, to, value, in, insize, out, outsize) call with our storage (legacy)\n  delegatecall(gas, to, in, insize, out, outsize) call with our storage and sender\n  staticcall(gas, to, in, insize, out, outsize) call, read-only\n"
+   },
+   {
+    "name": "foundry",
+    "text": "\n[bold]Foundry projects and libraries[/bold]\nchasm compiles a `.t.sol` the way forge does, and installs what is missing first.\n\n  chasm run test/Counter.t.sol        inside a project: its foundry.toml, remappings.txt\n                                     and lib/ are used as they are\n  chasm run /tmp/scratch/Demo.t.sol   outside one: writes foundry.toml, clones forge-std\n                                     into lib/, appends remappings.txt\n  chasm run -y ...                    skip the confirmation prompt\n  chasm run --no-install ...          resolve from disk only; refuse a missing import\n\nAn unresolved import is looked up in chasm's table, then on npm, and cloned from its git\nrepository at the newest release tag:\n\n  import \"@openzeppelin/contracts/token/ERC20/ERC20.sol\";\n  -> lib/openzeppelin-contracts, and the remapping to reach it\n\nLibraries are cloned, never updated: the pin stays until you change it, as with\n`forge install`. git is required; the `forge` binary is not.\n"
+   },
+   {
+    "name": "cheatcodes",
+    "text": "\n[bold]Foundry cheatcodes[/bold]\nThe same cheatcodes a `.t.sol` calls, available at the prompt against the live state of\nthe frame you are stopped in. Arguments are plain literals: an integer, `1 ether`, a 0x\naddress or bytes value, `true`/`false`, or a quoted string.\n\n  vm.warp(1735689600)\n  vm.deal(0xf39F..2266, 10 ether)\n  vm.startPrank(0xf39F..2266)\n  vm.load(0xf39F..2266, 0x00)      returning cheats print their result\n\n`vm.prank(...)` at the prompt and inside the test hit the same intercept. An unimplemented\nselector reverts with a clear message instead of doing nothing.\n\n[bold]Implemented[/bold]\n  vm.addr(uint256)                              the address of a private key\n  vm.assert*(...)                               forge-std assertions, 116 overloads (listed below)\n  vm.assume(bool)                               reject a fuzz input that fails the condition\n  vm.chainId(uint256)                           set the chain id\n  vm.coinbase(address)                          set block.coinbase\n  vm.computeCreate2Address(bytes32,bytes32,address) the address a CREATE2 (salt, initCodeHash, deployer) lands at\n  vm.computeCreate2Address(bytes32,bytes32)     CREATE2 address using the default deterministic deployer\n  vm.computeCreateAddress(address,uint256)      the address a CREATE from (deployer, nonce) lands at\n  vm.createWallet*(...)                         forge-std assertions, 3 overloads (listed below)\n  vm.deal(address,uint256)                      set an account's balance\n  vm.deriveKey*(...)                            forge-std assertions, 2 overloads (listed below)\n  vm.difficulty(uint256)                        set block.difficulty (pre-merge)\n  vm.env*(...)                                  forge-std assertions, 30 overloads (listed below)\n  vm.etch(address,bytes)                        replace an account's code\n  vm.fee(uint256)                               set block.basefee\n  vm.getBlockNumber()                           current block.number\n  vm.getBlockTimestamp()                        current block.timestamp\n  vm.getChainId()                               current chain id\n  vm.getLabel(address)                          the label set for an address, if any\n  vm.getNonce(address)                          an account's nonce\n  vm.label(address,string)                      give an address a readable name\n  vm.load(address,bytes32)                      read a raw storage slot of any account\n  vm.parse*(...)                                forge-std assertions, 6 overloads (listed below)\n  vm.pauseGasMetering()                         no-op (chasm does not take gas snapshots)\n  vm.prank(address)                             rewrite msg.sender for the next call only\n  vm.prank*(...)                                forge-std assertions, 6 overloads (listed below)\n  vm.prevrandao(bytes32)                        set block.prevrandao\n  vm.prevrandao(uint256)                        set block.prevrandao\n  vm.random*(...)                               forge-std assertions, 10 overloads (listed below)\n  vm.rememberKey(uint256)                       return the address of a private key\n  vm.resetGasMetering()                         no-op (chasm does not take gas snapshots)\n  vm.resetNonce(address)                        reset an account's nonce to zero\n  vm.resumeGasMetering()                        no-op (chasm does not take gas snapshots)\n  vm.roll(uint256)                              set block.number\n  vm.setNonce(address,uint64)                   set an account's nonce (must not lower it)\n  vm.setNonceUnsafe(address,uint64)             set an account's nonce with no check\n  vm.setSeed(uint256)                           reseed vm.random*\n  vm.sign(uint256,bytes32)                      sign a hash with a private key, returning (v, r, s)\n  vm.signCompact(uint256,bytes32)               EIP-2098 compact sign a hash, returning (r, vs)\n  vm.skip(bool)                                 mark a fuzz/test as skipped (accepted, no-op)\n  vm.skip(bool,string)                          mark a fuzz/test as skipped (accepted, no-op)\n  vm.startPrank(address)                        rewrite msg.sender until stopPrank\n  vm.stopPrank()                                end an active startPrank\n  vm.store(address,bytes32,bytes32)             write a raw storage slot of any account\n  vm.strops*(...)                               forge-std assertions, 7 overloads (listed below)\n  vm.toBase64*(...)                             forge-std assertions, 4 overloads (listed below)\n  vm.toString*(...)                             forge-std assertions, 6 overloads (listed below)\n  vm.warmSlot(address,bytes32)                  mark a storage slot warm (EIP-2929)\n  vm.warp(uint256)                              set block.timestamp\n\n[bold]Assertions[/bold]\n  assertApproxEqAbs  assertApproxEqAbsDecimal  assertApproxEqRel\n  assertApproxEqRelDecimal  assertEq  assertEqDecimal  assertFalse  assertGe\n  assertGeDecimal  assertGt  assertGtDecimal  assertLe  assertLeDecimal  assertLt\n  assertLtDecimal  assertNotEq  assertNotEqDecimal  assertTrue\n\nforge-std's own `assertEq(a, b)` calls these, so a failed assertion in a test reverts with\n`assertion failed: 1 != 2` (or your own message, when you pass one).\n"
+   },
+   {
+    "name": "vm",
+    "text": "\n[bold]Foundry cheatcodes[/bold]\nThe same cheatcodes a `.t.sol` calls, available at the prompt against the live state of\nthe frame you are stopped in. Arguments are plain literals: an integer, `1 ether`, a 0x\naddress or bytes value, `true`/`false`, or a quoted string.\n\n  vm.warp(1735689600)\n  vm.deal(0xf39F..2266, 10 ether)\n  vm.startPrank(0xf39F..2266)\n  vm.load(0xf39F..2266, 0x00)      returning cheats print their result\n\n`vm.prank(...)` at the prompt and inside the test hit the same intercept. An unimplemented\nselector reverts with a clear message instead of doing nothing.\n\n[bold]Implemented[/bold]\n  vm.addr(uint256)                              the address of a private key\n  vm.assert*(...)                               forge-std assertions, 116 overloads (listed below)\n  vm.assume(bool)                               reject a fuzz input that fails the condition\n  vm.chainId(uint256)                           set the chain id\n  vm.coinbase(address)                          set block.coinbase\n  vm.computeCreate2Address(bytes32,bytes32,address) the address a CREATE2 (salt, initCodeHash, deployer) lands at\n  vm.computeCreate2Address(bytes32,bytes32)     CREATE2 address using the default deterministic deployer\n  vm.computeCreateAddress(address,uint256)      the address a CREATE from (deployer, nonce) lands at\n  vm.createWallet*(...)                         forge-std assertions, 3 overloads (listed below)\n  vm.deal(address,uint256)                      set an account's balance\n  vm.deriveKey*(...)                            forge-std assertions, 2 overloads (listed below)\n  vm.difficulty(uint256)                        set block.difficulty (pre-merge)\n  vm.env*(...)                                  forge-std assertions, 30 overloads (listed below)\n  vm.etch(address,bytes)                        replace an account's code\n  vm.fee(uint256)                               set block.basefee\n  vm.getBlockNumber()                           current block.number\n  vm.getBlockTimestamp()                        current block.timestamp\n  vm.getChainId()                               current chain id\n  vm.getLabel(address)                          the label set for an address, if any\n  vm.getNonce(address)                          an account's nonce\n  vm.label(address,string)                      give an address a readable name\n  vm.load(address,bytes32)                      read a raw storage slot of any account\n  vm.parse*(...)                                forge-std assertions, 6 overloads (listed below)\n  vm.pauseGasMetering()                         no-op (chasm does not take gas snapshots)\n  vm.prank(address)                             rewrite msg.sender for the next call only\n  vm.prank*(...)                                forge-std assertions, 6 overloads (listed below)\n  vm.prevrandao(bytes32)                        set block.prevrandao\n  vm.prevrandao(uint256)                        set block.prevrandao\n  vm.random*(...)                               forge-std assertions, 10 overloads (listed below)\n  vm.rememberKey(uint256)                       return the address of a private key\n  vm.resetGasMetering()                         no-op (chasm does not take gas snapshots)\n  vm.resetNonce(address)                        reset an account's nonce to zero\n  vm.resumeGasMetering()                        no-op (chasm does not take gas snapshots)\n  vm.roll(uint256)                              set block.number\n  vm.setNonce(address,uint64)                   set an account's nonce (must not lower it)\n  vm.setNonceUnsafe(address,uint64)             set an account's nonce with no check\n  vm.setSeed(uint256)                           reseed vm.random*\n  vm.sign(uint256,bytes32)                      sign a hash with a private key, returning (v, r, s)\n  vm.signCompact(uint256,bytes32)               EIP-2098 compact sign a hash, returning (r, vs)\n  vm.skip(bool)                                 mark a fuzz/test as skipped (accepted, no-op)\n  vm.skip(bool,string)                          mark a fuzz/test as skipped (accepted, no-op)\n  vm.startPrank(address)                        rewrite msg.sender until stopPrank\n  vm.stopPrank()                                end an active startPrank\n  vm.store(address,bytes32,bytes32)             write a raw storage slot of any account\n  vm.strops*(...)                               forge-std assertions, 7 overloads (listed below)\n  vm.toBase64*(...)                             forge-std assertions, 4 overloads (listed below)\n  vm.toString*(...)                             forge-std assertions, 6 overloads (listed below)\n  vm.warmSlot(address,bytes32)                  mark a storage slot warm (EIP-2929)\n  vm.warp(uint256)                              set block.timestamp\n\n[bold]Assertions[/bold]\n  assertApproxEqAbs  assertApproxEqAbsDecimal  assertApproxEqRel\n  assertApproxEqRelDecimal  assertEq  assertEqDecimal  assertFalse  assertGe\n  assertGeDecimal  assertGt  assertGtDecimal  assertLe  assertLeDecimal  assertLt\n  assertLtDecimal  assertNotEq  assertNotEqDecimal  assertTrue\n\nforge-std's own `assertEq(a, b)` calls these, so a failed assertion in a test reverts with\n`assertion failed: 1 != 2` (or your own message, when you pass one).\n"
+   }
+  ]
+ },
+ "looks_like_a_command": [
+  {
+   "input": "",
+   "matches": false
+  },
+  {
+   "input": "bt",
+   "matches": true
+  },
+  {
+   "input": "bt ",
+   "matches": true
+  },
+  {
+   "input": " brekapoint 12 ",
+   "matches": true
+  },
+  {
+   "input": "a + b",
+   "matches": false
+  },
+  {
+   "input": "p.x",
+   "matches": false
+  },
+  {
+   "input": "m[k]",
+   "matches": false
+  },
+  {
+   "input": "b *0x108",
+   "matches": true
+  },
+  {
+   "input": "b Bank.sol:46",
+   "matches": true
+  },
+  {
+   "input": "b Bank.sol:46 if x",
+   "matches": true
+  },
+  {
+   "input": "b Bank.sol:46 if x > 1",
+   "matches": false
+  },
+  {
+   "input": "set $pc = 0x108",
+   "matches": false
+  },
+  {
+   "input": "sig withdraw(uint256)",
+   "matches": false
+  },
+  {
+   "input": "vm.warp(1)",
+   "matches": false
+  },
+  {
+   "input": "nonsense",
+   "matches": true
+  },
+  {
+   "input": "x/32xb 0x40",
+   "matches": false
+  },
+  {
+   "input": "info b",
+   "matches": true
+  },
+  {
+   "input": "help",
+   "matches": true
+  },
+  {
+   "input": "b -1",
+   "matches": true
+  },
+  {
+   "input": "b\t*0x1",
+   "matches": true
+  },
+  {
+   "input": "b\n*0x1",
+   "matches": true
+  },
+  {
+   "input": "b  name",
+   "matches": true
+  },
+  {
+   "input": "b $stack[0]",
+   "matches": true
+  },
+  {
+   "input": "b name!",
+   "matches": false
+  },
+  {
+   "input": "b é",
+   "matches": false
+  },
+  {
+   "input": "?",
+   "matches": false
+  },
+  {
+   "input": "h",
+   "matches": true
+  },
+  {
+   "input": "disas/r",
+   "matches": false
+  },
+  {
+   "input": "copy",
+   "matches": true
+  },
+  {
+   "input": "b a.b",
+   "matches": true
+  },
+  {
+   "input": "b a:b",
+   "matches": true
+  },
+  {
+   "input": "b a/b",
+   "matches": true
+  },
+  {
+   "input": "b a_b",
+   "matches": true
+  },
+  {
+   "input": "b a*b",
+   "matches": true
+  },
+  {
+   "input": "b a-b",
+   "matches": true
+  },
+  {
+   "input": "b a$b",
+   "matches": true
+  },
+  {
+   "input": "b a]b",
+   "matches": true
+  },
+  {
+   "input": "b a[b",
+   "matches": true
+  },
+  {
+   "input": "b 1",
+   "matches": true
+  },
+  {
+   "input": "bt\u001c",
+   "matches": true
+  },
+  {
+   "input": "b\u001c*0x1",
+   "matches": true
+  }
+ ],
+ "recover_at_path": [
+  {
+   "input": "",
+   "path": null
+  },
+  {
+   "input": "@",
+   "path": null
+  },
+  {
+   "input": "@ x",
+   "path": null
+  },
+  {
+   "input": "@/tmp/x",
+   "path": "/tmp/x"
+  },
+  {
+   "input": "@ a",
+   "path": null
+  },
+  {
+   "input": "@no-such.hex",
+   "path": "no-such.hex"
+  },
+  {
+   "input": "x@y",
+   "path": "y"
+  },
+  {
+   "input": "x@\"y\"",
+   "path": "\"y\""
+  },
+  {
+   "input": "@\"x\"",
+   "path": "\"x\""
+  },
+  {
+   "input": "\"@x\"",
+   "path": "x"
+  },
+  {
+   "input": "\"@a b\"",
+   "path": "a b"
+  },
+  {
+   "input": "\"@unterminated",
+   "path": "unterminated"
+  },
+  {
+   "input": "@\"unterminated",
+   "path": "\"unterminated"
+  },
+  {
+   "input": "x@\"a\" @b",
+   "path": "\"a\""
+  },
+  {
+   "input": "@a@b",
+   "path": "a@b"
+  },
+  {
+   "input": "run @x",
+   "path": "x"
+  },
+  {
+   "input": "run @ x",
+   "path": null
+  },
+  {
+   "input": "run \"@x\"",
+   "path": "x"
+  },
+  {
+   "input": "run @\"x\"",
+   "path": "\"x\""
+  },
+  {
+   "input": "run @\"C:\\Users\\x\\payload.hex\"",
+   "path": "\"C:\\Users\\x\\payload.hex\""
+  },
+  {
+   "input": "run @C:\\Users\\x\\payload.hex",
+   "path": "C:\\Users\\x\\payload.hex"
+  },
+  {
+   "input": "pre \"@quoted\" post @unquoted",
+   "path": "quoted"
+  },
+  {
+   "input": "pre @unquoted post \"@quoted\"",
+   "path": "unquoted"
+  },
+  {
+   "input": "\t@tab",
+   "path": "tab"
+  },
+  {
+   "input": "@trail\tspace",
+   "path": "trail"
+  },
+  {
+   "input": "@a\u001cb",
+   "path": "a"
+  },
+  {
+   "input": "\u001c@a",
+   "path": "a"
+  }
+ ],
+ "result_defaults": {
+  "error": null,
+  "event": null,
+  "lines": [],
+  "mutated": false,
+  "notice": null,
+  "ok": true,
+  "quit": false,
+  "resumed": false
+ },
+ "sequence_ratios": [
+  {
+   "a": "",
+   "b": "",
+   "ratio": "1.0",
+   "reverse_ratio": "1.0"
+  },
+  {
+   "a": "",
+   "b": "a",
+   "ratio": "0.0",
+   "reverse_ratio": "0.0"
+  },
+  {
+   "a": "a",
+   "b": "",
+   "ratio": "0.0",
+   "reverse_ratio": "0.0"
+  },
+  {
+   "a": "abc",
+   "b": "abc",
+   "ratio": "1.0",
+   "reverse_ratio": "1.0"
+  },
+  {
+   "a": "abc",
+   "b": "abd",
+   "ratio": "0.6666666666666666",
+   "reverse_ratio": "0.6666666666666666"
+  },
+  {
+   "a": "brekpoint",
+   "b": "break",
+   "ratio": "0.5714285714285714",
+   "reverse_ratio": "0.5714285714285714"
+  },
+  {
+   "a": "brekpoint",
+   "b": "print",
+   "ratio": "0.5714285714285714",
+   "reverse_ratio": "0.5714285714285714"
+  },
+  {
+   "a": "prnt",
+   "b": "parity",
+   "ratio": "0.6",
+   "reverse_ratio": "0.6"
+  },
+  {
+   "a": "continew",
+   "b": "continue",
+   "ratio": "0.875",
+   "reverse_ratio": "0.875"
+  },
+  {
+   "a": "aaba",
+   "b": "baaa",
+   "ratio": "0.75",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "baaa",
+   "b": "aaba",
+   "ratio": "0.5",
+   "reverse_ratio": "0.75"
+  },
+  {
+   "a": "aaa",
+   "b": "aaaa",
+   "ratio": "0.8571428571428571",
+   "reverse_ratio": "0.8571428571428571"
+  },
+  {
+   "a": "abcd",
+   "b": "abce",
+   "ratio": "0.75",
+   "reverse_ratio": "0.75"
+  },
+  {
+   "a": "set",
+   "b": "reset",
+   "ratio": "0.75",
+   "reverse_ratio": "0.75"
+  },
+  {
+   "a": "é",
+   "b": "e",
+   "ratio": "0.0",
+   "reverse_ratio": "0.0"
+  },
+  {
+   "a": "a b",
+   "b": "ab",
+   "ratio": "0.8",
+   "reverse_ratio": "0.8"
+  },
+  {
+   "a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "ratio": "1.0",
+   "reverse_ratio": "1.0"
+  },
+  {
+   "a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+   "ratio": "0.9966666666666667",
+   "reverse_ratio": "0.9966666666666667"
+  },
+  {
+   "a": "ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababc",
+   "b": "ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababd",
+   "ratio": "0.9950248756218906",
+   "reverse_ratio": "0.9950248756218906"
+  },
+  {
+   "a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaxyz",
+   "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaqxyz",
+   "ratio": "0.9950738916256158",
+   "reverse_ratio": "0.9950738916256158"
+  },
+  {
+   "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "b": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "ratio": "0.0",
+   "reverse_ratio": "0.0"
+  },
+  {
+   "a": "BbaaCAbcAA",
+   "b": "CCcCbAC",
+   "ratio": "0.23529411764705882",
+   "reverse_ratio": "0.35294117647058826"
+  },
+  {
+   "a": "cCacacb",
+   "b": "bAabBCbABAAbbC",
+   "ratio": "0.19047619047619047",
+   "reverse_ratio": "0.09523809523809523"
+  },
+  {
+   "a": "caaBcbACbaccaB",
+   "b": "C",
+   "ratio": "0.13333333333333333",
+   "reverse_ratio": "0.13333333333333333"
+  },
+  {
+   "a": "ab",
+   "b": "bBaBbc",
+   "ratio": "0.5",
+   "reverse_ratio": "0.25"
+  },
+  {
+   "a": "acacbaAACCacCA",
+   "b": "BAABcBbccCABAa",
+   "ratio": "0.35714285714285715",
+   "reverse_ratio": "0.35714285714285715"
+  },
+  {
+   "a": "abBAABCBABacBb",
+   "b": "aCBBbAbAaBb",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "AAAcbaabaCcbAb",
+   "b": "CAACCAaCb",
+   "ratio": "0.5217391304347826",
+   "reverse_ratio": "0.5217391304347826"
+  },
+  {
+   "a": "BAaAcb",
+   "b": "B",
+   "ratio": "0.2857142857142857",
+   "reverse_ratio": "0.2857142857142857"
+  },
+  {
+   "a": "acCbabaAc",
+   "b": "cCbCbCAcCb",
+   "ratio": "0.631578947368421",
+   "reverse_ratio": "0.631578947368421"
+  },
+  {
+   "a": "aBaAbaabBAcaCa",
+   "b": "BAaAcca",
+   "ratio": "0.47619047619047616",
+   "reverse_ratio": "0.38095238095238093"
+  },
+  {
+   "a": "B",
+   "b": "cBA",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "bba",
+   "b": "AcAbAcbcCCCa",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "babacCACaacab",
+   "b": "b",
+   "ratio": "0.14285714285714285",
+   "reverse_ratio": "0.14285714285714285"
+  },
+  {
+   "a": "AAAbcABbab",
+   "b": "aBCAcaAB",
+   "ratio": "0.4444444444444444",
+   "reverse_ratio": "0.4444444444444444"
+  },
+  {
+   "a": "cbbbbBbcbcbbB",
+   "b": "CCbbA",
+   "ratio": "0.2222222222222222",
+   "reverse_ratio": "0.2222222222222222"
+  },
+  {
+   "a": "AABb",
+   "b": "cbC",
+   "ratio": "0.2857142857142857",
+   "reverse_ratio": "0.2857142857142857"
+  },
+  {
+   "a": "cbb",
+   "b": "aaAaC",
+   "ratio": "0.0",
+   "reverse_ratio": "0.0"
+  },
+  {
+   "a": "bBCCabCabAaBa",
+   "b": "aaB",
+   "ratio": "0.375",
+   "reverse_ratio": "0.375"
+  },
+  {
+   "a": "AbaC",
+   "b": "CCcBACABaA",
+   "ratio": "0.2857142857142857",
+   "reverse_ratio": "0.14285714285714285"
+  },
+  {
+   "a": "BcaBaCcC",
+   "b": "CbcCbbCcbaaBa",
+   "ratio": "0.38095238095238093",
+   "reverse_ratio": "0.38095238095238093"
+  },
+  {
+   "a": "A",
+   "b": "AcC",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "CBbaaBBCBB",
+   "b": "cBbbbb",
+   "ratio": "0.25",
+   "reverse_ratio": "0.25"
+  },
+  {
+   "a": "CabAbAbbbb",
+   "b": "BAAc",
+   "ratio": "0.2857142857142857",
+   "reverse_ratio": "0.2857142857142857"
+  },
+  {
+   "a": "bC",
+   "b": "BAabbBaCbAbcbA",
+   "ratio": "0.25",
+   "reverse_ratio": "0.25"
+  },
+  {
+   "a": "aBCbBcaACCbab",
+   "b": "AaAbBcBacCa",
+   "ratio": "0.5833333333333334",
+   "reverse_ratio": "0.5833333333333334"
+  },
+  {
+   "a": "CBcC",
+   "b": "AbabcCBbbcBC",
+   "ratio": "0.5",
+   "reverse_ratio": "0.25"
+  },
+  {
+   "a": "CabaA",
+   "b": "CaCccacc",
+   "ratio": "0.46153846153846156",
+   "reverse_ratio": "0.46153846153846156"
+  },
+  {
+   "a": "BbA",
+   "b": "bbaB",
+   "ratio": "0.2857142857142857",
+   "reverse_ratio": "0.2857142857142857"
+  },
+  {
+   "a": "CaAbaA",
+   "b": "AccAbbbcAbb",
+   "ratio": "0.35294117647058826",
+   "reverse_ratio": "0.35294117647058826"
+  },
+  {
+   "a": "aBB",
+   "b": "CcacB",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "bcBCCACcBAabb",
+   "b": "CACBcbb",
+   "ratio": "0.6",
+   "reverse_ratio": "0.6"
+  },
+  {
+   "a": "BCbcCbcCBACb",
+   "b": "BBCbcBBCaAaAA",
+   "ratio": "0.48",
+   "reverse_ratio": "0.48"
+  },
+  {
+   "a": "acCaCBCcCcA",
+   "b": "ab",
+   "ratio": "0.15384615384615385",
+   "reverse_ratio": "0.15384615384615385"
+  },
+  {
+   "a": "CacACAaacbc",
+   "b": "cCaCA",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "cCBAbcBaBcBcc",
+   "b": "AaAaA",
+   "ratio": "0.2222222222222222",
+   "reverse_ratio": "0.2222222222222222"
+  },
+  {
+   "a": "bcACaCc",
+   "b": "abAacccA",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "bacAb",
+   "b": "ccCAccCBbABcaB",
+   "ratio": "0.21052631578947367",
+   "reverse_ratio": "0.3157894736842105"
+  },
+  {
+   "a": "cCaabAC",
+   "b": "AbACb",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "ccB",
+   "b": "bB",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "b",
+   "b": "CCcCaAaBCb",
+   "ratio": "0.18181818181818182",
+   "reverse_ratio": "0.18181818181818182"
+  },
+  {
+   "a": "BCCCCBBCbCBB",
+   "b": "cbbabaA",
+   "ratio": "0.10526315789473684",
+   "reverse_ratio": "0.10526315789473684"
+  },
+  {
+   "a": "cBAa",
+   "b": "cCBcbc",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "bB",
+   "b": "CcaAcbBaCccbb",
+   "ratio": "0.26666666666666666",
+   "reverse_ratio": "0.26666666666666666"
+  },
+  {
+   "a": "CCBccAcC",
+   "b": "CBbcabBaAbcCA",
+   "ratio": "0.5714285714285714",
+   "reverse_ratio": "0.5714285714285714"
+  },
+  {
+   "a": "cB",
+   "b": "CAcbCac",
+   "ratio": "0.2222222222222222",
+   "reverse_ratio": "0.2222222222222222"
+  },
+  {
+   "a": "cABaBaab",
+   "b": "bACBbBbacAB",
+   "ratio": "0.3157894736842105",
+   "reverse_ratio": "0.3157894736842105"
+  },
+  {
+   "a": "acBBA",
+   "b": "BcbAc",
+   "ratio": "0.4",
+   "reverse_ratio": "0.4"
+  },
+  {
+   "a": "bbBB",
+   "b": "CBBA",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "baaBAbABBaCBAa",
+   "b": "ABBC",
+   "ratio": "0.4444444444444444",
+   "reverse_ratio": "0.4444444444444444"
+  },
+  {
+   "a": "AaCCBABb",
+   "b": "CAbaCb",
+   "ratio": "0.5714285714285714",
+   "reverse_ratio": "0.5714285714285714"
+  },
+  {
+   "a": "CCBaBaa",
+   "b": "bCcBBcBcA",
+   "ratio": "0.375",
+   "reverse_ratio": "0.375"
+  },
+  {
+   "a": "BcACbacbB",
+   "b": "abaAAbB",
+   "ratio": "0.5",
+   "reverse_ratio": "0.5"
+  },
+  {
+   "a": "aaAaabACcbA",
+   "b": "cccbCbcAbcBb",
+   "ratio": "0.2608695652173913",
+   "reverse_ratio": "0.2608695652173913"
+  },
+  {
+   "a": "aCBCCcc",
+   "b": "Aa",
+   "ratio": "0.2222222222222222",
+   "reverse_ratio": "0.2222222222222222"
+  },
+  {
+   "a": "baaCc",
+   "b": "bccBAbBACBCacA",
+   "ratio": "0.3157894736842105",
+   "reverse_ratio": "0.21052631578947367"
+  },
+  {
+   "a": "aABBACc",
+   "b": "CAcCaBAaa",
+   "ratio": "0.375",
+   "reverse_ratio": "0.375"
+  },
+  {
+   "a": "BbbCAb",
+   "b": "ABaAB",
+   "ratio": "0.36363636363636365",
+   "reverse_ratio": "0.18181818181818182"
+  },
+  {
+   "a": "cbCA",
+   "b": "acABa",
+   "ratio": "0.4444444444444444",
+   "reverse_ratio": "0.4444444444444444"
+  },
+  {
+   "a": "ACBBb",
+   "b": "ABcB",
+   "ratio": "0.6666666666666666",
+   "reverse_ratio": "0.6666666666666666"
+  },
+  {
+   "a": "BaA",
+   "b": "CabAbBcAB",
+   "ratio": "0.3333333333333333",
+   "reverse_ratio": "0.3333333333333333"
+  }
+ ],
+ "shared_prefix": [
+  {
+   "a": "",
+   "b": "",
+   "count": 0
+  },
+  {
+   "a": "a",
+   "b": "",
+   "count": 0
+  },
+  {
+   "a": "",
+   "b": "a",
+   "count": 0
+  },
+  {
+   "a": "abc",
+   "b": "abc",
+   "count": 3
+  },
+  {
+   "a": "abc",
+   "b": "abd",
+   "count": 2
+  },
+  {
+   "a": "brekpoint",
+   "b": "break",
+   "count": 3
+  },
+  {
+   "a": "aaaa",
+   "b": "aaa",
+   "count": 3
+  },
+  {
+   "a": "éx",
+   "b": "éy",
+   "count": 1
+  },
+  {
+   "a": "same",
+   "b": "same",
+   "count": 4
+  },
+  {
+   "a": "set",
+   "b": "reset",
+   "count": 0
+  }
+ ],
+ "split_top_level": [
+  {
+   "input": "",
+   "parts": []
+  },
+  {
+   "input": ",",
+   "parts": []
+  },
+  {
+   "input": "  ",
+   "parts": []
+  },
+  {
+   "input": "a",
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "input": "a,b",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": "a, b",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": " a , b ",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": ",",
+   "parts": []
+  },
+  {
+   "input": "a,,b",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": "a, , b",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": ",a",
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "input": "a,",
+   "parts": [
+    "a"
+   ]
+  },
+  {
+   "input": "a, \"b,c\", d",
+   "parts": [
+    "a",
+    "\"b,c\"",
+    "d"
+   ]
+  },
+  {
+   "input": "a, 'b,c'",
+   "parts": [
+    "a",
+    "'b,c'"
+   ]
+  },
+  {
+   "input": "a, \"b\\\"c\", d",
+   "parts": [
+    "a",
+    "\"b\\\"c\", d"
+   ]
+  },
+  {
+   "input": "a, 'b\\'c', d",
+   "parts": [
+    "a",
+    "'b\\'c', d"
+   ]
+  },
+  {
+   "input": "a, 'b,c",
+   "parts": [
+    "a",
+    "'b,c"
+   ]
+  },
+  {
+   "input": "a, (b,c",
+   "parts": [
+    "a",
+    "(b,c"
+   ]
+  },
+  {
+   "input": "a), b",
+   "parts": [
+    "a), b"
+   ]
+  },
+  {
+   "input": "a, (b,(c,d)), e",
+   "parts": [
+    "a",
+    "(b,(c,d))",
+    "e"
+   ]
+  },
+  {
+   "input": "a, [b,{c,d}], e",
+   "parts": [
+    "a",
+    "[b,{c,d}]",
+    "e"
+   ]
+  },
+  {
+   "input": "vm.deal(alice, 1 ether)",
+   "parts": [
+    "vm.deal(alice, 1 ether)"
+   ]
+  },
+  {
+   "input": "vm.x(a, b)",
+   "parts": [
+    "vm.x(a, b)"
+   ]
+  },
+  {
+   "input": "f(g(1, 2), h[3, 4], {k: 5})",
+   "parts": [
+    "f(g(1, 2), h[3, 4], {k: 5})"
+   ]
+  },
+  {
+   "input": "\"\", \"\"",
+   "parts": [
+    "\"\"",
+    "\"\""
+   ]
+  },
+  {
+   "input": "' '",
+   "parts": [
+    "' '"
+   ]
+  },
+  {
+   "input": "a, é, b",
+   "parts": [
+    "a",
+    "é",
+    "b"
+   ]
+  },
+  {
+   "input": "0x1, 0x2",
+   "parts": [
+    "0x1",
+    "0x2"
+   ]
+  },
+  {
+   "input": "x,(y,z)",
+   "parts": [
+    "x",
+    "(y,z)"
+   ]
+  },
+  {
+   "input": "x,(y,z))",
+   "parts": [
+    "x",
+    "(y,z))"
+   ]
+  },
+  {
+   "input": "(((a,b)))",
+   "parts": [
+    "(((a,b)))"
+   ]
+  },
+  {
+   "input": "quote\" , \"",
+   "parts": [
+    "quote\" , \""
+   ]
+  },
+  {
+   "input": "a,\u001cb",
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "input": "a, \u001c , b",
+   "parts": [
+    "a",
+    "b"
+   ]
+  }
+ ],
+ "verb_groups": [
+  {
+   "module": "execution",
+   "verbs": [
+    "continue",
+    "c",
+    "cont",
+    "reset",
+    "run",
+    "r",
+    "next",
+    "n",
+    "step",
+    "s",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "finish",
+    "fin",
+    "until",
+    "u",
+    "advance"
+   ]
+  },
+  {
+   "module": "breaking",
+   "verbs": [
+    "break",
+    "b",
+    "br",
+    "tbreak",
+    "delete",
+    "d",
+    "disable",
+    "enable",
+    "watch",
+    "rwatch",
+    "awatch"
+   ]
+  },
+  {
+   "module": "inspecting",
+   "verbs": [
+    "print",
+    "p",
+    "inspect",
+    "call",
+    "ptype",
+    "display",
+    "undisplay",
+    "x",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "f",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "find",
+    "parity",
+    "provenance",
+    "why"
+   ]
+  },
+  {
+   "module": "info",
+   "verbs": [
+    "info",
+    "i"
+   ]
+  },
+  {
+   "module": "symbols",
+   "verbs": [
+    "sig",
+    "selector"
+   ]
+  },
+  {
+   "module": "mutation",
+   "verbs": [
+    "set",
+    "asm",
+    "assembly",
+    "yul",
+    "jump",
+    "reseat",
+    "bind"
+   ]
+  },
+  {
+   "module": "misc",
+   "verbs": [
+    "copy",
+    "y",
+    "help",
+    "h",
+    "?",
+    "quit",
+    "q",
+    "exit"
+   ]
+  }
+ ],
+ "verbs": [
+  "continue",
+  "c",
+  "cont",
+  "reset",
+  "run",
+  "r",
+  "next",
+  "n",
+  "step",
+  "s",
+  "stepi",
+  "si",
+  "nexti",
+  "ni",
+  "finish",
+  "fin",
+  "until",
+  "u",
+  "advance",
+  "break",
+  "b",
+  "br",
+  "tbreak",
+  "delete",
+  "d",
+  "disable",
+  "enable",
+  "watch",
+  "rwatch",
+  "awatch",
+  "print",
+  "p",
+  "inspect",
+  "call",
+  "ptype",
+  "display",
+  "undisplay",
+  "x",
+  "backtrace",
+  "bt",
+  "where",
+  "frame",
+  "f",
+  "up",
+  "down",
+  "list",
+  "l",
+  "disassemble",
+  "disas",
+  "find",
+  "parity",
+  "provenance",
+  "why",
+  "info",
+  "i",
+  "sig",
+  "selector",
+  "set",
+  "asm",
+  "assembly",
+  "yul",
+  "jump",
+  "reseat",
+  "bind",
+  "copy",
+  "y",
+  "help",
+  "h",
+  "?",
+  "quit",
+  "q",
+  "exit"
+ ],
+ "word": [
+  {
+   "output": "0x0 (0)",
+   "value": "0"
+  },
+  {
+   "output": "0x1 (1)",
+   "value": "1"
+  },
+  {
+   "output": "0x9 (9)",
+   "value": "9"
+  },
+  {
+   "output": "0xa (10)",
+   "value": "10"
+  },
+  {
+   "output": "0x2a (42)",
+   "value": "42"
+  },
+  {
+   "output": "0x3e7 (999)",
+   "value": "999"
+  },
+  {
+   "output": "0x3e8 (1,000)",
+   "value": "1000"
+  },
+  {
+   "output": "0x12d687 (1,234,567)",
+   "value": "1234567"
+  },
+  {
+   "output": "0x100000000 (4,294,967,296)",
+   "value": "4294967296"
+  },
+  {
+   "output": "0xffffffffffffffff (18,446,744,073,709,551,615)",
+   "value": "18446744073709551615"
+  },
+  {
+   "output": "0x10000000000000000",
+   "value": "18446744073709551616"
+  },
+  {
+   "output": "0x10000000000000001",
+   "value": "18446744073709551617"
+  },
+  {
+   "output": "0x100000000000000000000",
+   "value": "1208925819614629174706176"
+  },
+  {
+   "output": "0x100000000000000000000000000000000",
+   "value": "340282366920938463463374607431768211456"
+  },
+  {
+   "output": "0x8000000000000000000000000000000000000000000000000000000000000000",
+   "value": "57896044618658097711785492504343953926634992332820282019728792003956564819968"
+  },
+  {
+   "output": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+  },
+  {
+   "output": "0xdeadbeef (3,735,928,559)",
+   "value": "3735928559"
+  }
+ ]
+}

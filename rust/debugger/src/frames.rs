@@ -144,9 +144,19 @@ impl FunctionIndex {
         best.map(|(_, _, name)| name.as_str()).unwrap_or("")
     }
 
+    /// Whether a source range is exactly a contract declaration, not merely inside one.
+    pub fn is_contract_declaration(&self, file_id: i64, start: i64, end: i64) -> bool {
+        self.contracts.get(&file_id).is_some_and(|ranges| ranges.iter().any(|(range_start, range_end, _)| *range_start == start && *range_end == end))
+    }
+
     /// Resolve `break funcName` or `break Contract.funcName`.
     pub fn find(&self, name: &str) -> Vec<&FunctionInfo> {
         self.by_name.get(name).map(|indices| indices.iter().map(|index| &self.functions[*index]).collect()).unwrap_or_default()
+    }
+
+    /// The AST function with this id, for frame bookkeeping.
+    pub fn by_ast_id(&self, ast_id: i64) -> Option<&FunctionInfo> {
+        self.functions.iter().find(|function| function.ast_id == ast_id)
     }
 }
 

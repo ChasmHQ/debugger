@@ -9,12 +9,14 @@
 //! layer (they need `LocalsIndex` and the breakpoint set); they are added there rather
 //! than duplicated here.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
 
 use revm::primitives::keccak256;
 
 use crate::artifact::{Artifact, Project};
 use crate::disasm::Disassembly;
+use crate::locals::index::{LocalVar, LocalsIndex, declaration_pcs};
 use crate::mapping::{LineIndex, PcMap};
 
 /// Keccak of the code plus 'C' for creation code, 'R' for runtime code.
@@ -30,13 +32,14 @@ pub struct CodeIndex<'a> {
     project: &'a Project,
     line_indexes: HashMap<i64, LineIndex>,
     artifact_cache: HashMap<[u8; 33], Option<&'a Artifact>>,
-    pcmap_cache: HashMap<[u8; 33], Option<PcMap>>,
-    disasm_cache: HashMap<[u8; 33], Disassembly>,
+    pcmap_cache: HashMap<[u8; 33], Option<Rc<PcMap>>>,
+    disasm_cache: HashMap<[u8; 33], Rc<Disassembly>>,
+    decl_cache: HashMap<[u8; 33], Rc<BTreeMap<usize, LocalVar>>>,
 }
 
 impl<'a> CodeIndex<'a> {
     pub fn new(project: &'a Project, line_indexes: HashMap<i64, LineIndex>) -> Self {
-        Self { project, line_indexes, artifact_cache: HashMap::new(), pcmap_cache: HashMap::new(), disasm_cache: HashMap::new() }
+        Self { project, line_indexes, artifact_cache: HashMap::new(), pcmap_cache: HashMap::new(), disasm_cache: HashMap::new(), decl_cache: HashMap::new() }
     }
 
     /// Accepts "Bank.sol" or a suffix of the path, as gdb accepts a basename.
@@ -71,15 +74,41 @@ impl<'a> CodeIndex<'a> {
         let key = code_key(code, is_create);
         if !self.pcmap_cache.contains_key(&key) {
             let source_map = if is_create { &artifact.source_map } else { &artifact.deployed_source_map };
-            let pcmap = (!source_map.is_empty()).then(|| PcMap::new(code, source_map, &self.line_indexes));
+            let pcmap = (!source_map.is_empty()).then(|| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
             self.pcmap_cache.insert(key, pcmap);
         }
-        self.pcmap_cache.get(&key).and_then(Option::as_ref)
+        self.pcmap_cache.get(&key).and_then(|cached| cached.as_deref())
+    }
+
+    /// Shared pc map, so a live frame can hold it while the index caches it.
+    pub fn pcmap_shared(&mut self, code: &[u8], artifact: Option<&Artifact>, is_create: bool) -> Option<Rc<PcMap>> {
+        let artifact = artifact?;
+        let key = code_key(code, is_create);
+        if !self.pcmap_cache.contains_key(&key) {
+            let source_map = if is_create { &artifact.source_map } else { &artifact.deployed_source_map };
+            let pcmap = (!source_map.is_empty()).then(|| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
+            self.pcmap_cache.insert(key, pcmap);
+        }
+        self.pcmap_cache.get(&key).and_then(Clone::clone)
     }
 
     pub fn disassembly_for(&mut self, code: &[u8]) -> &Disassembly {
+        self.disassembly_shared(code).as_ref()
+    }
+
+    pub fn disassembly_shared(&mut self, code: &[u8]) -> &Rc<Disassembly> {
         let key = code_key(code, false);
-        self.disasm_cache.entry(key).or_insert_with(|| Disassembly::new(code))
+        self.disasm_cache.entry(key).or_insert_with(|| Rc::new(Disassembly::new(code)))
+    }
+
+    /// pc -> local declaration for this code object, built once and shared.
+    pub fn declarations_shared(&mut self, code: &[u8], pcmap: Option<&PcMap>, is_create: bool, locals: &LocalsIndex) -> Rc<BTreeMap<usize, LocalVar>> {
+        let key = code_key(code, is_create);
+        if !self.decl_cache.contains_key(&key) {
+            let declarations = pcmap.map(|pcmap| declaration_pcs(pcmap, locals)).unwrap_or_default();
+            self.decl_cache.insert(key, Rc::new(declarations));
+        }
+        Rc::clone(self.decl_cache.get(&key).expect("declarations cached"))
     }
 
     /// Snap a source line to the nearest line with code and return its pcs.

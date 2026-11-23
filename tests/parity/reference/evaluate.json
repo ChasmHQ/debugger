@@ -1,0 +1,488 @@
+{
+ "abi_types": [
+  {
+   "input": "uint256",
+   "output": "uint256"
+  },
+  {
+   "input": "string memory",
+   "output": "string"
+  },
+  {
+   "input": "bytes calldata",
+   "output": "bytes"
+  },
+  {
+   "input": "Tuple storage",
+   "output": "Tuple"
+  }
+ ],
+ "bindings": [
+  {
+   "bindings": [
+    {
+     "abi_type": "uint256",
+     "declared_type": "uint256",
+     "name": "amount",
+     "parameter": "uint256 amount",
+     "value": {
+      "int": "5"
+     }
+    }
+   ],
+   "expression": "amount + fee",
+   "unbindable": null
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "uint256",
+     "declared_type": "uint256",
+     "name": "amount",
+     "parameter": "uint256 amount",
+     "value": {
+      "int": "5"
+     }
+    }
+   ],
+   "expression": "amount + other",
+   "unbindable": null
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "address",
+     "declared_type": "address",
+     "name": "to",
+     "parameter": "address to",
+     "value": {
+      "text": "0x2222222222222222222222222222222222222222"
+     }
+    }
+   ],
+   "expression": "to.balance",
+   "unbindable": null
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "uint256",
+     "declared_type": "uint256",
+     "name": "amount",
+     "parameter": "uint256 amount",
+     "value": {
+      "int": "5"
+     }
+    }
+   ],
+   "expression": "amount",
+   "unbindable": null
+  },
+  {
+   "bindings": [],
+   "expression": "total",
+   "unbindable": null
+  }
+ ],
+ "declared_parameters": [
+  {
+   "input": "uint256",
+   "output": "uint256"
+  },
+  {
+   "input": "address",
+   "output": "address"
+  },
+  {
+   "input": "string",
+   "output": "string memory"
+  },
+  {
+   "input": "bytes",
+   "output": "bytes memory"
+  },
+  {
+   "input": "uint256[]",
+   "output": "uint256[] memory"
+  },
+  {
+   "input": "(uint256,address)",
+   "output": "(uint256,address) memory"
+  }
+ ],
+ "injections": [
+  {
+   "expression": "x + 1",
+   "output": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract First {\n    uint256 x;\n}\n\ncontract Second {\n    uint256 y;\n\n    function __chasm_eval() public payable returns (uint256) { return (x + 1); }\n}\n",
+   "parameters": "",
+   "probe": false,
+   "range": [
+    0,
+    0
+   ],
+   "return_type": "uint256"
+  },
+  {
+   "expression": "x + 1",
+   "output": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract First {\n    uint256 x;\n}\n\ncontract Second {\n    uint256 y;\n\n    function __chasm_eval() public payable { x + 1; }\n}\n",
+   "parameters": "",
+   "probe": false,
+   "range": [
+    0,
+    0
+   ],
+   "return_type": null
+  },
+  {
+   "expression": "x",
+   "output": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract First {\n    uint256 x;\n}\n\ncontract Second {\n    uint256 y;\n\n    struct __ChasmProbe { uint8 __chasm_x; }\n    function __chasm_eval() public payable returns (uint256) { return (x); }\n}\n",
+   "parameters": "",
+   "probe": true,
+   "range": [
+    0,
+    0
+   ],
+   "return_type": "uint256"
+  },
+  {
+   "expression": "amount - fee",
+   "output": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract First {\n    uint256 x;\n}\n\ncontract Second {\n    uint256 y;\n\n    function __chasm_eval(uint256 amount, uint256 fee) public payable returns (uint256) { return (amount - fee); }\n}\n",
+   "parameters": "uint256 amount, uint256 fee",
+   "probe": false,
+   "range": [
+    0,
+    0
+   ],
+   "return_type": "uint256"
+  },
+  {
+   "expression": "x",
+   "output": "contract A { uint x; \n    function __chasm_eval() public payable returns (uint256) { return (x); }\n}",
+   "parameters": "",
+   "probe": false,
+   "range": [
+    -1,
+    -1
+   ],
+   "return_type": "uint256"
+  },
+  {
+   "error": "cannot locate the contract body to inject into",
+   "expression": "x",
+   "parameters": "",
+   "probe": false,
+   "range": [
+    -1,
+    -1
+   ],
+   "return_type": "uint256"
+  }
+ ],
+ "msg_bindings": [
+  {
+   "bindings": [
+    {
+     "abi_type": "bytes4",
+     "declared_type": "bytes4",
+     "name": "__chasm_msg_sig",
+     "value": {
+      "bytes": "deadbeef"
+     }
+    }
+   ],
+   "calldata": "deadbeef01",
+   "fields": [
+    "sig"
+   ]
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "bytes",
+     "declared_type": "bytes calldata",
+     "name": "__chasm_msg_data",
+     "value": {
+      "bytes": "deadbeef01"
+     }
+    },
+    {
+     "abi_type": "bytes4",
+     "declared_type": "bytes4",
+     "name": "__chasm_msg_sig",
+     "value": {
+      "bytes": "deadbeef"
+     }
+    }
+   ],
+   "calldata": "deadbeef01",
+   "fields": [
+    "data",
+    "sig"
+   ]
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "bytes4",
+     "declared_type": "bytes4",
+     "name": "__chasm_msg_sig",
+     "value": {
+      "bytes": "00000000"
+     }
+    }
+   ],
+   "calldata": "",
+   "fields": [
+    "sig"
+   ]
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "bytes",
+     "declared_type": "bytes calldata",
+     "name": "__chasm_msg_data",
+     "value": {
+      "bytes": "ab"
+     }
+    }
+   ],
+   "calldata": "ab",
+   "fields": [
+    "data"
+   ]
+  }
+ ],
+ "rewrites": [
+  {
+   "input": "msg.data",
+   "output": "__chasm_msg_data",
+   "used": [
+    "data"
+   ]
+  },
+  {
+   "input": "msg . sig",
+   "output": "__chasm_msg_sig",
+   "used": [
+    "sig"
+   ]
+  },
+  {
+   "input": "bytes(\"msg.data\") + msg.data.length",
+   "output": "bytes(\"msg.data\") + __chasm_msg_data.length",
+   "used": [
+    "data"
+   ]
+  },
+  {
+   "input": "a.msg.data",
+   "output": "a.__chasm_msg_data",
+   "used": [
+    "data"
+   ]
+  },
+  {
+   "input": "xmsg.data",
+   "output": "xmsg.data",
+   "used": []
+  },
+  {
+   "input": "msg.sig == msg.data[:4]",
+   "output": "__chasm_msg_sig == __chasm_msg_data[:4]",
+   "used": [
+    "sig",
+    "data"
+   ]
+  },
+  {
+   "input": "msg.datax",
+   "output": "msg.datax",
+   "used": []
+  },
+  {
+   "input": "'msg.sig'",
+   "output": "'msg.sig'",
+   "used": []
+  }
+ ],
+ "types": [
+  {
+   "input": "uint256",
+   "output": "uint256"
+  },
+  {
+   "input": "uint256 storage",
+   "output": "uint256"
+  },
+  {
+   "input": "string memory",
+   "output": "string memory"
+  },
+  {
+   "input": "string calldata ref",
+   "output": "string memory"
+  },
+  {
+   "input": "bytes",
+   "output": "bytes memory"
+  },
+  {
+   "input": "bool",
+   "output": "bool"
+  },
+  {
+   "input": "address payable",
+   "output": "address"
+  },
+  {
+   "input": "address",
+   "output": "address"
+  },
+  {
+   "input": "int_const 5",
+   "output": "uint256"
+  },
+  {
+   "input": "int_const -1",
+   "output": "int256"
+  },
+  {
+   "input": "rational_const 3 / 2",
+   "output": "uint256"
+  },
+  {
+   "input": "literal_string \"hi\"",
+   "output": "string memory"
+  },
+  {
+   "input": "contract Token",
+   "output": "address"
+  },
+  {
+   "input": "enum Status",
+   "output": "uint256"
+  },
+  {
+   "error": "cannot display a type expression (type(uint256))",
+   "input": "type(uint256)"
+  },
+  {
+   "error": "cannot display a whole mapping; index it with a key",
+   "input": "mapping(address => uint256)"
+  },
+  {
+   "error": "expression returns multiple values; evaluate them one at a time",
+   "input": "tuple(uint256,uint256)"
+  },
+  {
+   "error": "cannot display a function reference; call it instead",
+   "input": "function (uint256) external"
+  },
+  {
+   "input": "uint256[]",
+   "output": "uint256[] memory"
+  },
+  {
+   "input": "struct Vault.Point",
+   "output": "Vault.Point memory"
+  },
+  {
+   "input": "Vault.Point storage pointer",
+   "output": "Vault.Point"
+  }
+ ],
+ "values": [
+  {
+   "abi_type": "bool",
+   "output": "true",
+   "value": {
+    "bool": true
+   }
+  },
+  {
+   "abi_type": "bool",
+   "output": "false",
+   "value": {
+    "bool": false
+   }
+  },
+  {
+   "abi_type": "string",
+   "output": "\"hello\"",
+   "value": {
+    "text": "hello"
+   }
+  },
+  {
+   "abi_type": "bytes",
+   "output": "hello",
+   "value": {
+    "text": "hello"
+   }
+  },
+  {
+   "abi_type": "address",
+   "output": "0x1111111111111111111111111111111111111111",
+   "value": {
+    "text": "0x1111111111111111111111111111111111111111"
+   }
+  },
+  {
+   "abi_type": "bytes",
+   "output": "0x0102",
+   "value": {
+    "bytes": "0102"
+   }
+  },
+  {
+   "abi_type": "",
+   "output": "[1, a]",
+   "value": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "text": "a"
+     }
+    ]
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "0",
+   "value": {
+    "int": "0"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "1000000000000000000 (1 ether)",
+   "value": {
+    "int": "1000000000000000000"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "2500000000000000000 (2.500000 ether)",
+   "value": {
+    "int": "2500000000000000000"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "1000000000000000000000000000",
+   "value": {
+    "int": "1000000000000000000000000000"
+   }
+  },
+  {
+   "abi_type": "int256",
+   "output": "-5",
+   "value": {
+    "int": "-5"
+   }
+  }
+ ]
+}

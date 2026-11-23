@@ -6,10 +6,14 @@
 //! Modules: source maps and line indexes (`mapping`), disassembly (`disasm`).
 
 pub mod artifact;
+pub mod commands;
 pub mod breakpoints;
 pub mod code;
 pub mod disasm;
+pub mod evaluate;
 pub mod frames;
 pub mod locals;
+pub mod session;
 pub mod mapping;
 pub mod metadata;
+pub mod ui;

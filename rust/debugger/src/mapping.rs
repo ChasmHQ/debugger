@@ -107,6 +107,7 @@ pub fn instruction_pcs(code: &[u8]) -> Vec<usize> {
 /// Offsets are counted in characters, not bytes, because that is what the Python
 /// reference does (`len(line)`); mirroring it keeps both frontends in step until the
 /// non-ASCII case is decided separately.
+#[derive(Clone, Debug)]
 pub struct LineIndex {
     text: String,
     lines: Vec<String>,
@@ -189,6 +190,7 @@ impl Location {
 }
 
 /// pc -> [`Location`] for a single code object (creation or runtime).
+#[derive(Debug)]
 pub struct PcMap {
     code: Vec<u8>,
     entries: Vec<SrcMapEntry>,
