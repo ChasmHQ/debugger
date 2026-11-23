@@ -803,6 +803,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "chasm-revm-debugger"
+version = "0.1.0"
+dependencies = [
+ "chasm-revm-core",
+ "revm",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "chasm-revm-headless"
 version = "0.1.0"
 dependencies = [

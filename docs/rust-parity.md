@@ -1,0 +1,111 @@
+# Rust migration parity contract
+
+The debugger moves from Python to Rust without a redesign. This file is the agreement
+checked before the native frontend becomes the default, and it names the reference each
+piece is compared against. The Python frontend on branch `rust-debugger-parity`
+(`4bddc07`) is the oracle until the cutover.
+
+## What "1:1" means here
+
+- **Terminal output:** the fullscreen layout, pane contents, colours and ANSI attributes,
+  borders, scroll behaviour, focus, selection and copy, prompt editing history, palette,
+  keybindings, and the order of log lines and status text are compared cell by cell
+  against the Python frontend. No redesign.
+- **Behaviour:** CLI subcommands, flags, aliases, exit codes, `-x` ordering, stop and
+  frame transcripts, source/variable/gas output, breakpoint semantics, checkpoint and
+  restart, and offline capture replay are compared as transcripts.
+- **Contracts:** the three interfaces stay distinct and versioned as they are today:
+  `chasm-debugger/1` (headless JSON-RPC), `chasm-web-debugger/1` (worker JSONL), and MCP
+  stdio. A change in any of them is a parity break, not an implementation detail.
+- **Python drivers:** an unmodified `.py` web3.py driver keeps working through an
+  optional Python adapter. The native CLI, TUI, session and Foundry paths do not depend
+  on the interpreter.
+- **Recorded limits:** source-mapped replay receipts are a regression fixture, not
+  consensus or historical-mainnet proof. Live upstream validation is not a parity gate.
+
+## Frozen reference
+
+`tests/parity/reference/` is generated from the Python frontend and committed:
+
+| File | Contents | Generator |
+|---|---|---|
+| `mapping.json` | source maps, instruction pcs, disassembly, line indexes, all 256 opcode names | `tests/parity/gen_mapping_reference.py` |
+| `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
+| `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
+
+Regenerate with the debugger virtualenv:
+
+```bash
+.venv/Scripts/python.exe tests/parity/gen_mapping_reference.py
+.venv/Scripts/python.exe tests/parity/gen_inventory.py
+```
+
+Regenerating is a deliberate act: a diff there means the Python behaviour changed, and
+the Rust port has to follow or the change needs to be justified.
+
+## Module map
+
+| Python | Rust | Status |
+|---|---|---|
+| `srcmap.py` | `rust/debugger/src/mapping.rs` | ported, differential test |
+| `disasm.py` | `rust/debugger/src/disasm.rs` | ported, differential test |
+| `compile/model.py`, `session/code.py` | `rust/debugger/src/artifact.rs`, `code.rs` | next |
+| `session/revm.py`, `breakpoints.py`, `frames.py` | `rust/debugger/src/session/` | next |
+| `commands/*` | `rust/debugger/src/commands/` | after the session |
+| `tui/*`, `console.py` | `rust/debugger/src/ui/` | after commands |
+| `cli.py` | `rust/debugger/src/cli.rs` | last |
+
+The Rust crate uses the existing REVM engine in `rust/core`; it never calls the PyO3
+extension. New crates are members of the root `Cargo.toml` workspace.
+
+## TUI geometry (from `chasm.tcss`)
+
+Recorded in `inventory.json` as `tui_layout`, restated here for the renderer tests:
+
+- one-line status bar; main area split 67% left / 33% right;
+- left: source (`1fr`, min 6) above a 45% low-level row (min 8) split 25% disassembly /
+  31% stack / 44% memory;
+- right: 30% call stack (min 5) / 34% variables (min 5) / storage `1fr` (min 5);
+- command log 30% (min 4) with a three-row prompt;
+- no footer and no F3 pane-focus mode.
+
+## Keys and lifecycle (from `tui/app.py`)
+
+F1 help, F2 low-level toggle, F5 continue, F6 finish, F7 step, F8 next, F9 source
+breakpoint toggle, F10/F11 opcode step/next, Esc focuses the prompt, Up/Down recall
+history, blank Enter repeats, Ctrl/Cmd+L clears the log, Ctrl/Cmd+Q exits. Ctrl+C copies
+a live selection and otherwise quits; Cmd+C copies without quitting. Chasm binds Cmd+P
+for the palette, so Textual does not add its own Ctrl+P. Mouse reporting is on unless
+`--no-mouse`.
+
+## Behaviour quirks that are part of parity
+
+Record these as decisions, not accidents:
+
+- Console mode runs `-x` commands **before** the banner; fullscreen runs them **after**
+  the first stop, one at a time, and refreshes panes when the sequence drains. The
+  Textual-import fallback currently enters console mode **without** `-x`.
+- `LineIndex` counts characters (`len(line)`), not bytes, so a non-ASCII source line
+  shifts offsets. The Rust port mirrors this until the behaviour is changed on purpose.
+- The web worker's Foundry launch is the safe path: existing project, pinned installed
+  native solc, no dependency install and no project cache/artifact writes. The MCP
+  driver path is broader; do not merge the two.
+- A finished worker (`status.ok`) is not EVM success (`status.execution.success`), and a
+  replay baseline mismatch is a separate value.
+- `chasm_get_status(stack_top=...)` is accepted by the MCP schema but not forwarded; the
+  native server keeps that behaviour until the schema is revised deliberately.
+
+## Verification gates
+
+1. `cargo test -p chasm-revm-debugger` runs the differential mapping/disassembly gate.
+2. Later stages add: stop-transcript goldens on `examples/web-debugger` (source-mapped,
+   compiler-free), synthetic replay receipts from `examples/mainnet/synthetic-replay.json`
+   (including a missing-witness case), and CLI `--help` diffs against `help/*.txt`.
+3. TUI gate: styled cell buffers at 150x46 and 230x46, minimum size, and mid-session
+   resize, against the recorded Python screens, plus a real-terminal smoke test on
+   Windows ConPTY and Unix PTY.
+4. Protocol gate: subprocess transcripts for worker, MCP and headless, including
+   malformed/oversize recovery, stdout isolation and shutdown.
+
+The cutover happens only when these gates are green and any remaining difference is
+recorded here with a decision.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["rust/core", "rust/headless", "rust/python"]
+members = ["rust/core", "rust/headless", "rust/python", "rust/debugger"]
 resolver = "2"
 
 [workspace.package]

@@ -1,0 +1,308 @@
+{
+ "bindings": [
+  {
+   "action": "cmd('continue')",
+   "description": "continue",
+   "key": "f5",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('step')",
+   "description": "step in",
+   "key": "f7",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('next')",
+   "description": "next",
+   "key": "f8",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('stepi')",
+   "description": "stepi",
+   "key": "f10",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('nexti')",
+   "description": "nexti",
+   "key": "f11",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('finish')",
+   "description": "finish",
+   "key": "f6",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "toggle_breakpoint",
+   "description": "breakpoint",
+   "key": "f9",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "toggle_lowlevel",
+   "description": "low level",
+   "key": "f2",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "cmd('help')",
+   "description": "help",
+   "key": "f1",
+   "priority": false,
+   "show": true
+  },
+  {
+   "action": "copy_or_quit",
+   "description": "copy/quit",
+   "key": "ctrl+c",
+   "priority": true,
+   "show": true
+  },
+  {
+   "action": "copy_selection",
+   "description": "copy",
+   "key": "super+c",
+   "priority": true,
+   "show": false
+  },
+  {
+   "action": "quit",
+   "description": "quit",
+   "key": "ctrl+q",
+   "priority": true,
+   "show": false
+  },
+  {
+   "action": "focus_prompt",
+   "description": "prompt",
+   "key": "escape",
+   "priority": true,
+   "show": false
+  },
+  {
+   "action": "command_palette",
+   "description": "palette",
+   "key": "super+p",
+   "priority": true,
+   "show": false
+  },
+  {
+   "action": "clear_log",
+   "description": "clear log",
+   "key": "super+l",
+   "priority": false,
+   "show": false
+  },
+  {
+   "action": "quit",
+   "description": "quit",
+   "key": "super+q",
+   "priority": true,
+   "show": false
+  },
+  {
+   "action": "clear_log",
+   "description": "clear log",
+   "key": "ctrl+l",
+   "priority": false,
+   "show": false
+  },
+  {
+   "action": "history_prev",
+   "description": "",
+   "key": "up",
+   "priority": false,
+   "show": false
+  },
+  {
+   "action": "history_next",
+   "description": "",
+   "key": "down",
+   "priority": false,
+   "show": false
+  }
+ ],
+ "cli": {
+  "subcommands": [
+   "compile",
+   "doctor",
+   "fork",
+   "mcp",
+   "replay",
+   "run"
+  ],
+  "top_level_defaults": {
+   "command": null
+  },
+  "top_level_options": [
+   "-h"
+  ]
+ },
+ "commands": {
+  "breaking": [
+   "awatch",
+   "b",
+   "br",
+   "break",
+   "d",
+   "delete",
+   "disable",
+   "enable",
+   "rwatch",
+   "tbreak",
+   "watch"
+  ],
+  "execution": [
+   "advance",
+   "c",
+   "cont",
+   "continue",
+   "fin",
+   "finish",
+   "n",
+   "next",
+   "nexti",
+   "ni",
+   "r",
+   "reset",
+   "run",
+   "s",
+   "si",
+   "step",
+   "stepi",
+   "u",
+   "until"
+  ],
+  "info": [
+   "i",
+   "info"
+  ],
+  "inspecting": [
+   "backtrace",
+   "bt",
+   "call",
+   "disas",
+   "disassemble",
+   "display",
+   "down",
+   "f",
+   "find",
+   "frame",
+   "inspect",
+   "l",
+   "list",
+   "p",
+   "parity",
+   "print",
+   "provenance",
+   "ptype",
+   "undisplay",
+   "up",
+   "where",
+   "why",
+   "x"
+  ],
+  "misc": [
+   "?",
+   "copy",
+   "exit",
+   "h",
+   "help",
+   "q",
+   "quit",
+   "y"
+  ],
+  "mutation": [
+   "asm",
+   "assembly",
+   "bind",
+   "jump",
+   "reseat",
+   "set",
+   "yul"
+  ],
+  "symbols": [
+   "selector",
+   "sig"
+  ]
+ },
+ "help_topics": [
+  "asm",
+  "assembly",
+  "breakpoints",
+  "cheatcodes",
+  "foundry",
+  "gas",
+  "info",
+  "locals",
+  "memory",
+  "mutation",
+  "print",
+  "selectors",
+  "vm",
+  "yul"
+ ],
+ "protocols": {
+  "headless": "chasm-debugger/1",
+  "web_worker": "chasm-web-debugger/1"
+ },
+ "tui_layout": {
+  "callstack": {
+   "height": "30%",
+   "min-height": "5"
+  },
+  "disasm": {
+   "width": "25%"
+  },
+  "left": {
+   "width": "67%"
+  },
+  "log": {
+   "height": "30%",
+   "min-height": "4"
+  },
+  "lowlevel": {
+   "height": "45%",
+   "min-height": "8"
+  },
+  "memory": {
+   "width": "44%"
+  },
+  "prompt": {
+   "height": "3"
+  },
+  "right": {
+   "width": "33%"
+  },
+  "source": {
+   "height": "1fr",
+   "min-height": "6"
+  },
+  "stack": {
+   "width": "31%"
+  },
+  "status": {
+   "height": "1"
+  },
+  "storage": {
+   "height": "1fr",
+   "min-height": "5"
+  },
+  "variables": {
+   "height": "34%",
+   "min-height": "5"
+  }
+ }
+}

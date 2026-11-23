@@ -1,0 +1,9 @@
+//! Native pieces of the chasm debugger, ported module by module from the Python
+//! reference under `src/chasm_debugger/`.
+//!
+//! The Python frontend stays the oracle: every module here is checked against the
+//! behaviour recorded from it, so a port can be compared before the frontend moves.
+//! Modules: source maps and line indexes (`mapping`), disassembly (`disasm`).
+
+pub mod disasm;
+pub mod mapping;
