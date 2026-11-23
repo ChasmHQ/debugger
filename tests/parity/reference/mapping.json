@@ -276,6 +276,145 @@
    ]
   }
  ],
+ "frames": {
+  "contracts": [
+   [
+    0,
+    58,
+    689,
+    "WorkshopVault"
+   ]
+  ],
+  "finds": {
+   "WorkshopVault.withdraw": [
+    "WorkshopVault.withdraw"
+   ],
+   "_fee": [
+    "WorkshopVault._fee"
+   ],
+   "nope": [],
+   "withdraw": [
+    "WorkshopVault.withdraw"
+   ]
+  },
+  "functions": [
+   {
+    "ast_id": 33,
+    "contract": "WorkshopVault",
+    "display_name": "WorkshopVault._fee",
+    "end": 401,
+    "file_id": 0,
+    "kind": "function",
+    "length": 109,
+    "name": "_fee",
+    "parameters": [
+     [
+      "uint256",
+      "amount"
+     ]
+    ],
+    "returns": [
+     [
+      "uint256",
+      ""
+     ]
+    ],
+    "signature": "WorkshopVault._fee(uint256)",
+    "start": 292,
+    "state_mutability": "view",
+    "visibility": "internal"
+   },
+   {
+    "ast_id": 75,
+    "contract": "WorkshopVault",
+    "display_name": "WorkshopVault.withdraw",
+    "end": 687,
+    "file_id": 0,
+    "kind": "function",
+    "length": 280,
+    "name": "withdraw",
+    "parameters": [
+     [
+      "uint256",
+      "amount"
+     ]
+    ],
+    "returns": [],
+    "signature": "WorkshopVault.withdraw(uint256)",
+    "start": 407,
+    "state_mutability": "nonpayable",
+    "visibility": "external"
+   }
+  ],
+  "lookups": [
+   {
+    "contract": "",
+    "file_id": 0,
+    "function": null,
+    "offset": 0
+   },
+   {
+    "contract": "",
+    "file_id": 0,
+    "function": null,
+    "offset": 5
+   },
+   {
+    "contract": "",
+    "file_id": 0,
+    "function": null,
+    "offset": 40
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
+    "offset": 100
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
+    "offset": 200
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
+    "offset": 291
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": "WorkshopVault._fee",
+    "offset": 292
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": "WorkshopVault._fee",
+    "offset": 400
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
+    "offset": 406
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": "WorkshopVault.withdraw",
+    "offset": 407
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": "WorkshopVault.withdraw",
+    "offset": 686
+   }
+  ]
+ },
  "line_indexes": [
   {
    "line_col": [

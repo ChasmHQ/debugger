@@ -8,5 +8,6 @@
 pub mod artifact;
 pub mod code;
 pub mod disasm;
+pub mod frames;
 pub mod mapping;
 pub mod metadata;

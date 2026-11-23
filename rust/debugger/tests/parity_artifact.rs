@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use chasm_debugger::artifact::{Artifact, Project, SourceFile, compare_runtime};
 use chasm_debugger::code::CodeIndex;
+use chasm_debugger::frames::FunctionIndex;
 use chasm_debugger::mapping::LineIndex;
 use chasm_debugger::metadata::strip_metadata;
 use serde_json::Value;
@@ -38,6 +39,65 @@ fn artifact(deployed: &[u8], immutable_references: BTreeMap<String, Vec<Value>>)
         immutable_references,
         source_range: (-1, -1),
     }
+}
+
+#[test]
+fn function_index_matches_the_python_reference() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let build_info: Value = serde_json::from_slice(&std::fs::read(root.join("examples/web-debugger/build-info.json")).unwrap()).unwrap();
+    let mut asts = BTreeMap::new();
+    for (key, source) in build_info["output"]["sources"].as_object().unwrap() {
+        if let Some(ast) = source.get("ast") {
+            asts.insert(key.clone(), ast.clone());
+        }
+    }
+    let index = FunctionIndex::new(&asts);
+    let case = &reference()["frames"];
+
+    let expected = case["functions"].as_array().unwrap();
+    assert_eq!(index.functions().len(), expected.len(), "function count");
+    for (ours, expected) in index.functions().iter().zip(expected) {
+        assert_eq!(ours.name, expected["name"].as_str().unwrap());
+        assert_eq!(ours.kind, expected["kind"].as_str().unwrap());
+        assert_eq!(ours.contract, expected["contract"].as_str().unwrap());
+        assert_eq!(ours.file_id, expected["file_id"].as_i64().unwrap());
+        assert_eq!(ours.start, expected["start"].as_i64().unwrap());
+        assert_eq!(ours.length, expected["length"].as_i64().unwrap());
+        assert_eq!(ours.visibility, expected["visibility"].as_str().unwrap());
+        assert_eq!(ours.state_mutability, expected["state_mutability"].as_str().unwrap());
+        assert_eq!(ours.ast_id, expected["ast_id"].as_i64().unwrap());
+        assert_eq!(&display(&ours.parameters), expected["parameters"].as_array().unwrap());
+        assert_eq!(&display(&ours.returns), expected["returns"].as_array().unwrap());
+        assert_eq!(ours.display_name(), expected["display_name"].as_str().unwrap());
+        assert_eq!(ours.signature(), expected["signature"].as_str().unwrap());
+        assert_eq!(ours.end(), expected["end"].as_i64().unwrap());
+    }
+
+    let contracts: Vec<Value> = case["contracts"].as_array().unwrap().to_vec();
+    for row in contracts {
+        let row = row.as_array().unwrap();
+        let file_id = row[0].as_i64().unwrap();
+        let start = row[1].as_i64().unwrap();
+        let name = row[3].as_str().unwrap();
+        assert_eq!(index.contract_at(file_id, start + 1), name);
+    }
+
+    for lookup in case["lookups"].as_array().unwrap() {
+        let file_id = lookup["file_id"].as_i64().unwrap();
+        let offset = lookup["offset"].as_i64().unwrap();
+        let function = index.at_offset(file_id, offset).map(|function| function.display_name());
+        assert_eq!(function, lookup["function"].as_str().map(str::to_string), "function at {offset}");
+        assert_eq!(index.contract_at(file_id, offset), lookup["contract"].as_str().unwrap(), "contract at {offset}");
+    }
+    for (name, expected) in case["finds"].as_object().unwrap() {
+        let found: Vec<String> = index.find(name).iter().map(|function| function.display_name()).collect();
+        let expected: Vec<String> = expected.as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect();
+        assert_eq!(found, expected, "find({name})");
+    }
+}
+
+fn display(parameters: &[(String, String)]) -> Vec<Value> {
+    parameters.iter().map(|(kind, name)| serde_json::json!([kind, name])).collect()
 }
 
 #[test]

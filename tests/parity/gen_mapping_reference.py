@@ -157,6 +157,58 @@ def lookup_cases() -> list[dict]:
     ]
 
 
+def frames_case() -> dict:
+    """FunctionIndex over the real WorkshopVault AST embedded in build-info."""
+    from chasm_debugger.compile.importer import load_build_info
+    from chasm_debugger.frames import FunctionIndex
+
+    root = Path(__file__).resolve().parents[2]
+    project = load_build_info(str(root / "examples" / "web-debugger" / "build-info.json"))
+    index = FunctionIndex(project.asts)
+
+    def info(function) -> dict:
+        return {
+            "name": function.name,
+            "kind": function.kind,
+            "contract": function.contract,
+            "file_id": function.file_id,
+            "start": function.start,
+            "length": function.length,
+            "visibility": function.visibility,
+            "state_mutability": function.state_mutability,
+            "parameters": [list(pair) for pair in function.parameters],
+            "returns": [list(pair) for pair in function.returns],
+            "ast_id": function.ast_id,
+            "display_name": function.display_name,
+            "signature": function.signature,
+            "end": function.end,
+        }
+
+    offsets = {0, 5, 40, 100, 200}
+    for function in index.functions:
+        offsets |= {function.start, function.start + function.length - 1}
+        if function.start > 0:
+            offsets.add(function.start - 1)
+
+    return {
+        "functions": [info(function) for function in index.functions],
+        "contracts": [[file_id, start, end, name] for file_id, ranges in index.contracts.items() for start, end, name in ranges],
+        "lookups": [
+            {
+                "file_id": 0,
+                "offset": offset,
+                "function": None if (hit := index.at_offset(0, offset)) is None else hit.display_name,
+                "contract": index.contract_at(0, offset),
+            }
+            for offset in sorted(offsets)
+        ],
+        "finds": {
+            name: [function.display_name for function in index.find(name)]
+            for name in ["_fee", "WorkshopVault.withdraw", "withdraw", "nope"]
+        },
+    }
+
+
 def code_index_case() -> dict:
     """A synthetic source-mapped program, so stop-line lookups are differential too."""
     from chasm_debugger.session.code import CodeIndex
@@ -262,6 +314,7 @@ def main() -> None:
         "runtime": runtime_cases(),
         "lookups": lookup_cases(),
         "code_index": code_index_case(),
+        "frames": frames_case(),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
