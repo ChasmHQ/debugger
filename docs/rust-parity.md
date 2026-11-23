@@ -134,7 +134,7 @@ The gates above are checked two ways:
 Bugs found and fixed by this pass, each now pinned by a reference case:
 
 - The log markup parser dropped extra backslashes before `[`; Textual keeps all but the
-  last (`a\[b]` renders `a\[b]`).
+  last: two backslashes then `[b]` render one backslash then `[b]`.
 - The live session passed the snapshot's `error` reason to the stop policy, so a revert
   never surfaced; Python decides on the engine's raw `revert`.
 - A pause after `finish` reported `step`; Python reports `finish`.
