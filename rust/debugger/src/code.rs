@@ -28,17 +28,17 @@ fn code_key(code: &[u8], is_create: bool) -> [u8; 33] {
 }
 
 /// Resolves running bytecode back to the source it was compiled from.
-pub struct CodeIndex<'a> {
-    project: &'a Project,
+pub struct CodeIndex {
+    project: Project,
     line_indexes: HashMap<i64, LineIndex>,
-    artifact_cache: HashMap<[u8; 33], Option<&'a Artifact>>,
+    artifact_cache: HashMap<[u8; 33], Option<String>>,
     pcmap_cache: HashMap<[u8; 33], Option<Rc<PcMap>>>,
     disasm_cache: HashMap<[u8; 33], Rc<Disassembly>>,
     decl_cache: HashMap<[u8; 33], Rc<BTreeMap<usize, LocalVar>>>,
 }
 
-impl<'a> CodeIndex<'a> {
-    pub fn new(project: &'a Project, line_indexes: HashMap<i64, LineIndex>) -> Self {
+impl CodeIndex {
+    pub fn new(project: Project, line_indexes: HashMap<i64, LineIndex>) -> Self {
         Self { project, line_indexes, artifact_cache: HashMap::new(), pcmap_cache: HashMap::new(), disasm_cache: HashMap::new(), decl_cache: HashMap::new() }
     }
 
@@ -54,19 +54,18 @@ impl<'a> CodeIndex<'a> {
             .map(|(_, candidate)| candidate.file_id)
     }
 
-    pub fn artifact_for(&mut self, code: &[u8], is_create: bool) -> Option<&'a Artifact> {
+    pub fn artifact_for(&mut self, code: &[u8], is_create: bool) -> Option<&Artifact> {
         let key = code_key(code, is_create);
-        if let Some(cached) = self.artifact_cache.get(&key) {
-            return *cached;
+        if !self.artifact_cache.contains_key(&key) {
+            let name = if is_create {
+                // Creation code is `constructor bytecode + abi-encoded args`; match on prefix.
+                self.project.artifacts.values().find(|candidate| !candidate.bytecode.is_empty() && code.starts_with(&candidate.bytecode)).map(|artifact| artifact.qualified_name())
+            } else {
+                self.project.artifact_for_code(code).map(|artifact| artifact.qualified_name())
+            };
+            self.artifact_cache.insert(key, name);
         }
-        let artifact = if is_create {
-            // Creation code is `constructor bytecode + abi-encoded args`; match on prefix.
-            self.project.artifacts.values().find(|candidate| !candidate.bytecode.is_empty() && code.starts_with(&candidate.bytecode))
-        } else {
-            self.project.artifact_for_code(code)
-        };
-        self.artifact_cache.insert(key, artifact);
-        artifact
+        self.artifact_cache.get(&key).and_then(Option::as_ref).and_then(|name| self.project.artifacts.get(name))
     }
 
     pub fn pcmap_for(&mut self, code: &[u8], artifact: Option<&Artifact>, is_create: bool) -> Option<&PcMap> {
@@ -82,11 +81,15 @@ impl<'a> CodeIndex<'a> {
 
     /// Shared pc map, so a live frame can hold it while the index caches it.
     pub fn pcmap_shared(&mut self, code: &[u8], artifact: Option<&Artifact>, is_create: bool) -> Option<Rc<PcMap>> {
-        let artifact = artifact?;
+        let source_map = artifact.map(|artifact| if is_create { artifact.source_map.clone() } else { artifact.deployed_source_map.clone() })?;
+        self.pcmap_from_map(code, Some(&source_map), is_create)
+    }
+
+    /// Build or reuse the pc map for a code object from its source map text.
+    pub fn pcmap_from_map(&mut self, code: &[u8], source_map: Option<&str>, is_create: bool) -> Option<Rc<PcMap>> {
         let key = code_key(code, is_create);
         if !self.pcmap_cache.contains_key(&key) {
-            let source_map = if is_create { &artifact.source_map } else { &artifact.deployed_source_map };
-            let pcmap = (!source_map.is_empty()).then(|| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
+            let pcmap = source_map.filter(|source_map| !source_map.is_empty()).map(|source_map| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
             self.pcmap_cache.insert(key, pcmap);
         }
         self.pcmap_cache.get(&key).and_then(Clone::clone)

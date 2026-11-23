@@ -46,7 +46,7 @@
        "entry_sp": 0,
        "name": "WorkshopVault.withdraw(uint256)",
        "slots": {
-        "49": 3
+        "49": 1
        }
       }
      ],
@@ -259,7 +259,7 @@
     "kind": "evm",
     "line": 4,
     "name": "WorkshopVault",
-    "pc": 26,
+    "pc": 27,
     "render": "#0  WorkshopVault at line 4 [call depth=0]",
     "source_key": "WorkshopVault.sol"
    },
@@ -270,10 +270,10 @@
     "index": 1,
     "internal_index": 1,
     "kind": "solidity",
-    "line": 0,
+    "line": 4,
     "name": "WorkshopVault._fee(uint256)",
-    "pc": 68,
-    "render": "#1  WorkshopVault._fee(uint256) at pc 0x44",
+    "pc": 69,
+    "render": "#1  WorkshopVault._fee(uint256) at line 4",
     "source_key": "WorkshopVault.sol"
    },
    {

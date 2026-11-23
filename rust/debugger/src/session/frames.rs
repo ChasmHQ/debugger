@@ -83,7 +83,14 @@ pub struct BacktraceRow {
 
 impl BacktraceRow {
     pub fn render(&self) -> String {
-        let where_ = if self.line != 0 { format!("line {}", self.line) } else { format!("pc 0x{:x}", self.pc) };
+        let where_ = if self.line != 0 {
+            format!("line {}", self.line)
+        } else if self.pc < 0 {
+            // Python formats a negative pc as "0x-1", not two's complement.
+            format!("pc 0x-{:x}", -self.pc)
+        } else {
+            format!("pc 0x{:x}", self.pc)
+        };
         let suffix = if self.detail.is_empty() { String::new() } else { format!(" [{}]", self.detail) };
         format!("#{}  {} at {where_}{suffix}", self.index, self.name)
     }
@@ -99,7 +106,7 @@ pub fn build_backtrace(frames: &[EvmFrameState], functions: &crate::frames::Func
     let mut index = 0;
     for (evm_index, frame) in frames.iter().enumerate().rev() {
         let source_key = frame.artifact_source_key.clone();
-        let pc_here = frame.pc.saturating_sub(1) as i64;
+        let pc_here = frame.pc as i64;
         let internals = &frame.internal;
         for k in (0..internals.len()).rev() {
             let innermost = k == internals.len() - 1;
@@ -182,14 +189,21 @@ pub fn sync_frames(
     old: Vec<EvmFrameState>,
     contexts: &[FrameInput],
     current_stack_len: usize,
-    code: &mut crate::code::CodeIndex<'_>,
+    code: &mut crate::code::CodeIndex,
     locals: &LocalsIndex,
     functions: &crate::frames::FunctionIndex,
 ) -> Vec<EvmFrameState> {
     let mut frames = Vec::with_capacity(contexts.len());
     for (index, item) in contexts.iter().enumerate() {
         let is_create = item.kind == "create" || item.kind == "create2";
-        let artifact = code.artifact_for(&item.code, is_create);
+        let (artifact_name, artifact_source_key, source_map) = match code.artifact_for(&item.code, is_create) {
+            Some(artifact) => (
+                Some(artifact.name.clone()),
+                Some(artifact.source_key.clone()),
+                Some(if is_create { artifact.source_map.clone() } else { artifact.deployed_source_map.clone() }),
+            ),
+            None => (None, None, None),
+        };
         let previous = old.get(index);
         let reusable = previous.is_some_and(|previous| {
             previous.address == item.address && previous.code_address == item.code_address && previous.kind == item.kind
@@ -205,7 +219,7 @@ pub fn sync_frames(
             frames.push(frame);
             continue;
         }
-        let pcmap = code.pcmap_shared(&item.code, artifact, is_create);
+        let pcmap = code.pcmap_from_map(&item.code, source_map.as_deref(), is_create);
         let decl_pcs = code.declarations_shared(&item.code, pcmap.as_deref(), is_create, locals);
         frames.push(EvmFrameState {
             depth: item.depth,
@@ -217,8 +231,8 @@ pub fn sync_frames(
             is_static: item.is_static,
             is_create,
             kind: item.kind.clone(),
-            artifact_name: artifact.map(|artifact| artifact.name.clone()),
-            artifact_source_key: artifact.map(|artifact| artifact.source_key.clone()),
+            artifact_name,
+            artifact_source_key,
             pc: item.pc,
             pc_map: pcmap,
             decl_pcs,
@@ -230,7 +244,7 @@ pub fn sync_frames(
         if !frame.internal.is_empty() {
             continue;
         }
-        let loc = frame.location(frame.pc.saturating_sub(1));
+        let loc = frame.location(frame.pc);
         let function = loc.and_then(|loc| functions.at_location(Some(loc))).cloned();
         if let (Some(function), Some(loc)) = (function, loc) {
             let stack_len = if index == last_index { current_stack_len } else { 0 };
@@ -264,7 +278,10 @@ pub fn advance_internal(frames: &mut [EvmFrameState], previous: Option<&RawStep>
             if let Some(internal) = frame.internal.last_mut() {
                 let same_function = internal.function.as_ref().is_some_and(|function| function.ast_id == var.function_id);
                 if same_function || locals.owned_by_modifier(&var) {
-                    internal.slots.insert(var.ast_id, current.stack_len as i64);
+                    // Python reads len(frame.computation._stack), which is still the
+                    // previous event's stack here: _advance_internal runs before
+                    // _sync_frames updates the view.
+                    internal.slots.insert(var.ast_id, previous.stack_len as i64);
                 }
             }
         }

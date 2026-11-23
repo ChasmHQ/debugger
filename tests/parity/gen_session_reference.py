@@ -45,7 +45,8 @@ class FakeInternalFrame:
 
 class FakeComputation:
     def __init__(self, program_counter: int, stack_len: int = 0) -> None:
-        self.code = SimpleNamespace(program_counter=program_counter)
+        # Mirrors _CodeView: the computation reports the pre-op pc plus one.
+        self.code = SimpleNamespace(program_counter=program_counter + 1)
         self._stack = SimpleNamespace(values=[0] * stack_len)
 
 
@@ -158,12 +159,16 @@ def advance_cases(project, functions, locals_index, artifact, pcmap):
         session._frames = [frame]
         session._last_raw = None
         recorded = []
+        previous_step = None
         for step in steps:
-            frame.computation._stack = SimpleNamespace(values=[0] * len(step["stack"]))
+            # _advance_internal sees the previous event's computation view.
+            seen = previous_step if previous_step is not None else step
+            frame.computation._stack = SimpleNamespace(values=[0] * len(seen["stack"]))
             before = [internal_json(item) for item in frame.internal]
             session._advance_internal(step)
             recorded.append({"raw": step, "before": before, "after": [internal_json(item) for item in frame.internal]})
             session._last_raw = step
+            previous_step = step
         cases.append({"label": label, "initial_previous": None, "steps": recorded})
 
     # A no-op jump (`pc + 1`) must not create or pop a frame. The previous raw step is
@@ -174,7 +179,7 @@ def advance_cases(project, functions, locals_index, artifact, pcmap):
     session._last_raw = previous
     before = [internal_json(item) for item in frame.internal]
     current = raw(jump_in + 1, "PUSH1", 0, address, 1)
-    frame.computation._stack = SimpleNamespace(values=[0] * len(current["stack"]))
+    frame.computation._stack = SimpleNamespace(values=[0] * len(previous["stack"]))
     session._advance_internal(current)
     cases.append({
         "label": "a fallthrough jump is ignored",

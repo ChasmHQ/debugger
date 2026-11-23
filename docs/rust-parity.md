@@ -36,6 +36,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `commands.json` | command parsing corpus, `@file` expansion, difflib `did_you_mean`, convenience variables, escapes, word formatting, and the help strings | `tests/parity/gen_commands_reference.py` |
 | `tui.json` | 56 Textual-resolved region sets, 75 pane text/span cases, and 42 layout helpers | `tests/parity/gen_tui_reference.py` |
 | `evaluate.json` | type normalisation, source injection, value formatting, local bindings, `msg` rewrites | `tests/parity/gen_evaluate_reference.py` |
+| `live.json` | an 11-pause WorkshopVault call (withdraw through `_fee`): source lines, gas, stop reasons, backtrace and locals at every pause | `tests/parity/gen_live_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -49,6 +50,7 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_commands_reference.py
 .venv/Scripts/python.exe tests/parity/gen_tui_reference.py
 .venv/Scripts/python.exe tests/parity/gen_evaluate_reference.py
+.venv/Scripts/python.exe tests/parity/gen_live_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -68,6 +70,7 @@ the Rust port has to follow or the change needs to be justified.
 | `locals/` (index, layout, values) | `rust/debugger/src/locals/` | ported, differential tests |
 | `session/revm.py` stop policy | `rust/debugger/src/session/policy.rs` | ported (616 decisions), differential test |
 | `session/revm.py` frame state | `rust/debugger/src/session/frames.rs` | `_advance_internal`, `_reconcile_internal`, `_sync_frames`, `_breakpoint_hits`, differential test |
+| `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine; 11-pause transcript matches |
 | `session/snapshots.py` | `rust/debugger/src/session/snapshots.rs` | `build_backtrace`, differential test |
 | `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
 | `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |

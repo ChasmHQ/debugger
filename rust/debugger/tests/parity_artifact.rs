@@ -121,7 +121,7 @@ fn code_index_line_lookups_match_the_python_reference() {
 
     let mut line_indexes = std::collections::HashMap::new();
     line_indexes.insert(0, LineIndex::new(&text));
-    let index = CodeIndex::new(&project, line_indexes);
+    let index = CodeIndex::new(project, line_indexes);
 
     for (name, expected) in case["file_lookups"].as_object().unwrap() {
         let expected = expected.as_i64();
