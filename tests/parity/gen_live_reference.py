@@ -1,10 +1,11 @@
-"""Record a live Python session transcript for the Rust parity test.
+"""Record live Python session transcripts for the Rust parity test.
 
 Run with the debugger virtualenv:
     .venv/Scripts/python.exe tests/parity/gen_live_reference.py
 
-Runs the same WorkshopVault call the Rust `session_live` test runs, records every pause
-(step, source line, function, backtrace, locals), and writes reference/live.json.
+Each scenario runs a WorkshopVault call on a fresh REVM chain, drives it with a fixed
+sequence of resume modes, and records every pause (step, source line, function,
+backtrace, locals) plus the transaction's outcome. Writes reference/live.json.
 """
 
 from __future__ import annotations
@@ -18,8 +19,7 @@ from eth_utils import keccak
 
 from chasm_debugger._revm import RevmChain
 from chasm_debugger.compile.importer import load_build_info
-from chasm_debugger.session.events import Finished, Paused
-from chasm_debugger.session.events import StepMode
+from chasm_debugger.session.events import Paused, StepMode
 from chasm_debugger.session.revm import RevmDebugSession
 
 REFERENCE = Path(__file__).resolve().parent / "reference" / "live.json"
@@ -27,16 +27,19 @@ ROOT = Path(__file__).resolve().parents[2]
 
 TARGET = "0x0000000000000000000000000000000000001000"
 CALLER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
-AMOUNT = 1
+
+# name, amount, fee bps, caller balance, the resume modes after the opening stop.
+SCENARIOS = [
+    ("step through withdraw", 1, 0, 100, ["step"] * 40),
+    ("next over the internal call", 1, 250, 100, ["next"] * 40),
+    ("step into _fee then finish", 1, 250, 100, ["step", "step", "step", "finish", "next", "next", "next", "next", "next", "next", "next"]),
+    ("stepi through the opening", 1, 0, 100, ["stepi"] * 12 + ["next"] * 30),
+    ("insufficient balance reverts", 500, 0, 100, ["next"] * 40),
+]
 
 
 def mapping_slot(owner: str, slot: int) -> int:
     return int.from_bytes(keccak(abi_encode(["address", "uint256"], [owner, slot])), "big")
-
-
-def selector(artifact, signature: str) -> str:
-    value = artifact.method_identifiers[signature]
-    return value if value.startswith("0x") else "0x" + value
 
 
 def backtrace_json(rows) -> list[dict]:
@@ -116,22 +119,22 @@ def snapshot_json(snapshot) -> dict:
         "backtrace": backtrace_json(snapshot.backtrace),
         "locals": locals_json(snapshot.locals),
         "stop_reason": snapshot.stop_reason,
+        "annotation": snapshot.annotation,
         "hit_breakpoints": list(snapshot.hit_breakpoints),
     }
 
 
-def main() -> None:
-    project = load_build_info(str(ROOT / "examples" / "web-debugger" / "build-info.json"))
-    artifact = project.artifact("WorkshopVault")
+def run_scenario(project, artifact, amount: int, fee_bps: int, balance: int, modes: list[str]) -> dict:
     chain = RevmChain()
     session = RevmDebugSession(project, chain_factory=lambda: chain, stop_at_start=True)
-
-    data = bytes.fromhex(selector(artifact, "withdraw(uint256)")[2:]) + AMOUNT.to_bytes(32, "big")
+    selector = artifact.method_identifiers["withdraw(uint256)"].removeprefix("0x")
+    data = bytes.fromhex(selector) + amount.to_bytes(32, "big")
+    # owner (20 bytes) and feeBps (uint96) share slot 0; feeBps sits above the address.
+    slot0 = fee_bps << 160
+    storage = [(0, slot0), (mapping_slot(CALLER, 1), balance), (2, balance)]
     chain.write_code_at(TARGET, artifact.deployed_bytecode)
-    chain.write_balance(TARGET, 0)
-    chain.write_storage_at(TARGET, 0, 0)
-    chain.write_storage_at(TARGET, mapping_slot(CALLER, 1), 100)
-    chain.write_storage_at(TARGET, 2, 100)
+    for slot, value in storage:
+        chain.write_storage_at(TARGET, slot, value)
     chain.write_balance(CALLER, 2**256 - 1)
     # `start()` sets this; the transcript drives `transact` directly.
     session.armed = True
@@ -140,46 +143,54 @@ def main() -> None:
 
     def run() -> None:
         try:
-            session.transact(to=TARGET, data=data, caller=CALLER, value=0, gas_limit=30_000_000, commit=True)
-            outcome["finished"] = True
-        except BaseException as error:  # surfaced as the final transcript entry
+            result = session.transact(to=TARGET, data=data, caller=CALLER, value=0, gas_limit=30_000_000, commit=True)
+            outcome["success"] = bool(result.get("success"))
+            outcome["gas_used"] = int(result.get("gas_used", 0))
+        except BaseException as error:
             outcome["error"] = f"{type(error).__name__}: {error}"
 
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
 
     pauses: list[dict] = []
+    issued: list[str] = []
     first = session.wait(timeout=30)
     if isinstance(first, Paused):
         pauses.append(snapshot_json(first.snapshot))
-        while len(pauses) < 120:
-            event = session.resume(StepMode.STEP, 1, timeout=30)
-            if isinstance(event, Paused):
-                pauses.append(snapshot_json(event.snapshot))
-                continue
-            break
+        for mode in modes:
+            event = session.resume(StepMode(mode), 1, timeout=30)
+            issued.append(mode)
+            if not isinstance(event, Paused):
+                break
+            pauses.append(snapshot_json(event.snapshot))
     thread.join(timeout=30)
-    if first is None:
-        outcome.setdefault("error", "the session produced no event")
-
-    payload = {
-        "setup": {
-            "target": TARGET,
-            "caller": CALLER,
-            "data": data.hex(),
-            "storage": [
-                {"slot": str(0), "value": "0"},
-                {"slot": str(mapping_slot(CALLER, 1)), "value": "100"},
-                {"slot": str(2), "value": "100"},
-            ],
-        },
+    return {
+        "amount": amount,
+        "fee_bps": fee_bps,
+        "balance": balance,
+        "data": data.hex(),
+        "storage": [{"slot": str(slot), "value": str(value)} for slot, value in storage],
+        "modes": issued,
         "pauses": pauses,
+        "success": outcome.get("success"),
+        "gas_used": outcome.get("gas_used"),
         "error": outcome.get("error"),
-        "finished": outcome.get("finished", False),
     }
+
+
+def main() -> None:
+    project = load_build_info(str(ROOT / "examples" / "web-debugger" / "build-info.json"))
+    artifact = project.artifact("WorkshopVault")
+    scenarios = []
+    for name, amount, fee_bps, balance, modes in SCENARIOS:
+        recorded = run_scenario(project, artifact, amount, fee_bps, balance, modes)
+        recorded["name"] = name
+        scenarios.append(recorded)
+        print(f"{name}: {len(recorded['pauses'])} pauses, modes used {len(recorded['modes'])}, success={recorded['success']}, error={recorded['error']}")
+    payload = {"target": TARGET, "caller": CALLER, "scenarios": scenarios}
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {REFERENCE} ({len(pauses)} pauses, finished={payload['finished']}, error={payload['error']})")
+    print(f"wrote {REFERENCE}")
 
 
 if __name__ == "__main__":

@@ -211,7 +211,52 @@ def backtrace_cases(project, functions, artifact, pcmap):
         frame(pcs[20], []),
     ]
     rows = build_backtrace(session)
+
+    generated_session = RevmDebugSession.__new__(RevmDebugSession)
+    generated_session.project = project
+    generated_session.functions = functions
+    # A generated frame in the middle collapses; one at the top (execution is inside it)
+    # stays visible.
+    generated_frames = [
+        frame(pcs[-1], [internal(withdraw, 10, pcs[0]), internal(None, pcs[3], pcs[4]), internal(fee, pcs[5], pcs[6]), internal(None, pcs[7], pcs[8])]),
+    ]
+    generated_session._frames = generated_frames
+    generated_rows = build_backtrace(generated_session)
+
+    def rows_json(items):
+        return [
+            {
+                "index": row.index,
+                "name": row.name,
+                "line": row.line,
+                "pc": row.pc,
+                "kind": row.kind,
+                "detail": row.detail,
+                "address": row.address.hex(),
+                "evm_index": row.evm_index,
+                "internal_index": row.internal_index,
+                "source_key": row.source_key,
+                "render": row.render(),
+            }
+            for row in items
+        ]
+
+    extra = {
+        "rows": rows_json(generated_rows),
+        "case": {
+            "frames": [
+                {"pc": pcs[-1], "internals": [
+                    {"ast_id": withdraw.ast_id, "call_site_pc": 10, "entry_pc": pcs[0]},
+                    {"ast_id": None, "call_site_pc": pcs[3], "entry_pc": pcs[4]},
+                    {"ast_id": fee.ast_id, "call_site_pc": pcs[5], "entry_pc": pcs[6]},
+                    {"ast_id": None, "call_site_pc": pcs[7], "entry_pc": pcs[8]},
+                ]},
+            ],
+            "address": address.hex(),
+        },
+    }
     return {
+        "_generated": extra,
         "rows": [
             {
                 "index": row.index,
@@ -299,9 +344,12 @@ def breakpoint_cases(project, functions, locals_index, artifact, pcmap):
 
 def main() -> None:
     project, functions, locals_index, artifact, pcmap = workshop()
+    backtrace = backtrace_cases(project, functions, artifact, pcmap)
+    generated = backtrace.pop("_generated")
     payload = {
         "advance": advance_cases(project, functions, locals_index, artifact, pcmap),
-        "backtrace": backtrace_cases(project, functions, artifact, pcmap),
+        "backtrace": backtrace,
+        "generated": generated,
         "breakpoint_hits": breakpoint_cases(project, functions, locals_index, artifact, pcmap),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)

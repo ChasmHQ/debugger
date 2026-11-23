@@ -186,7 +186,7 @@ def frames_case() -> dict:
 
     offsets = {0, 5, 40, 100, 200}
     for function in index.functions:
-        offsets |= {function.start, function.start + function.length - 1}
+        offsets |= {function.start, function.start + function.length - 1, function.start + function.length}
         if function.start > 0:
             offsets.add(function.start - 1)
 
@@ -422,6 +422,52 @@ def locals_case() -> dict:
     }
 
 
+SHADOW_AST = {
+    "Shadow.sol": {
+        "nodeType": "SourceUnit", "id": 100, "src": "0:400:0",
+        "nodes": [{
+            "nodeType": "ContractDefinition", "id": 101, "name": "Shadow", "src": "0:400:0",
+            "nodes": [{
+                "nodeType": "FunctionDefinition", "id": 102, "name": "f", "kind": "function", "src": "10:300:0",
+                "parameters": {"parameters": [
+                    {"nodeType": "VariableDeclaration", "id": 110, "name": "x", "scope": 102, "src": "20:9:0",
+                     "storageLocation": "default", "typeDescriptions": {"typeString": "uint256"}}
+                ]},
+                "returnParameters": {"parameters": [
+                    {"nodeType": "VariableDeclaration", "id": 111, "name": "x", "scope": 102, "src": "40:9:0",
+                     "storageLocation": "default", "typeDescriptions": {"typeString": "uint256"}}
+                ]},
+                "body": {"nodeType": "Block", "id": 103, "src": "60:240:0", "statements": [
+                    {"nodeType": "VariableDeclarationStatement", "id": 120, "src": "70:20:0", "declarations": [
+                        {"nodeType": "VariableDeclaration", "id": 112, "name": "y", "scope": 103, "src": "70:9:0",
+                         "storageLocation": "default", "typeDescriptions": {"typeString": "uint256"}}
+                    ]},
+                    {"nodeType": "Block", "id": 104, "src": "100:50:0", "statements": [
+                        {"nodeType": "VariableDeclarationStatement", "id": 121, "src": "105:20:0", "declarations": [
+                            {"nodeType": "VariableDeclaration", "id": 113, "name": "y", "scope": 104, "src": "105:9:0",
+                             "storageLocation": "default", "typeDescriptions": {"typeString": "uint256"}}
+                        ]}
+                    ]}
+                ]}
+            }]
+        }]
+    }
+}
+
+
+def shadow_case() -> dict:
+    from chasm_debugger.locals import LocalsIndex
+
+    index = LocalsIndex(SHADOW_AST)
+    return {
+        "ast": SHADOW_AST,
+        "visible": [
+            {"offset": offset, "vars": [var.ast_id for var in index.visible(102, offset)]}
+            for offset in [15, 25, 45, 65, 80, 110, 120, 149, 150, 200, 299, 300]
+        ],
+    }
+
+
 def code_index_case() -> dict:
     """A synthetic source-mapped program, so stop-line lookups are differential too."""
     from chasm_debugger.session.code import CodeIndex
@@ -530,6 +576,7 @@ def main() -> None:
         "frames": frames_case(),
         "breakpoints": breakpoints_case(),
         "locals": locals_case(),
+        "shadow": shadow_case(),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")

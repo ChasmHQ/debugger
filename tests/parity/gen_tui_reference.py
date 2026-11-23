@@ -950,6 +950,18 @@ contract Edges {
             ["[#ff0000]red[/]", "[bold red]x[/red bold]"],
         )
         add_log("markup spanning lines", ["[bold]a\nb[/bold]"])
+        backslash = "\\"
+        add_log(
+            "backslash runs before a bracket",
+            [
+                "a" + backslash + "[b]",
+                "a" + backslash * 2 + "[b]",
+                "a" + backslash * 3 + "[b]",
+                "a" + backslash * 2 + "b",
+                "[bold]x[/bold]" + backslash,
+                "path C:" + backslash + "Users" + backslash + "[x]",
+            ],
+        )
         add_log(
             "bounded scrollback", ["\n".join(f"line-{index}" for index in range(2002))]
         )

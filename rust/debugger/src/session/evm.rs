@@ -20,7 +20,7 @@ use crate::code::CodeIndex;
 use crate::frames::{FunctionIndex, FunctionInfo};
 use crate::locals::index::LocalsIndex;
 use crate::locals::values::LocalValue;
-use crate::mapping::{LineIndex, Location};
+use crate::mapping::LineIndex;
 use crate::session::frames::{BacktraceRow, EvmFrameState, FrameInput, RawStep, advance_internal, breakpoint_hits, build_backtrace, is_dispatcher, reconcile_internal, sync_frames};
 use crate::session::framelocals::read_frame_locals;
 use crate::session::policy::{PolicySnapshot, StepMode, StopPolicy};
@@ -94,6 +94,7 @@ pub struct LiveSession {
     pub armed: bool,
     pub stop_on_revert: bool,
     pub finished: Option<CoreFinished>,
+    pub last_revert: Option<String>,
     pub gas_by_line: BTreeMap<(i64, usize), u64>,
     pub gas_by_opcode: BTreeMap<String, u64>,
     last_gas_used: u64,
@@ -123,6 +124,7 @@ impl LiveSession {
             armed: false,
             stop_on_revert: true,
             finished: None,
+            last_revert: None,
             gas_by_line: BTreeMap::new(),
             gas_by_opcode: BTreeMap::new(),
             last_gas_used: 0,
@@ -224,10 +226,18 @@ impl LiveSession {
                         pc: view.pc,
                         mnemonic: view.mnemonic.clone(),
                     };
-                    let surface = self.policy.should_surface(&view.stop_reason, &policy_snapshot, &hits, !self.breakpoints.is_empty(), dispatcher, view.internal_len);
+                    // Python decides on the engine's reason (`raw["reason"]`), not the snapshot's.
+                    let surface = self.policy.should_surface(reason, &policy_snapshot, &hits, !self.breakpoints.is_empty(), dispatcher, view.internal_len);
                     self.last_raw = Some(raw_step(&raw));
-                    self.last_snapshot = Some(view.clone());
                     if surface {
+                        let mut view = view;
+                        // A step that ends a `finish` reports why it stopped.
+                        if view.stop_reason == "step" && self.policy.mode == StepMode::Finish {
+                            view.stop_reason = "finish".to_string();
+                        }
+                        self.policy.opening_stop_pending = false;
+                        self.policy.restart_opening = false;
+                        self.last_snapshot = Some(view.clone());
                         return Ok(SessionEvent::Paused(Box::new(view)));
                     }
                     self.resume_engine()?;
@@ -335,14 +345,32 @@ impl LiveSession {
             function,
             backtrace,
             locals,
+            // Python reports a failing instruction as "error" whatever the caller passed.
             stop_reason: if matches!(raw.reason, chasm_revm_core::PauseReason::OutOfGas | chasm_revm_core::PauseReason::Revert) {
-                if stop_reason == "step" || stop_reason == "breakpoint" { "error".to_string() } else { stop_reason.to_string() }
+                "error".to_string()
             } else {
                 stop_reason.to_string()
             },
             hit_breakpoints: hits.clone(),
             internal_len: frame.internal.len(),
-            annotation,
+            annotation: if !annotation.is_empty() {
+                annotation
+            } else {
+                match raw.reason {
+                    chasm_revm_core::PauseReason::OutOfGas => "OutOfGas: out of gas; `set $gas = N` then `c` retries this instruction".to_string(),
+                    chasm_revm_core::PauseReason::Revert => {
+                        let offset = raw.stack.first().and_then(|word| usize::try_from(*word).ok()).unwrap_or(0);
+                        let size = raw.stack.get(1).and_then(|word| usize::try_from(*word).ok()).unwrap_or(0);
+                        let end = offset.saturating_add(size).min(raw.memory.len());
+                        let output = if offset < raw.memory.len() { &raw.memory[offset..end] } else { &[][..] };
+                        let abi = self.project.artifacts.values().find(|artifact| Some(&artifact.name) == frame.artifact_name.as_ref()).map(|artifact| artifact.abi.as_slice());
+                        let decoded = crate::decode::decode_revert(output, abi);
+                        self.last_revert = Some(decoded.clone());
+                        decoded
+                    }
+                    _ => String::new(),
+                }
+            },
         };
         let dispatcher = is_dispatcher(&self.functions, location.as_ref());
         self.last_gas_used = raw.gas_used;

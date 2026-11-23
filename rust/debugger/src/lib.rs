@@ -9,6 +9,7 @@ pub mod artifact;
 pub mod commands;
 pub mod breakpoints;
 pub mod code;
+pub mod decode;
 pub mod disasm;
 pub mod evaluate;
 pub mod frames;

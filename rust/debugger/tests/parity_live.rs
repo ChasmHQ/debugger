@@ -150,6 +150,7 @@ fn view_json(view: &chasm_debugger::session::evm::SnapshotView) -> Value {
         "backtrace": backtrace_json(&view.backtrace),
         "locals": locals_json(&view.locals),
         "stop_reason": view.stop_reason,
+        "annotation": view.annotation,
         "hit_breakpoints": view.hit_breakpoints,
     })
 }
@@ -163,15 +164,9 @@ fn decimal(value: &Value) -> U256 {
     U256::from_str_radix(value.as_str().unwrap(), 10).unwrap()
 }
 
-#[test]
-fn live_session_pauses_match_the_python_transcript() {
-    let reference = reference();
+fn run_scenario(scenario: &Value, target: Address, caller: Address) {
+    let name = scenario["name"].as_str().unwrap();
     let (project, artifact) = workshop();
-    let setup = &reference["setup"];
-    let target = address(setup["target"].as_str().unwrap());
-    let caller = address(setup["caller"].as_str().unwrap());
-    let data = hex_decode(setup["data"].as_str().unwrap());
-
     let vault = AccountSpec::new(target, artifact.deployed_bytecode.clone());
     let mut caller_account = AccountSpec::new(caller, Vec::<u8>::new());
     caller_account.balance = U256::MAX;
@@ -179,22 +174,23 @@ fn live_session_pauses_match_the_python_transcript() {
     let mut session = LiveSession::new(project, vec![vault, caller_account], true);
     // Seed storage through the engine, as the Python harness does; this also warms the
     // slots, which the gas numbers in the transcript reflect.
-    if let Some(storage) = setup["storage"].as_array() {
-        for slot in storage {
-            let key = U256::from_str_radix(slot["slot"].as_str().unwrap(), 10).unwrap();
-            session
-                .state(chasm_revm_core::StateCommand::WriteStorage { address: target, key, value: decimal(&slot["value"]) })
-                .expect("seed storage");
-        }
+    for slot in scenario["storage"].as_array().unwrap() {
+        let key = U256::from_str_radix(slot["slot"].as_str().unwrap(), 10).unwrap();
+        session
+            .state(chasm_revm_core::StateCommand::WriteStorage { address: target, key, value: decimal(&slot["value"]) })
+            .expect("seed storage");
     }
-    let mut transaction = TransactionRequest::call(caller, target, data);
+    let mut transaction = TransactionRequest::call(caller, target, hex_decode(scenario["data"].as_str().unwrap()));
     transaction.gas_limit = 30_000_000;
     session.transact(transaction).expect("transact");
 
+    let modes: Vec<StepMode> = std::iter::once(StepMode::Run)
+        .chain(scenario["modes"].as_array().unwrap().iter().map(|mode| StepMode::parse(mode.as_str().unwrap()).unwrap()))
+        .collect();
     let mut ours = Vec::new();
     let mut finished = None;
-    for _ in 0..120 {
-        match session.run(StepMode::Step, 1, None).expect("run") {
+    for mode in modes {
+        match session.run(mode, 1, None).expect("run") {
             SessionEvent::Paused(view) => ours.push(*view),
             SessionEvent::Finished(result) => {
                 finished = Some(result);
@@ -202,23 +198,39 @@ fn live_session_pauses_match_the_python_transcript() {
             }
         }
     }
+    if finished.is_none() {
+        // The transcript ends at a pause; finish the transaction to compare its outcome.
+        if let SessionEvent::Finished(result) = session.run(StepMode::Run, 1, None).expect("run to the end") {
+            finished = Some(result);
+        }
+    }
 
-    let expected = reference["pauses"].as_array().unwrap();
+    let expected = scenario["pauses"].as_array().unwrap();
     let summary: Vec<(usize, usize, String)> = ours.iter().map(|view| (view.pc, view.line, view.stop_reason.clone())).collect();
-    assert_eq!(ours.len(), expected.len(), "pause count; got {summary:?}, finished={finished:?}");
+    assert_eq!(ours.len(), expected.len(), "{name}: pause count; got {summary:?}");
     for (index, (view, expected)) in ours.iter().zip(expected).enumerate() {
         let ours = view_json(view);
         if ours != *expected {
             let mut diffs = Vec::new();
             for (key, ours_value) in ours.as_object().unwrap() {
                 if expected.get(key) != Some(ours_value) {
-                    let expected_value = &expected[key];
-                    diffs.push(format!("{key}: {} != {}", short(ours_value), short(expected_value)));
+                    diffs.push(format!("{key}: {} != {}", short(ours_value), short(&expected[key])));
                 }
             }
-            panic!("pause {index} differs: {}", diffs.join(" | "));
+            panic!("{name}: pause {index} differs: {}", diffs.join(" | "));
         }
     }
-    let finished = finished.expect("the session did not finish");
-    assert_eq!(finished.success, reference["finished"].as_bool().unwrap(), "finished success");
+    let finished = finished.unwrap_or_else(|| panic!("{name}: the session did not finish"));
+    assert_eq!(Some(finished.success), scenario["success"].as_bool(), "{name}: success");
+    assert_eq!(Some(finished.gas_used), scenario["gas_used"].as_u64(), "{name}: gas used");
+}
+
+#[test]
+fn live_sessions_match_the_python_transcripts() {
+    let reference = reference();
+    let target = address(reference["target"].as_str().unwrap());
+    let caller = address(reference["caller"].as_str().unwrap());
+    for scenario in reference["scenarios"].as_array().unwrap() {
+        run_scenario(scenario, target, caller);
+    }
 }

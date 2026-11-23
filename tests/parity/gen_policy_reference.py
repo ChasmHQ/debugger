@@ -160,6 +160,15 @@ def sequences() -> list[dict]:
             "hits": [[], [], []],
         },
         {
+            "label": "step 2 re-anchors depth after entering a call",
+            "steps": [
+                state("step", "step", pending_count=2, mode_depth=1, mode_key=[0, 10], depth=2, line=10),
+                state("step", "step", pending_count=2, mode_depth=1, mode_key=[0, 10], depth=2, line=10, pc=40),
+                state("step", "step", pending_count=2, mode_depth=1, mode_key=[0, 10], depth=2, line=11, pc=48),
+            ],
+            "hits": [[], [], []],
+        },
+        {
             "label": "until waits for the pc",
             "steps": [
                 state("until", "step", target_pc=64, pc=32),

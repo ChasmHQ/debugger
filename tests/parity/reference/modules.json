@@ -2754,6 +2754,12 @@
     "contract": "WorkshopVault",
     "file_id": 0,
     "function": null,
+    "offset": 401
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
     "offset": 406
    },
    {
@@ -2767,6 +2773,12 @@
     "file_id": 0,
     "function": "WorkshopVault.withdraw",
     "offset": 686
+   },
+   {
+    "contract": "WorkshopVault",
+    "file_id": 0,
+    "function": null,
+    "offset": 687
    }
   ]
  },
@@ -3762,6 +3774,193 @@
    }
   }
  ],
+ "shadow": {
+  "ast": {
+   "Shadow.sol": {
+    "id": 100,
+    "nodeType": "SourceUnit",
+    "nodes": [
+     {
+      "id": 101,
+      "name": "Shadow",
+      "nodeType": "ContractDefinition",
+      "nodes": [
+       {
+        "body": {
+         "id": 103,
+         "nodeType": "Block",
+         "src": "60:240:0",
+         "statements": [
+          {
+           "declarations": [
+            {
+             "id": 112,
+             "name": "y",
+             "nodeType": "VariableDeclaration",
+             "scope": 103,
+             "src": "70:9:0",
+             "storageLocation": "default",
+             "typeDescriptions": {
+              "typeString": "uint256"
+             }
+            }
+           ],
+           "id": 120,
+           "nodeType": "VariableDeclarationStatement",
+           "src": "70:20:0"
+          },
+          {
+           "id": 104,
+           "nodeType": "Block",
+           "src": "100:50:0",
+           "statements": [
+            {
+             "declarations": [
+              {
+               "id": 113,
+               "name": "y",
+               "nodeType": "VariableDeclaration",
+               "scope": 104,
+               "src": "105:9:0",
+               "storageLocation": "default",
+               "typeDescriptions": {
+                "typeString": "uint256"
+               }
+              }
+             ],
+             "id": 121,
+             "nodeType": "VariableDeclarationStatement",
+             "src": "105:20:0"
+            }
+           ]
+          }
+         ]
+        },
+        "id": 102,
+        "kind": "function",
+        "name": "f",
+        "nodeType": "FunctionDefinition",
+        "parameters": {
+         "parameters": [
+          {
+           "id": 110,
+           "name": "x",
+           "nodeType": "VariableDeclaration",
+           "scope": 102,
+           "src": "20:9:0",
+           "storageLocation": "default",
+           "typeDescriptions": {
+            "typeString": "uint256"
+           }
+          }
+         ]
+        },
+        "returnParameters": {
+         "parameters": [
+          {
+           "id": 111,
+           "name": "x",
+           "nodeType": "VariableDeclaration",
+           "scope": 102,
+           "src": "40:9:0",
+           "storageLocation": "default",
+           "typeDescriptions": {
+            "typeString": "uint256"
+           }
+          }
+         ]
+        },
+        "src": "10:300:0"
+       }
+      ],
+      "src": "0:400:0"
+     }
+    ],
+    "src": "0:400:0"
+   }
+  },
+  "visible": [
+   {
+    "offset": 15,
+    "vars": [
+     111
+    ]
+   },
+   {
+    "offset": 25,
+    "vars": [
+     111
+    ]
+   },
+   {
+    "offset": 45,
+    "vars": [
+     111
+    ]
+   },
+   {
+    "offset": 65,
+    "vars": [
+     111
+    ]
+   },
+   {
+    "offset": 80,
+    "vars": [
+     111,
+     112
+    ]
+   },
+   {
+    "offset": 110,
+    "vars": [
+     111,
+     113
+    ]
+   },
+   {
+    "offset": 120,
+    "vars": [
+     111,
+     113
+    ]
+   },
+   {
+    "offset": 149,
+    "vars": [
+     111,
+     113
+    ]
+   },
+   {
+    "offset": 150,
+    "vars": [
+     111,
+     112
+    ]
+   },
+   {
+    "offset": 200,
+    "vars": [
+     111,
+     112
+    ]
+   },
+   {
+    "offset": 299,
+    "vars": [
+     111,
+     112
+    ]
+   },
+   {
+    "offset": 300,
+    "vars": [
+     111
+    ]
+   }
+  ]
+ },
  "source_maps": [
   {
    "entries": [],

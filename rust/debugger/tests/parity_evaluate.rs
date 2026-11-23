@@ -77,11 +77,7 @@ fn available_local(value: &Value) -> AvailableLocal {
 
 #[test]
 fn bindings_match_the_python_reference() {
-    let locals = [
-        AvailableLocal { name: "amount".into(), bindable: true, abi_type: "uint256".into(), abi_value: EvalValue::Int(5), reason: String::new() },
-        AvailableLocal { name: "to".into(), bindable: true, abi_type: "address".into(), abi_value: EvalValue::Text("0x2222222222222222222222222222222222222222".into()), reason: String::new() },
-        AvailableLocal { name: "data".into(), bindable: false, abi_type: "bytes".into(), abi_value: EvalValue::Bytes(Vec::new()), reason: "optimized build".into() },
-    ];
+    let locals: Vec<AvailableLocal> = reference()["locals"].as_array().unwrap().iter().map(available_local).collect();
     for case in reference()["bindings"].as_array().unwrap() {
         let expression = case["expression"].as_str().unwrap();
         let ours = bindings_for(expression, &locals);

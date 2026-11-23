@@ -79,6 +79,9 @@ VALUE_CASES = [
     {"value": b"\x01\x02", "abi_type": "bytes"},
     {"value": [1, "a"], "abi_type": ""},
     {"value": 0, "abi_type": "uint256"},
+    {"value": 10**15, "abi_type": "uint256"},
+    {"value": 10**15 - 1, "abi_type": "uint256"},
+    {"value": 10**27 - 1, "abi_type": "uint256"},
     {"value": 10**18, "abi_type": "uint256"},
     {"value": 2_500_000_000_000_000_000, "abi_type": "uint256"},
     {"value": 10**27, "abi_type": "uint256"},
@@ -91,7 +94,7 @@ LOCAL_CASES = [
     {"name": "data", "bindable": False, "abi_type": "bytes", "abi_value": b"", "reason": "optimized build"},
 ]
 
-BIND_CASES = ["amount + fee", "amount + other", "to.balance", "amount", "total"]
+BIND_CASES = ["amount + fee", "amount + other", "to.balance", "amount", "total", "data.length", "amount + data.length"]
 
 REWRITE_CASES = [
     "msg.data",
@@ -198,6 +201,10 @@ def main() -> None:
         "abi_types": [{"input": declared_type, "output": _abi_type_of(declared_type)} for declared_type in ["uint256", "string memory", "bytes calldata", "Tuple storage"]],
         "injections": injections,
         "values": [{"value": value_json(case["value"]), "abi_type": case["abi_type"], "output": _format_value(case["value"], case["abi_type"])} for case in VALUE_CASES],
+        "locals": [
+            {**case, "abi_value": value_json(case["abi_value"])}
+            for case in LOCAL_CASES
+        ],
         "bindings": bindings,
         "rewrites": rewrites,
         "msg_bindings": msgs,

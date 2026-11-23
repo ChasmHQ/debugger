@@ -82,6 +82,26 @@
    "bindings": [],
    "expression": "total",
    "unbindable": null
+  },
+  {
+   "bindings": [],
+   "expression": "data.length",
+   "unbindable": "local `data` cannot be used in an expression: optimized build"
+  },
+  {
+   "bindings": [
+    {
+     "abi_type": "uint256",
+     "declared_type": "uint256",
+     "name": "amount",
+     "parameter": "uint256 amount",
+     "value": {
+      "int": "5"
+     }
+    }
+   ],
+   "expression": "amount + data.length",
+   "unbindable": "local `data` cannot be used in an expression: optimized build"
   }
  ],
  "declared_parameters": [
@@ -176,6 +196,35 @@
     -1
    ],
    "return_type": "uint256"
+  }
+ ],
+ "locals": [
+  {
+   "abi_type": "uint256",
+   "abi_value": {
+    "int": "5"
+   },
+   "bindable": true,
+   "name": "amount",
+   "reason": ""
+  },
+  {
+   "abi_type": "address",
+   "abi_value": {
+    "text": "0x2222222222222222222222222222222222222222"
+   },
+   "bindable": true,
+   "name": "to",
+   "reason": ""
+  },
+  {
+   "abi_type": "bytes",
+   "abi_value": {
+    "bytes": ""
+   },
+   "bindable": false,
+   "name": "data",
+   "reason": "optimized build"
   }
  ],
  "msg_bindings": [
@@ -454,6 +503,27 @@
    "output": "0",
    "value": {
     "int": "0"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "1000000000000000 (0.001000 ether)",
+   "value": {
+    "int": "1000000000000000"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "999999999999999",
+   "value": {
+    "int": "999999999999999"
+   }
+  },
+  {
+   "abi_type": "uint256",
+   "output": "999999999999999999999999999 (1000000000.000000 ether)",
+   "value": {
+    "int": "999999999999999999999999999"
    }
   },
   {

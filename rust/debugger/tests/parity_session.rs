@@ -32,7 +32,6 @@ struct Workshop {
     line_indexes: HashMap<i64, LineIndex>,
     functions: FunctionIndex,
     locals: LocalsIndex,
-    pcmap: PcMap,
     declarations: BTreeMap<usize, chasm_debugger::locals::index::LocalVar>,
 }
 
@@ -67,7 +66,7 @@ fn workshop() -> Workshop {
     let locals = LocalsIndex::new(&asts);
     let pcmap = PcMap::new(&artifact.deployed_bytecode, &artifact.deployed_source_map, &line_indexes);
     let declarations = declaration_pcs(&pcmap, &locals);
-    Workshop { artifact, line_indexes, functions, locals, pcmap, declarations }
+    Workshop { artifact, line_indexes, functions, locals, declarations }
 }
 
 fn raw_step(value: &Value) -> RawStep {
@@ -91,7 +90,7 @@ fn internal_frame(workshop: &Workshop, value: &Value) -> InternalFrame {
     }
 }
 
-fn internal_json(workshop: &Workshop, internal: &InternalFrame) -> Value {
+fn internal_json(_workshop: &Workshop, internal: &InternalFrame) -> Value {
     json!({
         "ast_id": internal.function.as_ref().map(|function| function.ast_id),
         "name": internal.name(),
@@ -153,8 +152,18 @@ fn frame_transitions_match_the_python_reference() {
 
 #[test]
 fn backtrace_matches_the_python_reference() {
+    check_backtrace("backtrace");
+}
+
+#[test]
+fn compiler_generated_frames_collapse_like_python() {
+    check_backtrace("generated");
+}
+
+fn check_backtrace(key: &str) {
     let workshop = workshop();
-    let case = &reference()["backtrace"]["case"];
+    let reference_value = reference();
+    let case = &reference_value[key]["case"];
     let frames: Vec<EvmFrameState> = case["frames"]
         .as_array()
         .unwrap()
@@ -183,7 +192,7 @@ fn backtrace_matches_the_python_reference() {
             })
         })
         .collect();
-    assert_eq!(Value::Array(ours), reference()["backtrace"]["rows"]);
+    assert_eq!(Value::Array(ours), reference_value[key]["rows"], "{key}");
 }
 
 fn hex_lower(bytes: &[u8]) -> String {

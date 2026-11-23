@@ -490,13 +490,12 @@ fn parse_markup(markup: &str) -> Result<TextContent, MarkupError> {
                 run += 1;
             }
             if index + run < chars.len() && chars[index + run] == '[' {
-                // Any run of backslashes immediately before a bracket escapes it.
+                // Only the last backslash escapes the bracket; Textual keeps the rest.
+                text.extend(std::iter::repeat_n('\\', run - 1));
                 text.push('[');
                 index += run + 1;
             } else {
-                for _ in 0..run {
-                    text.push('\\');
-                }
+                text.extend(std::iter::repeat_n('\\', run));
                 index += run;
             }
             continue;

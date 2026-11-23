@@ -180,10 +180,10 @@ impl LocalsIndex {
             }
         } else if node_type == "VariableDeclarationStatement" {
             statement = Some(node);
-        } else if node_type == "VariableDeclaration" && function.is_some() {
+        } else if let Some(function) = function.filter(|_| node_type == "VariableDeclaration") {
             let state_variable = object.get("stateVariable").and_then(Value::as_bool).unwrap_or(false);
             if !state_variable {
-                self.add_local(node, function.unwrap(), statement);
+                self.add_local(node, function, statement);
             }
         }
         for value in object.values() {

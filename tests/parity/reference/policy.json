@@ -25033,6 +25033,136 @@
    ]
   },
   {
+   "label": "step 2 re-anchors depth after entering a call",
+   "outputs": [
+    {
+     "after": {
+      "mode_depth": 2,
+      "mode_key": [
+       0,
+       10
+      ],
+      "opening": false,
+      "pending_count": 1,
+      "raw_entry": false
+     },
+     "surface": false
+    },
+    {
+     "after": {
+      "mode_depth": 2,
+      "mode_key": [
+       0,
+       10
+      ],
+      "opening": false,
+      "pending_count": 1,
+      "raw_entry": false
+     },
+     "surface": false
+    },
+    {
+     "after": {
+      "mode_depth": 2,
+      "mode_key": [
+       0,
+       10
+      ],
+      "opening": false,
+      "pending_count": 0,
+      "raw_entry": false
+     },
+     "surface": true
+    }
+   ],
+   "steps": [
+    {
+     "armed": true,
+     "breakpoints": true,
+     "depth": 2,
+     "dispatcher": false,
+     "file_id": 0,
+     "has_source": true,
+     "hits": [],
+     "internal_len": 0,
+     "line": 10,
+     "mnemonic": "PUSH1",
+     "mode": "step",
+     "mode_depth": 1,
+     "mode_internal": 0,
+     "mode_key": [
+      0,
+      10
+     ],
+     "opening": false,
+     "pc": 32,
+     "pending_count": 2,
+     "raw_entry": false,
+     "reason": "step",
+     "restart": false,
+     "stop_on_revert": true,
+     "stop_reason": "step",
+     "target_pc": 64
+    },
+    {
+     "armed": true,
+     "breakpoints": true,
+     "depth": 2,
+     "dispatcher": false,
+     "file_id": 0,
+     "has_source": true,
+     "hits": [],
+     "internal_len": 0,
+     "line": 10,
+     "mnemonic": "PUSH1",
+     "mode": "step",
+     "mode_depth": 1,
+     "mode_internal": 0,
+     "mode_key": [
+      0,
+      10
+     ],
+     "opening": false,
+     "pc": 40,
+     "pending_count": 2,
+     "raw_entry": false,
+     "reason": "step",
+     "restart": false,
+     "stop_on_revert": true,
+     "stop_reason": "step",
+     "target_pc": 64
+    },
+    {
+     "armed": true,
+     "breakpoints": true,
+     "depth": 2,
+     "dispatcher": false,
+     "file_id": 0,
+     "has_source": true,
+     "hits": [],
+     "internal_len": 0,
+     "line": 11,
+     "mnemonic": "PUSH1",
+     "mode": "step",
+     "mode_depth": 1,
+     "mode_internal": 0,
+     "mode_key": [
+      0,
+      10
+     ],
+     "opening": false,
+     "pc": 48,
+     "pending_count": 2,
+     "raw_entry": false,
+     "reason": "step",
+     "restart": false,
+     "stop_on_revert": true,
+     "stop_reason": "step",
+     "target_pc": 64
+    }
+   ]
+  },
+  {
    "label": "until waits for the pc",
    "outputs": [
     {

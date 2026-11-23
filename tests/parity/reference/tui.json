@@ -32957,6 +32957,31 @@
   },
   {
    "pane": "log",
+   "name": "backslash runs before a bracket",
+   "input": {
+    "writes": [
+     "a\\[b]",
+     "a\\\\[b]",
+     "a\\\\\\[b]",
+     "a\\\\b",
+     "[bold]x[/bold]\\",
+     "path C:\\Users\\[x]"
+    ]
+   },
+   "plain": "a[b]\na\\[b]\na\\\\[b]\na\\\\b\nx\\\npath C:\\Users[x]",
+   "spans": [
+    {
+     "start": 23,
+     "end": 24,
+     "style": {
+      "bold": true
+     }
+    }
+   ],
+   "inner_width": 144
+  },
+  {
+   "pane": "log",
    "name": "bounded scrollback",
    "input": {
     "writes": [

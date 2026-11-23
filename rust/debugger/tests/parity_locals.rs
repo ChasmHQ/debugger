@@ -134,3 +134,17 @@ fn locals_index_matches_the_python_reference() {
         assert_eq!(stack_slots(type_string, location), expected.as_u64().map(|value| value as usize), "stack_slots({key:?})");
     }
 }
+
+#[test]
+fn shadowed_names_resolve_like_python() {
+    let reference = reference();
+    let case = &reference["shadow"];
+    let asts: BTreeMap<String, Value> = case["ast"].as_object().unwrap().iter().map(|(key, value)| (key.clone(), value.clone())).collect();
+    let index = LocalsIndex::new(&asts);
+    for expected in case["visible"].as_array().unwrap() {
+        let offset = expected["offset"].as_i64().unwrap();
+        let ours: Vec<i64> = index.visible(102, offset).iter().map(|var| var.ast_id).collect();
+        let wanted: Vec<i64> = expected["vars"].as_array().unwrap().iter().map(|id| id.as_i64().unwrap()).collect();
+        assert_eq!(ours, wanted, "visible at {offset}");
+    }
+}

@@ -36,7 +36,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `commands.json` | command parsing corpus, `@file` expansion, difflib `did_you_mean`, convenience variables, escapes, word formatting, and the help strings | `tests/parity/gen_commands_reference.py` |
 | `tui.json` | 56 Textual-resolved region sets, 75 pane text/span cases, and 42 layout helpers | `tests/parity/gen_tui_reference.py` |
 | `evaluate.json` | type normalisation, source injection, value formatting, local bindings, `msg` rewrites | `tests/parity/gen_evaluate_reference.py` |
-| `live.json` | an 11-pause WorkshopVault call (withdraw through `_fee`): source lines, gas, stop reasons, backtrace and locals at every pause | `tests/parity/gen_live_reference.py` |
+| `live.json` | five WorkshopVault runs on a fresh chain (`step`, `next` over `_fee`, `step`+`finish`, `stepi`, and an `Error(string)` revert): every pause's pc, gas, stack, memory, source line, stop reason, annotation, backtrace and locals, plus the final success and gas | `tests/parity/gen_live_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -118,6 +118,27 @@ Record these as decisions, not accidents:
   replay baseline mismatch is a separate value.
 - `chasm_get_status(stack_top=...)` is accepted by the MCP schema but not forwarded; the
   native server keeps that behaviour until the schema is revised deliberately.
+
+## Validation record
+
+The gates above are checked two ways:
+
+- **Determinism.** Every generator is run twice; the references must be byte-identical
+  between runs and with the committed copy.
+- **Mutation.** `rust/debugger` is mutated at 13 load-bearing points (PUSH width,
+  character vs byte offsets, CBOR key validation, function range end, contract-scoped
+  breakpoints, shadowing tie-break, `nexti` depth, counted-step re-anchoring, the slot
+  stack height, collapsed generated frames, hit counting with ignore counts, unbindable
+  locals, the ether display boundary). Each mutant must fail at least one parity test.
+
+Bugs found and fixed by this pass, each now pinned by a reference case:
+
+- The log markup parser dropped extra backslashes before `[`; Textual keeps all but the
+  last (`a\[b]` renders `a\[b]`).
+- The live session passed the snapshot's `error` reason to the stop policy, so a revert
+  never surfaced; Python decides on the engine's raw `revert`.
+- A pause after `finish` reported `step`; Python reports `finish`.
+- Revert stops now carry the decoded reason as their annotation (`decode_revert`).
 
 ## Verification gates
 

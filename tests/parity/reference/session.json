@@ -492,5 +492,91 @@
     "pc": 999
    }
   ]
+ },
+ "generated": {
+  "case": {
+   "address": "2222222222222222222222222222222222222222",
+   "frames": [
+    {
+     "internals": [
+      {
+       "ast_id": 75,
+       "call_site_pc": 10,
+       "entry_pc": 0
+      },
+      {
+       "ast_id": null,
+       "call_site_pc": 5,
+       "entry_pc": 6
+      },
+      {
+       "ast_id": 33,
+       "call_site_pc": 7,
+       "entry_pc": 8
+      },
+      {
+       "ast_id": null,
+       "call_site_pc": 11,
+       "entry_pc": 12
+      }
+     ],
+     "pc": 69
+    }
+   ]
+  },
+  "rows": [
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "compiler-generated",
+    "evm_index": 0,
+    "index": 0,
+    "internal_index": 3,
+    "kind": "solidity",
+    "line": 4,
+    "name": "<compiler-generated>",
+    "pc": 69,
+    "render": "#0  <compiler-generated> at line 4 [compiler-generated]",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "",
+    "evm_index": 0,
+    "index": 1,
+    "internal_index": 2,
+    "kind": "solidity",
+    "line": 4,
+    "name": "WorkshopVault._fee(uint256)",
+    "pc": 11,
+    "render": "#1  WorkshopVault._fee(uint256) at line 4",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "",
+    "evm_index": 0,
+    "index": 2,
+    "internal_index": 0,
+    "kind": "solidity",
+    "line": 4,
+    "name": "WorkshopVault.withdraw(uint256)",
+    "pc": 5,
+    "render": "#2  WorkshopVault.withdraw(uint256) at line 4",
+    "source_key": "WorkshopVault.sol"
+   },
+   {
+    "address": "2222222222222222222222222222222222222222",
+    "detail": "call depth=0",
+    "evm_index": 0,
+    "index": 3,
+    "internal_index": -1,
+    "kind": "evm",
+    "line": 0,
+    "name": "WorkshopVault",
+    "pc": 10,
+    "render": "#3  WorkshopVault at pc 0xa [call depth=0]",
+    "source_key": "WorkshopVault.sol"
+   }
+  ]
  }
 }
