@@ -1,4 +1,56 @@
 {
+ "code_index": {
+  "code": "600160020100",
+  "file_id": 0,
+  "file_lookups": {
+   "Nope.sol": null,
+   "Parity.sol": 0,
+   "ty.sol": 0,
+   "workspace/Parity.sol": 0
+  },
+  "lines": [
+   {
+    "line": 0,
+    "pcs": [
+     4
+    ],
+    "snapped": 1
+   },
+   {
+    "line": 1,
+    "pcs": [
+     4
+    ],
+    "snapped": 1
+   },
+   {
+    "line": 2,
+    "pcs": [
+     0
+    ],
+    "snapped": 2
+   },
+   {
+    "line": 3,
+    "pcs": [
+     2
+    ],
+    "snapped": 3
+   },
+   {
+    "line": 4,
+    "pcs": [],
+    "snapped": 4
+   },
+   {
+    "line": 5,
+    "pcs": [],
+    "snapped": 5
+   }
+  ],
+  "source_map": "2:1:0:-:0;4:1:0:-:0;0:1:0:-:0;2:1:0:-:0",
+  "text": "a\nb\nc\n"
+ },
  "codes": [
   {
    "code": "",
@@ -475,6 +527,110 @@
    "text": "h\u00e9llo\nw\u00f6rld"
   }
  ],
+ "lookups": [
+  {
+   "artifacts": {
+    "Parity.sol:Masked": {
+     "deployed": "6001111111111111111111111111111111111111111111111111111111111111111100",
+     "immutables": {
+      "Masked": [
+       {
+        "length": 32,
+        "start": 2
+       }
+      ]
+     }
+    },
+    "Parity.sol:Plain": {
+     "deployed": "60036004",
+     "immutables": {}
+    }
+   },
+   "queries": [
+    {
+     "code": "60036004",
+     "found": "Parity.sol:Plain"
+    },
+    {
+     "code": "6003600400",
+     "found": null
+    },
+    {
+     "code": "6001111111111111111111111111111111111111111111111111111111111111111100",
+     "found": "Parity.sol:Masked"
+    },
+    {
+     "code": "6001999999999999999999999999999999999999999999999999999999999999999900",
+     "found": "Parity.sol:Masked"
+    },
+    {
+     "code": "",
+     "found": null
+    },
+    {
+     "code": "6000",
+     "found": null
+    }
+   ]
+  }
+ ],
+ "metadata": [
+  {
+   "code": "6001600201",
+   "name": "no tail",
+   "stripped": "6001600201"
+  },
+  {
+   "code": "00",
+   "name": "short",
+   "stripped": "00"
+  },
+  {
+   "code": "6001600201a16469706673582211111111111111111111111111111111111111111111111111111111111111111111002a",
+   "name": "valid ipfs",
+   "stripped": "6001600201"
+  },
+  {
+   "code": "6001600201a164736f6c6366302e382e3238000d",
+   "name": "valid solc text",
+   "stripped": "6001600201"
+  },
+  {
+   "code": "6001600201a16c6578706572696d656e74616cf5000f",
+   "name": "experimental only",
+   "stripped": "6001600201a16c6578706572696d656e74616cf5000f"
+  },
+  {
+   "code": "6001600201a163666f6f010006",
+   "name": "unknown key",
+   "stripped": "6001600201a163666f6f010006"
+  },
+  {
+   "code": "6001600201a1646970667358141111111111111111111111111111111111111111001c",
+   "name": "ipfs wrong size",
+   "stripped": "6001600201a1646970667358141111111111111111111111111111111111111111001c"
+  },
+  {
+   "code": "60016002010000",
+   "name": "zero size",
+   "stripped": "60016002010000"
+  },
+  {
+   "code": "6001600201ffff",
+   "name": "size past code",
+   "stripped": "6001600201ffff"
+  },
+  {
+   "code": "6001600201a164697066735822111111111111111111111111111111111111111111111111111111111111111111",
+   "name": "truncated tail",
+   "stripped": "6001600201a164697066735822111111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "code": "6001600201010001",
+   "name": "not a map",
+   "stripped": "6001600201010001"
+  }
+ ],
  "opcodes": {
   "call_opcodes": [
    240,
@@ -648,6 +804,79 @@
    "99": "PUSH4"
   }
  },
+ "runtime": [
+  {
+   "deployed": "6001600201aaaaaaaaaaaaaaaa",
+   "immutables": {},
+   "reference": "6001600201aaaaaaaaaaaaaaaa",
+   "result": {
+    "comparison": "source-map-body",
+    "compiled_code_hash": "0x7ca53fa8ad6d07a7fa16ad77e866806d40c6eabaf8e6ccde342c51b50cfb040b",
+    "compiled_size": 13,
+    "difference": "none",
+    "exact_match": true,
+    "first_diff_offset": null,
+    "match": true,
+    "reference_code_hash": "0x7ca53fa8ad6d07a7fa16ad77e866806d40c6eabaf8e6ccde342c51b50cfb040b",
+    "reference_size": 13
+   }
+  },
+  {
+   "deployed": "6001600201aaaaaaaaaaaaaaaa",
+   "immutables": {},
+   "reference": "6001600201aaaaaaaaaaaaaaaa00",
+   "result": {
+    "comparison": "source-map-body",
+    "compiled_code_hash": "0x7ca53fa8ad6d07a7fa16ad77e866806d40c6eabaf8e6ccde342c51b50cfb040b",
+    "compiled_size": 13,
+    "difference": "code",
+    "exact_match": false,
+    "first_diff_offset": 13,
+    "match": false,
+    "reference_code_hash": "0x879d069b5717dd8eee2d899e81a922ac907ae64e7c11cf6b23d1edd73d342959",
+    "reference_size": 14
+   }
+  },
+  {
+   "deployed": "6001600201aaaaaaaaaaaaaaaaa16469706673582211111111111111111111111111111111111111111111111111111111111111111111002a",
+   "immutables": {},
+   "reference": "6001600201aaaaaaaaaaaaaaaaa16469706673582222222222222222222222222222222222222222222222222222222222222222222222002a",
+   "result": {
+    "comparison": "source-map-body",
+    "compiled_code_hash": "0x9b21bb5cfa48a000b5aa2f33f6ed9ad1c5b70f0e5d3baab8b7d0cf7aa0a083f8",
+    "compiled_size": 57,
+    "difference": "none",
+    "exact_match": false,
+    "first_diff_offset": null,
+    "match": true,
+    "reference_code_hash": "0xc919fad79a1dc45da55322da049db13ea81bce0120f4ec8e384e6e13395e88bb",
+    "reference_size": 57
+   }
+  },
+  {
+   "deployed": "6001111111111111111111111111111111111111111111111111111111111111111100",
+   "immutables": {
+    "Masked": [
+     {
+      "length": 32,
+      "start": 2
+     }
+    ]
+   },
+   "reference": "6001999999999999999999999999999999999999999999999999999999999999999900",
+   "result": {
+    "comparison": "source-map-body",
+    "compiled_code_hash": "0x2548d34ed27c712f54513b55be36d70462b1186c59d339b833a275be37756964",
+    "compiled_size": 35,
+    "difference": "none",
+    "exact_match": false,
+    "first_diff_offset": null,
+    "match": true,
+    "reference_code_hash": "0xc01ad8dc0bd2007b99898c3871de3e8cfdfc43d396af431e12b1ef7cffe32b69",
+    "reference_size": 35
+   }
+  }
+ ],
  "source_maps": [
   {
    "entries": [],

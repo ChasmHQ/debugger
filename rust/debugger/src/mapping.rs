@@ -188,7 +188,7 @@ pub struct PcMap {
 }
 
 impl PcMap {
-    pub fn new(code: &[u8], source_map: &str, line_indexes: HashMap<i64, LineIndex>) -> Self {
+    pub fn new(code: &[u8], source_map: &str, line_indexes: &HashMap<i64, LineIndex>) -> Self {
         let entries = parse_source_map(source_map);
         let pcs = instruction_pcs(code);
         let pc_to_index: HashMap<usize, usize> = pcs.iter().enumerate().map(|(index, pc)| (*pc, index)).collect();

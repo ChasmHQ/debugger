@@ -5,5 +5,8 @@
 //! behaviour recorded from it, so a port can be compared before the frontend moves.
 //! Modules: source maps and line indexes (`mapping`), disassembly (`disasm`).
 
+pub mod artifact;
+pub mod code;
 pub mod disasm;
 pub mod mapping;
+pub mod metadata;

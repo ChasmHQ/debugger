@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from chasm_debugger.compile.model import Artifact, Project, SourceFile, _strip_metadata, compare_runtime
 from chasm_debugger.disasm import CALL_OPCODES, HALT_OPCODES, OPCODES, disassemble
 from chasm_debugger.srcmap import LineIndex, instruction_pcs, parse_source_map
 
@@ -59,6 +60,141 @@ LINE_RANGES = [
     (0, -3),
     (3, 100),
 ]
+
+PROGRAM = bytes.fromhex("6001600201")
+
+
+def cbor_metadata(pairs: list[tuple[str, object]]) -> bytes:
+    """Encode the tiny CBOR map solc appends, plus its two-byte length."""
+    out = bytes([0xA0 | len(pairs)])
+    for key, value in pairs:
+        encoded = key.encode()
+        out += bytes([0x60 | len(encoded)]) + encoded
+        if isinstance(value, bool):
+            out += bytes([0xF5 if value else 0xF4])
+        elif isinstance(value, int):
+            out += bytes([value])
+        elif isinstance(value, bytes):
+            out += bytes([0x58, len(value)]) + value
+        else:
+            text = value.encode()
+            out += bytes([0x60 | len(text)]) + text
+    return out + len(out).to_bytes(2, "big")
+
+
+METADATA_CODES = {
+    "no tail": PROGRAM,
+    "short": b"\x00",
+    "valid ipfs": PROGRAM + cbor_metadata([("ipfs", b"\x11" * 34)]),
+    "valid solc text": PROGRAM + cbor_metadata([("solc", "0.8.28")]),
+    "experimental only": PROGRAM + cbor_metadata([("experimental", True)]),
+    "unknown key": PROGRAM + cbor_metadata([("foo", 1)]),
+    "ipfs wrong size": PROGRAM + cbor_metadata([("ipfs", b"\x11" * 20)]),
+    "zero size": PROGRAM + b"\x00\x00",
+    "size past code": PROGRAM + b"\xff\xff",
+    "truncated tail": PROGRAM + cbor_metadata([("ipfs", b"\x11" * 34)])[:-3],
+    "not a map": PROGRAM + bytes([0x01, 0x00, 0x01]),
+}
+
+
+def artifact(name: str, deployed: bytes, immutables: dict | None = None) -> Artifact:
+    return Artifact(
+        name=name,
+        source_key="Parity.sol",
+        abi=[],
+        bytecode=b"",
+        deployed_bytecode=deployed,
+        source_map="",
+        deployed_source_map="",
+        storage_layout={},
+        method_identifiers={},
+        immutable_references=immutables or {},
+    )
+
+
+def runtime_cases() -> list[dict]:
+    body = bytes.fromhex("6001600201") + b"\xaa" * 8
+    immutable_body = bytes.fromhex("6001") + b"\x11" * 32 + bytes.fromhex("00")
+    cases = []
+
+    compiled = artifact("Plain", body)
+    cases.append({"deployed": body.hex(), "reference": body.hex(), "immutables": {}, "result": compare_runtime(compiled, body)})
+    cases.append({"deployed": body.hex(), "reference": (body + bytes.fromhex("00")).hex(), "immutables": {}, "result": compare_runtime(compiled, body + b"\x00")})
+    same_body_new_metadata = body + cbor_metadata([("ipfs", b"\x22" * 34)])
+    cases.append({"deployed": (body + cbor_metadata([("ipfs", b"\x11" * 34)])).hex(), "reference": same_body_new_metadata.hex(), "immutables": {}, "result": compare_runtime(artifact("Meta", body + cbor_metadata([("ipfs", b"\x11" * 34)])), same_body_new_metadata)})
+
+    masked = artifact("Masked", immutable_body, {"Masked": [{"start": 2, "length": 32}]})
+    other = bytes.fromhex("6001") + b"\x99" * 32 + bytes.fromhex("00")
+    cases.append({"deployed": immutable_body.hex(), "reference": other.hex(), "immutables": {"Masked": [{"start": 2, "length": 32}]}, "result": compare_runtime(masked, other)})
+    return cases
+
+
+def lookup_cases() -> list[dict]:
+    immutable_body = bytes.fromhex("6001") + b"\x11" * 32 + bytes.fromhex("00")
+    other = bytes.fromhex("6001") + b"\x99" * 32 + bytes.fromhex("00")
+    plain = bytes.fromhex("60036004")
+    project = Project(
+        sources={},
+        artifacts={
+            "Parity.sol:Plain": artifact("Plain", plain),
+            "Parity.sol:Masked": artifact("Masked", immutable_body, {"Masked": [{"start": 2, "length": 32}]}),
+        },
+        asts={},
+        solc_version="0.8.28",
+    )
+    queries = [plain, plain + b"\x00", immutable_body, other, b"", b"\x60\x00"]
+    return [
+        {
+            "artifacts": {
+                "Parity.sol:Plain": {"deployed": plain.hex(), "immutables": {}},
+                "Parity.sol:Masked": {"deployed": immutable_body.hex(), "immutables": {"Masked": [{"start": 2, "length": 32}]}},
+            },
+            "queries": [
+                {"code": query.hex(), "found": None if (hit := project.artifact_for_code(query)) is None else hit.qualified_name}
+                for query in queries
+            ],
+        }
+    ]
+
+
+def code_index_case() -> dict:
+    """A synthetic source-mapped program, so stop-line lookups are differential too."""
+    from chasm_debugger.session.code import CodeIndex
+
+    class Breakpoints:
+        breakpoints: dict = {}
+
+    code = bytes.fromhex("6001600201 00")
+    source_map = "2:1:0:-:0;4:1:0:-:0;0:1:0:-:0;2:1:0:-:0"
+    text = "a\nb\nc\n"
+    source = SourceFile(key="Parity.sol", abs_path="/tmp/workspace/Parity.sol", text=text, file_id=0)
+    contract = Artifact(
+        name="Synth",
+        source_key="Parity.sol",
+        abi=[],
+        bytecode=b"",
+        deployed_bytecode=code,
+        source_map="",
+        deployed_source_map=source_map,
+        storage_layout={},
+        method_identifiers={},
+    )
+    project = Project(sources={"Parity.sol": source}, artifacts={"Parity.sol:Synth": contract}, asts={}, solc_version="0.8.28")
+    index = CodeIndex(project, {0: LineIndex(text)}, None, Breakpoints())
+    return {
+        "code": code.hex(),
+        "source_map": source_map,
+        "text": text,
+        "file_id": 0,
+        "file_lookups": {
+            name: index.file_id_for(name)
+            for name in ["Parity.sol", "workspace/Parity.sol", "ty.sol", "Nope.sol"]
+        },
+        "lines": [
+            {"line": line, "snapped": (resolved := index.resolve_line(0, line))[0], "pcs": resolved[1]}
+            for line in range(0, 6)
+        ],
+    }
 
 
 def entries(source_map: str) -> list[dict]:
@@ -119,6 +255,13 @@ def main() -> None:
             "call_opcodes": sorted(CALL_OPCODES),
             "halt_opcodes": sorted(HALT_OPCODES),
         },
+        "metadata": [
+            {"name": name, "code": code.hex(), "stripped": _strip_metadata(code).hex()}
+            for name, code in METADATA_CODES.items()
+        ],
+        "runtime": runtime_cases(),
+        "lookups": lookup_cases(),
+        "code_index": code_index_case(),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
