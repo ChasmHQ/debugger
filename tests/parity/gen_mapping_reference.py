@@ -3,7 +3,7 @@
 Run with the debugger virtualenv:
     .venv/Scripts/python.exe tests/parity/gen_mapping_reference.py
 
-Writes tests/parity/reference/mapping.json. The Rust test
+Writes tests/parity/reference/modules.json. The Rust test
 `rust/debugger/tests/parity_mapping.rs` reads that file, so the comparison is
 deterministic and needs no Python at test time.
 """
@@ -17,7 +17,7 @@ from chasm_debugger.compile.model import Artifact, Project, SourceFile, _strip_m
 from chasm_debugger.disasm import CALL_OPCODES, HALT_OPCODES, OPCODES, disassemble
 from chasm_debugger.srcmap import LineIndex, instruction_pcs, parse_source_map
 
-REFERENCE = Path(__file__).resolve().parent / "reference" / "mapping.json"
+REFERENCE = Path(__file__).resolve().parent / "reference" / "modules.json"
 
 SOURCE_MAPS = [
     "",
@@ -209,6 +209,111 @@ def frames_case() -> dict:
     }
 
 
+def breakpoints_case() -> dict:
+    """A scripted breakpoint/watchpoint session, replayed by the Rust test."""
+    from chasm_debugger import breakpoints as bp_mod
+
+    state = bp_mod.BreakpointSet()
+    steps: list[dict] = []
+
+    def snapshot() -> dict:
+        return {
+            "listing": state.listing(),
+            "breakpoints": [
+                {
+                    "number": bp.number,
+                    "kind": bp.kind,
+                    "location": bp.location,
+                    "enabled": bp.enabled,
+                    "temporary": bp.temporary,
+                    "condition": bp.condition,
+                    "ignore_count": bp.ignore_count,
+                    "hit_count": bp.hit_count,
+                    "file_id": bp.file_id,
+                    "line": bp.line,
+                    "pcs": sorted(bp.pcs),
+                    "opcode": bp.opcode,
+                    "contract": bp.contract,
+                    "pending": bp.pending,
+                    "condition_error": bp.condition_error,
+                    "describe": bp.describe(),
+                }
+                for bp in sorted(state.breakpoints.values(), key=lambda bp: bp.number)
+            ],
+            "watchpoints": [
+                {
+                    "number": wp.number,
+                    "kind": wp.kind,
+                    "expression": wp.expression,
+                    "mode": wp.mode,
+                    "enabled": wp.enabled,
+                    "hit_count": wp.hit_count,
+                    "address": None if wp.address is None else wp.address.hex(),
+                    "slot": wp.slot,
+                    "offset": wp.offset,
+                    "size": wp.size,
+                    "describe": wp.describe(),
+                }
+                for wp in sorted(state.watchpoints.values(), key=lambda wp: wp.number)
+            ],
+            "is_empty": state.is_empty,
+            "has_watchpoints": state.has_watchpoints,
+        }
+
+    def step(op: dict, result) -> None:
+        steps.append({"op": op, "result": result, "state": snapshot()})
+
+    def run(op: dict):
+        kind = op["op"]
+        if kind == "add_line":
+            return state.add_line(op["location"], op["file_id"], op["line"], op["pcs"], op["temporary"], op["condition"], op["contract"]).number
+        if kind == "add_function":
+            return state.add_function(op["location"], op["file_id"], op["line"], op["pcs"], op["temporary"], op["condition"], op["contract"]).number
+        if kind == "add_pc":
+            return state.add_pc(op["pc"], op["temporary"], op["condition"]).number
+        if kind == "add_opcode":
+            return state.add_opcode(op["mnemonic"], op["temporary"], op["condition"]).number
+        if kind == "add_watch":
+            return state.add_watch(op["expression"], op["kind"], op["mode"], None if op["address"] is None else bytes.fromhex(op["address"]), op["slot"], op["offset"], op["size"]).number
+        if kind == "match":
+            return [bp.number for bp in state.match(op["pc"], op["mnemonic"], op["file_id"], op["line"], op["contract"])]
+        if kind == "resolve_pending":
+            return [bp.number for bp in state.resolve_pending(op["file_id"], op["line"], op["pcs"])]
+        if kind == "set_enabled":
+            return state.set_enabled(op["number"], op["enabled"])
+        if kind == "remove":
+            return state.remove(op["number"])
+        if kind == "clear":
+            state.clear()
+            return None
+        raise SystemExit(f"unknown breakpoint op {kind}")
+
+    operations = [
+        {"op": "add_line", "location": "Bank.sol:12", "file_id": 0, "line": 12, "pcs": [100, 104], "temporary": False, "condition": "x > 0", "contract": "Bank"},
+        {"op": "add_function", "location": "Bank._fee", "file_id": 0, "line": 30, "pcs": [200], "temporary": False, "condition": None, "contract": "Bank"},
+        {"op": "add_pc", "pc": 264, "temporary": False, "condition": None},
+        {"op": "add_opcode", "mnemonic": "sstore", "temporary": False, "condition": None},
+        {"op": "add_line", "location": "Pending.sol:9", "file_id": 0, "line": 9, "pcs": [], "temporary": False, "condition": None, "contract": None},
+        {"op": "add_watch", "expression": "balances[who]", "kind": "storage", "mode": "w", "address": "11" * 20, "slot": 3, "offset": None, "size": 32},
+        {"op": "add_watch", "expression": "mem[0x40]", "kind": "memory", "mode": "a", "address": None, "slot": None, "offset": 64, "size": 32},
+        {"op": "match", "pc": 100, "mnemonic": "PUSH1", "file_id": 0, "line": 12, "contract": "Bank"},
+        {"op": "match", "pc": 100, "mnemonic": "PUSH1", "file_id": 0, "line": 12, "contract": "Other"},
+        {"op": "match", "pc": 200, "mnemonic": "JUMPDEST", "file_id": 0, "line": 30, "contract": None},
+        {"op": "match", "pc": 264, "mnemonic": "PUSH1", "file_id": 0, "line": 0, "contract": None},
+        {"op": "match", "pc": 0, "mnemonic": "SSTORE", "file_id": 0, "line": 0, "contract": None},
+        {"op": "resolve_pending", "file_id": 0, "line": 9, "pcs": [9]},
+        {"op": "set_enabled", "number": 2, "enabled": False},
+        {"op": "match", "pc": 200, "mnemonic": "JUMPDEST", "file_id": 0, "line": 30, "contract": "Bank"},
+        {"op": "set_enabled", "number": None, "enabled": True},
+        {"op": "remove", "number": 3},
+        {"op": "remove", "number": 999},
+        {"op": "clear"},
+    ]
+    for operation in operations:
+        step(operation, run(operation))
+    return {"steps": steps}
+
+
 def code_index_case() -> dict:
     """A synthetic source-mapped program, so stop-line lookups are differential too."""
     from chasm_debugger.session.code import CodeIndex
@@ -315,6 +420,7 @@ def main() -> None:
         "lookups": lookup_cases(),
         "code_index": code_index_case(),
         "frames": frames_case(),
+        "breakpoints": breakpoints_case(),
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")

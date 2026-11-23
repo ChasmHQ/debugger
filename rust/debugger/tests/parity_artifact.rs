@@ -11,9 +11,9 @@ use chasm_debugger::metadata::strip_metadata;
 use serde_json::Value;
 
 fn reference() -> Value {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference/mapping.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference/modules.json");
     let bytes = std::fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-    serde_json::from_slice(&bytes).expect("parse mapping.json")
+    serde_json::from_slice(&bytes).expect("parse modules.json")
 }
 
 fn hex_decode(text: &str) -> Vec<u8> {

@@ -1,6 +1,6 @@
 //! Differential check of `mapping` and `disasm` against the recorded Python reference.
 //!
-//! `tests/parity/reference/mapping.json` is produced by
+//! `tests/parity/reference/modules.json` is produced by
 //! `tests/parity/gen_mapping_reference.py` from the Python frontend, so this test is
 //! the parity gate for the first ported modules and needs no Python at test time.
 
@@ -9,9 +9,9 @@ use chasm_debugger::mapping::{self, LineIndex, parse_source_map};
 use serde_json::Value;
 
 fn reference() -> Value {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference/mapping.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference/modules.json");
     let bytes = std::fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-    serde_json::from_slice(&bytes).expect("parse mapping.json")
+    serde_json::from_slice(&bytes).expect("parse modules.json")
 }
 
 fn hex_lower(bytes: &[u8]) -> String {
