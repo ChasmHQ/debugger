@@ -61,22 +61,6 @@ pub fn table_len() -> usize {
     table().len()
 }
 
-/// EIP-55 checksummed address, as eth_abi returns a decoded address.
-pub fn checksum_address(address: &[u8]) -> String {
-    let lower: String = address.iter().map(|byte| format!("{byte:02x}")).collect();
-    let hash = keccak256(lower.as_bytes());
-    let mut out = String::from("0x");
-    for (index, character) in lower.chars().enumerate() {
-        let nibble = (hash[index / 2] >> if index % 2 == 0 { 4 } else { 0 }) & 0x0f;
-        if character.is_ascii_alphabetic() && nibble >= 8 {
-            out.push(character.to_ascii_uppercase());
-        } else {
-            out.push(character);
-        }
-    }
-    out
-}
-
 fn word(data: &[u8], offset: usize) -> Option<&[u8]> {
     data.get(offset..offset.checked_add(32)?)
 }
@@ -133,7 +117,8 @@ fn decode_value(kind: &str, data: &[u8], head: &[u8]) -> Option<String> {
             if head[..12].iter().any(|byte| *byte != 0) {
                 return None;
             }
-            Some(checksum_address(&head[12..]))
+            // eth_abi as pinned here returns the address in lowercase.
+            Some(hex(&head[12..]))
         }
         "bytes32" => Some(hex(head)),
         "bytes" => dynamic(data, head).map(|bytes| hex(&bytes)),
