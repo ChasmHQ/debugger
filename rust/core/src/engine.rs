@@ -914,6 +914,12 @@ impl Inspector<ChasmContext> for ChasmInspector {
     }
 
     fn step(&mut self, interpreter: &mut Interpreter<EthInterpreter>, context: &mut ChasmContext) {
+        // An abort halts only the frame it arrived in; the callers then resume and must
+        // stop too, without pausing for commands nobody will send.
+        if self.abort_requested {
+            interpreter.halt(InstructionResult::Stop);
+            return;
+        }
         self.step_index = self.step_index.saturating_add(1);
         if let Some(frame) = self.frames.last_mut() {
             Self::update_frame(frame, interpreter);

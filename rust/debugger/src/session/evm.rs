@@ -25,6 +25,9 @@ use crate::session::frames::{BacktraceRow, EvmFrameState, FrameInput, RawStep, a
 use crate::session::framelocals::read_frame_locals;
 use crate::session::policy::{PolicySnapshot, StepMode, StopPolicy};
 
+mod inspect;
+pub use inspect::{DisassemblyRow, FindHit, FindResult, FrameInfo, LocalRow};
+
 /// One pause, in the shape the command layer and frontends read.
 #[derive(Clone, Debug)]
 pub struct SnapshotView {
@@ -168,6 +171,11 @@ pub struct LiveSession {
     cheats: Option<Box<dyn CheatHandler>>,
     condition_hook: Option<Box<ConditionHook>>,
     pub console_lines: Vec<String>,
+    /// The engine's latest raw pause; the inspect API reads frames and memory from it.
+    last_core: Option<CoreSnapshot>,
+    /// Python's `diverged`: only meaningful on a fork.
+    pub diverged: bool,
+    pub fork_anchored: bool,
     /// Created address -> qualified artifact name, as `_deployed`.
     pub deployed: BTreeMap<Address, String>,
 }
@@ -205,6 +213,9 @@ impl LiveSession {
             cheats: None,
             condition_hook: None,
             console_lines: Vec::new(),
+            last_core: None,
+            diverged: false,
+            fork_anchored: false,
             deployed: BTreeMap::new(),
         }
     }
@@ -442,7 +453,7 @@ impl LiveSession {
                 DebugEvent::Paused(raw) => {
                     self.paused = true;
                     let reason = pause_reason(&raw);
-                    let (mut view, mut hits, dispatcher) = self.build_view(&raw, reason, String::new());
+                    let (mut view, mut hits, dispatcher) = self.build_view(&raw, reason, String::new(), None);
                     self.raw_snapshot = Some(view.clone());
                     if let Some(watched) = self.watchpoint_stop(&view, &hits)? {
                         hits = watched.hit_breakpoints.clone();
@@ -640,8 +651,9 @@ impl LiveSession {
     }
 
     /// Build the pause view, applying frame transitions and breakpoint matching.
-    fn build_view(&mut self, raw: &CoreSnapshot, stop_reason: &str, annotation: String) -> (SnapshotView, Vec<u64>, bool) {
+    fn build_view(&mut self, raw: &CoreSnapshot, stop_reason: &str, annotation: String, known_hits: Option<Vec<u64>>) -> (SnapshotView, Vec<u64>, bool) {
         let raw_step = raw_step(raw);
+        self.last_core = Some(raw.clone());
         self.record_gas(raw);
         advance_internal(&mut self.frames, self.last_raw.as_ref(), &raw_step, &self.functions, &self.locals);
         let contexts: Vec<FrameInput> = raw
@@ -676,7 +688,7 @@ impl LiveSession {
         let locals = read_frame_locals(&self.locals, &frame.frame_view(), &raw.stack, raw.pc + 1, &reader, None, None);
         let (engine, frame_ref, locals_ref) = (&self.engine, &frame, &locals);
         let mut condition = self.condition_hook.as_mut().map(|hook| move |text: &str| hook(engine, frame_ref, locals_ref, text));
-        let hits = breakpoint_hits(
+        let hits = if let Some(known) = known_hits { known } else { breakpoint_hits(
             &mut self.breakpoints,
             raw.pc,
             &raw.mnemonic,
@@ -684,9 +696,9 @@ impl LiveSession {
             location.as_ref().map(|location| location.line).unwrap_or(0),
             frame.artifact_name.as_deref(),
             condition.as_mut().map(|hook| hook as &mut dyn FnMut(&str) -> Result<bool, String>),
-        );
+        ) };
         drop(condition);
-        let source_key = location.as_ref().and_then(|location| self.project.source_by_id(location.file_id)).map(|source| source.key.clone());
+        let source_key = location.as_ref().filter(|location| !location.is_generated()).and_then(|location| self.project.source_by_id(location.file_id)).map(|source| source.key.clone());
         let function = location.as_ref().and_then(|location| self.functions.at_location(Some(location))).cloned();
         let backtrace = build_backtrace(&self.frames, &self.functions);
         let view = SnapshotView {
@@ -774,10 +786,18 @@ impl LiveSession {
     }
 
     /// Take a fresh engine snapshot in the same view shape.
+    /// Python's `resnapshot`/`refresh_snapshot`: re-read the paused engine after a
+    /// mutation, keeping the last stop's reason, hits and annotation.
     pub fn snapshot(&mut self) -> Result<SnapshotView, String> {
         let raw = self.engine.snapshot().map_err(|error| error.to_string())?;
-        let reason = pause_reason(&raw);
-        let (view, _, _) = self.build_view(&raw, reason, String::new());
+        let (reason, hits, annotation) = match &self.last_snapshot {
+            Some(last) => (last.stop_reason.clone(), last.hit_breakpoints.clone(), last.annotation.clone()),
+            None => (pause_reason(&raw).to_string(), Vec::new(), String::new()),
+        };
+        let (mut view, _, _) = self.build_view(&raw, &reason, annotation, Some(hits));
+        // Python passes the reason explicitly, so a failing instruction keeps it too.
+        view.stop_reason = reason;
+        self.last_snapshot = Some(view.clone());
         Ok(view)
     }
 

@@ -39,6 +39,8 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `live.json` | five WorkshopVault runs on a fresh chain (`step`, `next` over `_fee`, `step`+`finish`, `stepi`, and an `Error(string)` revert): every pause's pc, gas, stack, memory, source line, stop reason, annotation, backtrace and locals, plus the final success and gas | `tests/parity/gen_live_reference.py` |
 | `bank-build-info.json` | Bank, Callee, Locals and Vault from `tests/contracts`, compiled once with solc 0.8.28 so the Rust tests need no compiler | `tests/parity/gen_fixture_build.py` |
 | `flow.json` | 14 Bank/Callee runs on a fresh chain: constructor `next`/`stepi`, `step` into and `next` over an external CALL, `finish` out of Callee, `stepi`/`nexti` across CALL, write/access/read storage watchpoints (one scoped to another address), a memory watchpoint, function/line/opcode/pc breakpoints with an ignore count and temporaries, line snapping, and `Error(string)`/`require`/`Panic` reverts; every pause, the created addresses, the breakpoint listing and hit counts | `tests/parity/gen_flow_reference.py` |
+| `inspect.json` | the session inspect API on a stop inside Callee (nested CALL) and inside `Bank._credit`: frame selection, disassembly, locals, memory/code/balance/nonce/logs/warmth reads, `find_needle`, storage/transient reads, storage/balance/local/stack/memory/gas/pc writes, `reseat`/`bind_local`, refusals and their texts, and the snapshot after the writes | `tests/parity/gen_inspect_reference.py` |
+| `console.json` | 383 console.log payloads: every selector in the 352-entry table plus malformed ones | `tests/parity/gen_console_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -143,6 +145,14 @@ Bugs found and fixed by this pass, each now pinned by a reference case:
   never surfaced; Python decides on the engine's raw `revert`.
 - A pause after `finish` reported `step`; Python reports `finish`.
 - Revert stops now carry the decoded reason as their annotation (`decode_revert`).
+- `console.log(address)` printed a checksummed address; the pinned eth_abi prints it in
+  lowercase, so the Rust decoder does too.
+- Dropping an engine paused inside a nested CALL hung: the abort halted only the inner
+  frame, and the caller paused again on its next breakpoint with nobody to resume it.
+  The inspector now halts every frame once an abort is requested
+  (`rust/core/tests/prototype.rs`, `dropping_a_session_paused_in_a_nested_call_does_not_hang`).
+  The same fix made the previously flaky `chasm-revm-core --test fork` (`0xc0000409`)
+  pass; without it the crash reproduced.
 
 Mutation pass on the flow gate (watch annotation, SLOAD read watch, deployment record) kills
 each mutant. Two survive and are recorded rather than hidden: dropping the contract filter

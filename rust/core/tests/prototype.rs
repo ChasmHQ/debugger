@@ -697,3 +697,36 @@ fn yields_foundry_host_calls_to_the_controller() {
     assert!(result.success);
     assert_eq!(result.storage_at(account, U256::from(7)), U256::from(8));
 }
+
+#[test]
+fn dropping_a_session_paused_in_a_nested_call_does_not_hang() {
+    let child = address!("3000000000000000000000000000000000000003");
+    let mut parent_code = Vec::new();
+    emit_call(&mut parent_code, child, 0, 0);
+    // The caller keeps running after the child halts; this must not pause again.
+    push_u64(&mut parent_code, 1);
+    parent_code.push(opcode::POP);
+    parent_code.push(opcode::STOP);
+    let child_code = Bytes::from_static(&[opcode::PUSH0, opcode::POP, opcode::STOP]);
+    // Breakpoints on every parent pc, so the parent would pause right after the call.
+    let mut config = SessionConfig::new(DEFAULT_TARGET, parent_code.clone()).with_account(AccountSpec::new(child, child_code)).with_breakpoint(child, 0);
+    for pc in 0..parent_code.len() {
+        config = config.with_breakpoint(DEFAULT_TARGET, pc);
+    }
+    let session = PrototypeSession::start(config);
+    let mut snapshot = paused(&session);
+    while snapshot.address != child {
+        session.resume().unwrap();
+        snapshot = paused(&session);
+    }
+    assert_eq!(snapshot.address, child);
+    session.step(1).unwrap();
+    paused(&session);
+
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        drop(session);
+        let _ = done.send(());
+    });
+    finished.recv_timeout(Duration::from_secs(10)).expect("drop hung while paused in a nested call");
+}
