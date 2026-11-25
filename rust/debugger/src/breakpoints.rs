@@ -343,4 +343,8 @@ impl BreakpointSet {
     pub fn breakpoint_mut(&mut self, number: u64) -> Option<&mut Breakpoint> {
         self.breakpoints.get_mut(&number)
     }
+
+    pub fn watchpoint_mut(&mut self, number: u64) -> Option<&mut Watchpoint> {
+        self.watchpoints.get_mut(&number)
+    }
 }

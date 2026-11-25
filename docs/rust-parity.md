@@ -37,6 +37,8 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `tui.json` | 56 Textual-resolved region sets, 75 pane text/span cases, and 42 layout helpers | `tests/parity/gen_tui_reference.py` |
 | `evaluate.json` | type normalisation, source injection, value formatting, local bindings, `msg` rewrites | `tests/parity/gen_evaluate_reference.py` |
 | `live.json` | five WorkshopVault runs on a fresh chain (`step`, `next` over `_fee`, `step`+`finish`, `stepi`, and an `Error(string)` revert): every pause's pc, gas, stack, memory, source line, stop reason, annotation, backtrace and locals, plus the final success and gas | `tests/parity/gen_live_reference.py` |
+| `bank-build-info.json` | Bank, Callee, Locals and Vault from `tests/contracts`, compiled once with solc 0.8.28 so the Rust tests need no compiler | `tests/parity/gen_fixture_build.py` |
+| `flow.json` | 14 Bank/Callee runs on a fresh chain: constructor `next`/`stepi`, `step` into and `next` over an external CALL, `finish` out of Callee, `stepi`/`nexti` across CALL, write/access/read storage watchpoints (one scoped to another address), a memory watchpoint, function/line/opcode/pc breakpoints with an ignore count and temporaries, line snapping, and `Error(string)`/`require`/`Panic` reverts; every pause, the created addresses, the breakpoint listing and hit counts | `tests/parity/gen_flow_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -70,7 +72,9 @@ the Rust port has to follow or the change needs to be justified.
 | `locals/` (index, layout, values) | `rust/debugger/src/locals/` | ported, differential tests |
 | `session/revm.py` stop policy | `rust/debugger/src/session/policy.rs` | ported (616 decisions), differential test |
 | `session/revm.py` frame state | `rust/debugger/src/session/frames.rs` | `_advance_internal`, `_reconcile_internal`, `_sync_frames`, `_breakpoint_hits`, differential test |
-| `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine; 11-pause transcript matches |
+| `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine: full `_sync_breakpoints`, write/read watchpoints, console host calls, `break_at_*`/`watch_*`, deployments; `live.json` and `flow.json` match |
+| `compile/importer.py` | `rust/debugger/src/importer.rs` | build-info import, exercised by the flow gate |
+| `cheatcodes/console.py` | `rust/debugger/src/console_log.rs` | console.log table and strict decoding |
 | `session/snapshots.py` | `rust/debugger/src/session/snapshots.rs` | `build_backtrace`, differential test |
 | `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
 | `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |
@@ -139,6 +143,12 @@ Bugs found and fixed by this pass, each now pinned by a reference case:
   never surfaced; Python decides on the engine's raw `revert`.
 - A pause after `finish` reported `step`; Python reports `finish`.
 - Revert stops now carry the decoded reason as their annotation (`decode_revert`).
+
+Mutation pass on the flow gate (watch annotation, SLOAD read watch, deployment record) kills
+each mutant. Two survive and are recorded rather than hidden: dropping the contract filter
+when installing engine breakpoints only adds engine pauses that `_breakpoint_hits` filters
+anyway (no visible difference, a performance detail), and the MSTORE8 write width is not
+exercised because Bank has no MSTORE8.
 
 ## Verification gates
 

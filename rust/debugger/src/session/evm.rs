@@ -15,7 +15,7 @@ use chasm_revm_core::{
 use revm::primitives::{Address, Bytes, U256};
 
 use crate::artifact::Project;
-use crate::breakpoints::BreakpointSet;
+use crate::breakpoints::{BP_OPCODE, BP_PC, BreakpointSet, WATCH_ACCESS, WATCH_READ, WATCH_WRITE, Watchpoint};
 use crate::code::CodeIndex;
 use crate::frames::{FunctionIndex, FunctionInfo};
 use crate::locals::index::LocalsIndex;
@@ -79,6 +79,65 @@ pub enum SessionEvent {
     Finished(CoreFinished),
 }
 
+/// What a host call (a CALL into the cheatcode or console address) answers with.
+pub enum HostReply {
+    Return(Vec<u8>),
+    Revert(Vec<u8>),
+}
+
+/// The cheatcode seam: Python's `apply_cheat` lives behind this, so the session core
+/// does not depend on the cheatcode table. Console and unknown addresses never reach it.
+pub trait CheatHandler {
+    fn apply(&mut self, engine: &DebugEngine, caller: Address, data: &[u8]) -> HostReply;
+}
+
+/// Evaluates a breakpoint condition in the paused frame: the engine (paused), the frame,
+/// its readable locals, and the condition text.
+pub type ConditionHook = dyn FnMut(&DebugEngine, &EvmFrameState, &[LocalValue], &str) -> Result<bool, String>;
+
+/// forge-std's console.sol and `vm` addresses, as the engine routes them to the host.
+pub use chasm_revm_core::{CHEATCODE_ADDRESS as VM_ADDRESS, CONSOLE_ADDRESS};
+
+/// Python's `_error_payload`: `Error(string)` carrying `reason`.
+pub fn error_payload(reason: &str) -> Vec<u8> {
+    let mut out = vec![0x08, 0xc3, 0x79, 0xa0];
+    let mut word = [0u8; 32];
+    word[31] = 0x20;
+    out.extend_from_slice(&word);
+    let mut length = [0u8; 32];
+    length[24..].copy_from_slice(&(reason.len() as u64).to_be_bytes());
+    out.extend_from_slice(&length);
+    out.extend_from_slice(reason.as_bytes());
+    out.resize(out.len() + (32 - reason.len() % 32) % 32, 0);
+    out
+}
+
+const MEMORY_WRITE_MNEMONICS: [&str; 7] = ["MSTORE", "MSTORE8", "CALLDATACOPY", "CODECOPY", "EXTCODECOPY", "RETURNDATACOPY", "MCOPY"];
+
+/// Python's `_memory_write_range`: the `[start, end)` an instruction writes.
+fn memory_write_range(view: &SnapshotView) -> Option<(U256, U256)> {
+    let stack = &view.stack;
+    let (start, size) = match view.mnemonic.as_str() {
+        "MSTORE" if !stack.is_empty() => (stack[0], U256::from(32u8)),
+        "MSTORE8" if !stack.is_empty() => (stack[0], U256::from(1u8)),
+        "EXTCODECOPY" if stack.len() >= 4 => (stack[1], stack[3]),
+        "CALLDATACOPY" | "CODECOPY" | "RETURNDATACOPY" | "MCOPY" if stack.len() >= 3 => (stack[0], stack[2]),
+        _ => return None,
+    };
+    Some((start, start.saturating_add(size)))
+}
+
+fn format_watch_value(value: Option<U256>) -> String {
+    match value {
+        None => "<unset>".to_string(),
+        Some(value) => format!("0x{value:x}"),
+    }
+}
+
+fn watch_address_matches(watchpoint: &Watchpoint, address: Address) -> bool {
+    watchpoint.address.as_deref().is_none_or(|watched| watched == address.as_slice())
+}
+
 /// A live debugging session over one compiled project.
 pub struct LiveSession {
     engine: DebugEngine,
@@ -100,6 +159,17 @@ pub struct LiveSession {
     last_gas_used: u64,
     /// The engine is paused and waiting for a resume command.
     paused: bool,
+    /// Watchpoint number -> value before a pending write, as `_pending_watches`.
+    pending_watches: BTreeMap<u64, Option<U256>>,
+    /// The latest pause before the policy decided on it, as `_raw_snapshot`.
+    raw_snapshot: Option<SnapshotView>,
+    /// Code of each live frame, outermost first, for opcode/watch breakpoints.
+    frame_codes: Vec<Vec<u8>>,
+    cheats: Option<Box<dyn CheatHandler>>,
+    condition_hook: Option<Box<ConditionHook>>,
+    pub console_lines: Vec<String>,
+    /// Created address -> qualified artifact name, as `_deployed`.
+    pub deployed: BTreeMap<Address, String>,
 }
 
 impl LiveSession {
@@ -129,7 +199,53 @@ impl LiveSession {
             gas_by_opcode: BTreeMap::new(),
             last_gas_used: 0,
             paused: false,
+            pending_watches: BTreeMap::new(),
+            raw_snapshot: None,
+            frame_codes: Vec::new(),
+            cheats: None,
+            condition_hook: None,
+            console_lines: Vec::new(),
+            deployed: BTreeMap::new(),
         }
+    }
+
+    /// Stop at the next transaction's first source line, as `stop_at_start` does for
+    /// the first one.
+    pub fn arm_opening_stop(&mut self) {
+        self.policy.opening_stop_pending = true;
+    }
+
+    /// Install the cheatcode table behind `VM_ADDRESS`.
+    pub fn set_cheats(&mut self, cheats: Box<dyn CheatHandler>) {
+        self.cheats = Some(cheats);
+    }
+
+    pub fn project(&self) -> &Project {
+        &self.project
+    }
+
+    pub fn functions(&self) -> &FunctionIndex {
+        &self.functions
+    }
+
+    pub fn locals_index(&self) -> &LocalsIndex {
+        &self.locals
+    }
+
+    pub fn code_index(&mut self) -> &mut CodeIndex {
+        &mut self.code
+    }
+
+    pub fn frames(&self) -> &[EvmFrameState] {
+        &self.frames
+    }
+
+    pub fn engine(&self) -> &DebugEngine {
+        &self.engine
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused
     }
 
     /// Run a transaction on the engine. Breakpoints for the opening stop are installed
@@ -140,7 +256,78 @@ impl LiveSession {
         self.armed = true;
         self.policy.armed = true;
         self.sync_engine_breakpoints()?;
+        // REVM starts a fresh call stack for every transaction; a prior call's internal
+        // frames must not be reused for this transaction's pc (`_drive_transaction`).
+        self.frames.clear();
+        self.frame_codes.clear();
+        self.last_raw = None;
+        self.raw_snapshot = None;
         self.engine.transact(transaction).map_err(|error| error.to_string())
+    }
+
+    pub fn file_id_for(&self, source_key: &str) -> Option<i64> {
+        self.code.file_id_for(source_key)
+    }
+
+    pub fn resolve_line(&self, file_id: i64, line: usize) -> (usize, Vec<usize>) {
+        self.code.resolve_line(file_id, line)
+    }
+
+    /// Python's `break_at_line`: snap to the nearest executable line, then break there.
+    pub fn break_at_line(&mut self, source_key: &str, line: usize, temporary: bool, condition: Option<String>) -> Result<(u64, usize), String> {
+        let file_id = self.file_id_for(source_key).ok_or_else(|| format!("no source file matching '{source_key}'"))?;
+        let (snapped, pcs) = self.resolve_line(file_id, line);
+        let number = self.breakpoints.add_line(format!("{source_key}:{snapped}"), file_id, snapped, pcs, temporary, condition, None);
+        Ok((number, snapped))
+    }
+
+    /// Python's `break_at_function`: the first executable line of the body.
+    pub fn break_at_function(&mut self, name: &str, temporary: bool, condition: Option<String>) -> Result<(u64, usize), String> {
+        let matches: Vec<FunctionInfo> = self.functions.find(name).into_iter().cloned().collect();
+        if matches.is_empty() {
+            return Err(format!("no function named '{name}'"));
+        }
+        if matches.len() > 1 {
+            let names: std::collections::BTreeSet<String> = matches.iter().map(FunctionInfo::display_name).collect();
+            return Err(format!("'{name}' is ambiguous; try one of: {}", names.into_iter().collect::<Vec<_>>().join(", ")));
+        }
+        let function = &matches[0];
+        let line = self.project.source_by_id(function.file_id).map(|source| LineIndex::new(&source.text).line_col(function.start).0).unwrap_or(0);
+        let (mut body_line, mut pcs) = self.resolve_line(function.file_id, line + 1);
+        if pcs.is_empty() {
+            (body_line, pcs) = self.resolve_line(function.file_id, line);
+        }
+        let number = self.breakpoints.add_function(function.display_name(), function.file_id, body_line, pcs, temporary, condition, Some(function.contract.clone()));
+        Ok((number, body_line))
+    }
+
+    pub fn break_at_opcode(&mut self, mnemonic: &str, temporary: bool, condition: Option<String>) -> u64 {
+        self.breakpoints.add_opcode(mnemonic, temporary, condition)
+    }
+
+    pub fn break_at_pc(&mut self, pc: usize, temporary: bool, condition: Option<String>) -> u64 {
+        self.breakpoints.add_pc(pc, temporary, condition)
+    }
+
+    pub fn watch_storage(&mut self, expression: &str, slot: U256, address: Option<Address>, mode: &str) -> u64 {
+        self.breakpoints.add_watch(expression, "storage", mode, address.map(|address| address.to_vec()), Some(slot), None, 32)
+    }
+
+    pub fn watch_memory(&mut self, expression: &str, offset: u64, size: u64) -> u64 {
+        self.breakpoints.add_watch(expression, "memory", WATCH_WRITE, None, None, Some(offset), size)
+    }
+
+    /// Python's `set_eval_hook` for breakpoint conditions: `(session view, condition)`
+    /// -> whether it holds, or the error text recorded as `condition_error`.
+    pub fn set_condition_hook(&mut self, hook: Box<ConditionHook>) {
+        self.condition_hook = Some(hook);
+    }
+
+    /// Remember a successful create's artifact, as Python's `transact` does.
+    pub fn record_deployment(&mut self, init_code: &[u8], created: Address) {
+        if let Some(name) = self.code.artifact_for(init_code, true).map(|artifact| artifact.qualified_name()) {
+            self.deployed.insert(created, name);
+        }
     }
 
     /// The engine-level breakpoints Python's `_sync_breakpoints` installs: opening
@@ -148,45 +335,85 @@ impl LiveSession {
     /// jump pcs keep their breakpoint reason while stepping, plus the user's own
     /// pc/opcode breakpoints.
     fn sync_engine_breakpoints(&mut self) -> Result<(), String> {
-        let opening = self.policy.opening_stop_pending;
-        let artifacts: Vec<(Vec<u8>, Vec<u8>, String, String)> = self
+        let mut points: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
+        let mut watched: std::collections::BTreeSet<&'static str> = std::collections::BTreeSet::new();
+        for watchpoint in self.breakpoints.active_watchpoints() {
+            if watchpoint.kind == "storage" {
+                if watchpoint.mode == WATCH_READ || watchpoint.mode == WATCH_ACCESS {
+                    watched.insert("SLOAD");
+                }
+                if watchpoint.mode == WATCH_WRITE || watchpoint.mode == WATCH_ACCESS {
+                    watched.insert("SSTORE");
+                }
+            } else if watchpoint.kind == "memory" {
+                watched.extend(MEMORY_WRITE_MNEMONICS);
+            }
+        }
+        // Discover raw callees before resuming past their first opcode.
+        if self.policy.raw_entry_pending {
+            points.insert(0);
+        }
+        let breakpoints: Vec<crate::breakpoints::Breakpoint> = self.breakpoints.breakpoints().values().filter(|breakpoint| breakpoint.enabled).cloned().collect();
+        for breakpoint in &breakpoints {
+            if breakpoint.kind == BP_PC && breakpoint.contract.is_none() {
+                points.extend(breakpoint.pcs.iter().copied());
+            }
+        }
+        let opcode_breaks: Vec<&str> = breakpoints.iter().filter(|breakpoint| breakpoint.kind == BP_OPCODE).filter_map(|breakpoint| breakpoint.opcode.as_deref()).collect();
+        for code in self.frame_codes.clone() {
+            let disassembly = self.code.disassembly_shared(&code).clone();
+            for instruction in disassembly.instructions() {
+                let mnemonic = instruction.mnemonic.as_str();
+                if watched.contains(mnemonic) || opcode_breaks.contains(&mnemonic) {
+                    points.insert(instruction.pc);
+                }
+            }
+        }
+        let opening = self.policy.opening_stop_pending && (self.breakpoints.breakpoints().is_empty() || self.policy.restart_opening);
+        let artifacts: Vec<(String, Vec<u8>, Vec<u8>, String, String)> = self
             .project
             .artifacts
             .values()
-            .map(|artifact| (artifact.bytecode.clone(), artifact.deployed_bytecode.clone(), artifact.source_map.clone(), artifact.deployed_source_map.clone()))
+            .map(|artifact| (artifact.name.clone(), artifact.deployed_bytecode.clone(), artifact.bytecode.clone(), artifact.deployed_source_map.clone(), artifact.source_map.clone()))
             .collect();
-        let mut points = Vec::new();
-        if opening {
-            points.push(chasm_revm_core::Breakpoint::at_any_address(0));
-        }
-        for (bytecode, deployed, source_map, deployed_source_map) in artifacts {
-            for (code, map_text, is_create) in [(bytecode, source_map, true), (deployed, deployed_source_map, false)] {
+        for (name, deployed, bytecode, deployed_source_map, source_map) in artifacts {
+            for (code, map_text, is_create) in [(deployed, deployed_source_map, false), (bytecode, source_map, true)] {
                 if code.is_empty() {
                     continue;
                 }
                 let map = self.code.pcmap_from_map(&code, Some(&map_text), is_create);
+                let disassembly = self.code.disassembly_shared(&code).clone();
+                let declarations = self.code.declarations_shared(&code, map.as_deref(), is_create, &self.locals);
+                points.extend(declarations.keys().copied());
                 if let Some(map) = &map {
+                    points.extend(map.pcs().iter().copied().filter(|pc| map.at(*pc).is_some_and(|location| matches!(location.jump(), "i" | "o"))));
                     if opening {
-                        for pc in map.pcs() {
-                            if map.at(*pc).is_some_and(|location| !location.is_generated()) {
-                                points.push(chasm_revm_core::Breakpoint::at_any_address(*pc));
+                        points.extend(map.pcs().iter().copied().filter(|pc| map.at(*pc).is_some_and(|location| !location.is_generated())));
+                    }
+                }
+                points.extend(disassembly.instructions().iter().filter(|instruction| watched.contains(instruction.mnemonic.as_str())).map(|instruction| instruction.pc));
+                for breakpoint in &breakpoints {
+                    if breakpoint.contract.as_ref().is_some_and(|contract| *contract != name) {
+                        continue;
+                    }
+                    let pcs: Vec<usize> = if breakpoint.kind == BP_OPCODE {
+                        disassembly.instructions().iter().filter(|instruction| breakpoint.opcode.as_deref() == Some(instruction.mnemonic.as_str())).map(|instruction| instruction.pc).collect()
+                    } else {
+                        breakpoint.pcs.iter().copied().collect()
+                    };
+                    for pc in pcs {
+                        if breakpoint.kind != BP_PC && breakpoint.kind != BP_OPCODE {
+                            let on_line = map.as_ref().and_then(|map| map.at(pc)).is_some_and(|location| (location.file_id, location.line) == (breakpoint.file_id, breakpoint.line));
+                            if !on_line {
+                                continue;
                             }
                         }
+                        points.insert(pc);
                     }
-                    points.extend(map.pcs().iter().filter(|pc| map.at(**pc).is_some_and(|location| matches!(location.jump(), "i" | "o"))).map(|pc| chasm_revm_core::Breakpoint::at_any_address(*pc)));
                 }
-                let declarations = self.code.declarations_shared(&code, map.as_deref(), is_create, &self.locals);
-                points.extend(declarations.keys().map(|pc| chasm_revm_core::Breakpoint::at_any_address(*pc)));
             }
         }
-        points.extend(
-            self.breakpoints
-                .breakpoints()
-                .values()
-                .filter(|breakpoint| breakpoint.enabled)
-                .flat_map(|breakpoint| breakpoint.pcs.iter().copied())
-                .map(chasm_revm_core::Breakpoint::at_any_address),
-        );
+        let points = points.into_iter().map(chasm_revm_core::Breakpoint::at_any_address).collect();
         self.engine.set_breakpoints(points).map(|_| ()).map_err(|error| error.to_string())
     }
 
@@ -208,15 +435,19 @@ impl LiveSession {
         // stepping drives every later pause.
         if self.paused {
             self.sync_engine_breakpoints()?;
-            self.resume_engine()?;
-            self.paused = false;
+            self.continue_raw()?;
         }
         loop {
             match self.engine.wait(Duration::from_secs(30)).map_err(|error| error.to_string())? {
                 DebugEvent::Paused(raw) => {
                     self.paused = true;
                     let reason = pause_reason(&raw);
-                    let (view, hits, dispatcher) = self.build_view(&raw, reason, String::new());
+                    let (mut view, mut hits, dispatcher) = self.build_view(&raw, reason, String::new());
+                    self.raw_snapshot = Some(view.clone());
+                    if let Some(watched) = self.watchpoint_stop(&view, &hits)? {
+                        hits = watched.hit_breakpoints.clone();
+                        view = watched;
+                    }
                     let policy_snapshot = PolicySnapshot {
                         stop_reason: view.stop_reason.clone(),
                         has_source: view.has_source(),
@@ -240,16 +471,30 @@ impl LiveSession {
                         self.last_snapshot = Some(view.clone());
                         return Ok(SessionEvent::Paused(Box::new(view)));
                     }
-                    self.resume_engine()?;
-                    self.paused = false;
+                    self.continue_raw()?;
                 }
-                DebugEvent::HostCall(_) => {
-                    // Cheatcodes and console are not wired yet; refuse the call so a
-                    // contract that needs them fails the same way an unknown host does.
-                    self.engine.respond_host(Bytes::new(), true).map_err(|error| error.to_string())?;
+                DebugEvent::HostCall(call) => {
+                    let (output, revert) = if call.address == CONSOLE_ADDRESS {
+                        if let Some(line) = crate::console_log::decode_console_log(&call.data) {
+                            self.console_lines.push(line);
+                        }
+                        (Vec::new(), false)
+                    } else if call.address != VM_ADDRESS {
+                        (error_payload("unknown host address"), true)
+                    } else {
+                        match self.cheats.as_mut() {
+                            Some(cheats) => match cheats.apply(&self.engine, call.caller, &call.data) {
+                                HostReply::Return(output) => (output, false),
+                                HostReply::Revert(output) => (output, true),
+                            },
+                            None => (error_payload("cheatcodes are not available"), true),
+                        }
+                    };
+                    self.engine.respond_host(Bytes::from(output), revert).map_err(|error| error.to_string())?;
                 }
                 DebugEvent::Finished(finished) => {
                     self.paused = false;
+                    self.pending_watches.clear();
                     self.armed = false;
                     self.policy.armed = false;
                     self.finished = Some(finished.clone());
@@ -260,12 +505,137 @@ impl LiveSession {
         }
     }
 
-    /// Run mode resumes on engine breakpoints; every other mode steps one instruction.
-    fn resume_engine(&mut self) -> Result<(), String> {
-        if self.policy.mode == StepMode::Run {
-            self.engine.resume().map_err(|error| error.to_string())
+    /// Python's `_continue_raw`: a pending write watch steps one instruction so the old
+    /// and new values can be compared; RUN resumes on engine breakpoints; anything else
+    /// steps one instruction.
+    fn continue_raw(&mut self) -> Result<(), String> {
+        let result = if self.prepare_write_watch()? {
+            self.engine.step(1)
+        } else if self.policy.mode == StepMode::Run {
+            self.sync_engine_breakpoints()?;
+            self.engine.resume()
         } else {
-            self.engine.step(1).map_err(|error| error.to_string())
+            self.engine.step(1)
+        };
+        self.paused = false;
+        result.map_err(|error| error.to_string())
+    }
+
+    fn read_watch_value(&mut self, watchpoint: &Watchpoint, view: &SnapshotView) -> Result<Option<U256>, String> {
+        if watchpoint.kind == "storage" {
+            if let Some(slot) = watchpoint.slot {
+                let address = watchpoint.address.as_deref().map(Address::from_slice).unwrap_or(view.address);
+                return self.storage_at(address, slot).map(Some);
+            }
+        }
+        if watchpoint.kind == "memory" {
+            if let Some(offset) = watchpoint.offset {
+                let size = watchpoint.size as usize;
+                let start = (offset as usize).min(view.memory.len());
+                let end = (offset as usize).saturating_add(size).min(view.memory.len());
+                let mut data = view.memory[start..end].to_vec();
+                data.resize(size, 0);
+                return Ok(Some(U256::from_be_slice(&data)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Python's `_prepare_write_watch`: before an SSTORE or memory write a watchpoint
+    /// covers, remember the old value so the next pause can compare.
+    fn prepare_write_watch(&mut self) -> Result<bool, String> {
+        let Some(view) = self.raw_snapshot.clone() else { return Ok(false) };
+        if self.last_raw.is_none() || !self.pending_watches.is_empty() {
+            return Ok(false);
+        }
+        let mut candidates: Vec<Watchpoint> = Vec::new();
+        if view.mnemonic == "SSTORE" && !view.stack.is_empty() {
+            let slot = view.stack[0];
+            candidates = self
+                .breakpoints
+                .active_watchpoints()
+                .into_iter()
+                .filter(|watchpoint| watchpoint.kind == "storage" && (watchpoint.mode == WATCH_WRITE || watchpoint.mode == WATCH_ACCESS) && watchpoint.slot == Some(slot) && watch_address_matches(watchpoint, view.address))
+                .cloned()
+                .collect();
+        } else if MEMORY_WRITE_MNEMONICS.contains(&view.mnemonic.as_str()) {
+            if let Some((start, end)) = memory_write_range(&view) {
+                candidates = self
+                    .breakpoints
+                    .active_watchpoints()
+                    .into_iter()
+                    .filter(|watchpoint| {
+                        watchpoint.kind == "memory"
+                            && watchpoint.offset.is_some_and(|offset| start < U256::from(offset) + U256::from(watchpoint.size) && U256::from(offset) < end)
+                    })
+                    .cloned()
+                    .collect();
+            }
+        }
+        for watchpoint in candidates {
+            let value = self.read_watch_value(&watchpoint, &view)?;
+            self.pending_watches.insert(watchpoint.number, value);
+        }
+        Ok(!self.pending_watches.is_empty())
+    }
+
+    /// Python's `_watchpoint_stop`: a pending write compares old with new; an SLOAD on
+    /// a read/access watch stops before the load.
+    fn watchpoint_stop(&mut self, view: &SnapshotView, hits: &[u64]) -> Result<Option<SnapshotView>, String> {
+        if !self.pending_watches.is_empty() {
+            let pending = std::mem::take(&mut self.pending_watches);
+            let mut triggered = Vec::new();
+            let mut annotations = Vec::new();
+            for (number, old) in pending {
+                let Some(watchpoint) = self.breakpoints.watchpoints().get(&number).filter(|watchpoint| watchpoint.enabled).cloned() else { continue };
+                let current = self.read_watch_value(&watchpoint, view)?;
+                let Some(watchpoint) = self.breakpoints.watchpoint_mut(number) else { continue };
+                watchpoint.old_value = current;
+                watchpoint.initialised = true;
+                if current == old {
+                    continue;
+                }
+                watchpoint.hit_count += 1;
+                triggered.push(number);
+                annotations.push(format!("{}: {} -> {}", watchpoint.expression, format_watch_value(old), format_watch_value(current)));
+            }
+            if !triggered.is_empty() {
+                return Ok(Some(watch_view(view, triggered, annotations)));
+            }
+        }
+        if !hits.is_empty() || view.mnemonic != "SLOAD" || view.stack.is_empty() {
+            return Ok(None);
+        }
+        let slot = view.stack[0];
+        let watching: Vec<(u64, String)> = self
+            .breakpoints
+            .active_watchpoints()
+            .into_iter()
+            .filter(|watchpoint| watchpoint.kind == "storage" && (watchpoint.mode == WATCH_READ || watchpoint.mode == WATCH_ACCESS))
+            .filter(|watchpoint| watchpoint.slot == Some(slot) && watch_address_matches(watchpoint, view.address))
+            .map(|watchpoint| (watchpoint.number, watchpoint.expression.clone()))
+            .collect();
+        let mut triggered = Vec::new();
+        let mut annotations = Vec::new();
+        for (number, expression) in watching {
+            let current = self.storage_at(view.address, slot)?;
+            if let Some(watchpoint) = self.breakpoints.watchpoint_mut(number) {
+                watchpoint.hit_count += 1;
+            }
+            triggered.push(number);
+            annotations.push(format!("{expression}: read 0x{current:x}"));
+        }
+        if triggered.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(watch_view(view, triggered, annotations)))
+    }
+
+    /// Storage of any account, read through the engine's state command.
+    pub fn storage_at(&mut self, address: Address, key: U256) -> Result<U256, String> {
+        match self.engine.state(StateCommand::ReadStorage { address, key }).map_err(|error| error.to_string())? {
+            chasm_revm_core::CommandValue::Word(value) => Ok(value),
+            other => Err(format!("unexpected storage reply: {other:?}")),
         }
     }
 
@@ -291,12 +661,21 @@ impl LiveSession {
             })
             .collect();
         self.frames = sync_frames(std::mem::take(&mut self.frames), &contexts, raw.stack.len(), &mut self.code, &self.locals, &self.functions);
+        self.frame_codes = contexts.into_iter().map(|context| context.code).collect();
         let Some(last) = self.frames.last_mut() else {
             return (empty_view(raw, stop_reason), Vec::new(), false);
         };
         reconcile_internal(last, raw.pc, &self.functions);
         let frame = last.clone();
         let location = frame.location(raw.pc).cloned();
+        let memory = raw.memory.to_vec();
+        let reader = |offset: usize, size: usize| -> Vec<u8> {
+            let end = offset.saturating_add(size).min(memory.len());
+            if offset >= memory.len() { Vec::new() } else { memory[offset..end].to_vec() }
+        };
+        let locals = read_frame_locals(&self.locals, &frame.frame_view(), &raw.stack, raw.pc + 1, &reader, None, None);
+        let (engine, frame_ref, locals_ref) = (&self.engine, &frame, &locals);
+        let mut condition = self.condition_hook.as_mut().map(|hook| move |text: &str| hook(engine, frame_ref, locals_ref, text));
         let hits = breakpoint_hits(
             &mut self.breakpoints,
             raw.pc,
@@ -304,17 +683,12 @@ impl LiveSession {
             location.as_ref().map(|location| location.file_id).unwrap_or(-1),
             location.as_ref().map(|location| location.line).unwrap_or(0),
             frame.artifact_name.as_deref(),
-            None,
+            condition.as_mut().map(|hook| hook as &mut dyn FnMut(&str) -> Result<bool, String>),
         );
+        drop(condition);
         let source_key = location.as_ref().and_then(|location| self.project.source_by_id(location.file_id)).map(|source| source.key.clone());
         let function = location.as_ref().and_then(|location| self.functions.at_location(Some(location))).cloned();
         let backtrace = build_backtrace(&self.frames, &self.functions);
-        let memory = raw.memory.to_vec();
-        let reader = |offset: usize, size: usize| -> Vec<u8> {
-            let end = offset.saturating_add(size).min(memory.len());
-            if offset >= memory.len() { Vec::new() } else { memory[offset..end].to_vec() }
-        };
-        let locals = read_frame_locals(&self.locals, &frame.frame_view(), &raw.stack, raw.pc + 1, &reader, None, None);
         let view = SnapshotView {
             step: raw.step,
             pc: raw.pc,
@@ -434,6 +808,14 @@ impl LiveSession {
     pub fn write_storage(&mut self, key: U256, value: U256) -> Result<U256, String> {
         self.engine.write_storage(key, value).map_err(|error| error.to_string())
     }
+}
+
+fn watch_view(view: &SnapshotView, triggered: Vec<u64>, annotations: Vec<String>) -> SnapshotView {
+    let mut stopped = view.clone();
+    stopped.stop_reason = "watchpoint".to_string();
+    stopped.hit_breakpoints = triggered;
+    stopped.annotation = annotations.join("; ");
+    stopped
 }
 
 fn raw_step(raw: &CoreSnapshot) -> RawStep {
