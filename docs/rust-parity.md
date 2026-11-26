@@ -92,9 +92,10 @@ the Rust port has to follow or the change needs to be justified.
 | `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
 | `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |
 | `commands/{parsing,result,render,help}.py` | `rust/debugger/src/commands/` | ported, differential test |
-| `tui/{layout,panes,theme,pane,opcodes}.py` | `rust/debugger/src/ui/` | layout, pane text/spans and theme ported; Textual event loop and terminal driver pending |
-| `commands` verb handlers, `console.py` | `rust/debugger/src/commands/`, `src/ui/console.rs` | next |
-| `cli.py` | `rust/debugger/src/cli.rs` | last |
+| `tui/{layout,panes,theme,pane,opcodes}.py` | `rust/debugger/src/ui/` | layout, pane text/spans and theme ported, differential test |
+| `tui/app.py`, `tui/pane.py` event loop | `rust/debugger/src/ui/app/`, `src/ui/terminal.rs` | app state, keys, prompt/history, palette, rendering and the Crossterm driver; `tui_app.json` cell-by-cell gate |
+| `commands` verb handlers, `console.py` | `rust/debugger/src/commands/{processor,execution,breaking,inspecting,info,symbols,mutation,misc}.rs`, `src/console.rs` | ported; 311-command transcript gate covers 72/72 verbs and aliases |
+| `cli.py` | `rust/debugger/src/cli.rs` | parser, help screens and error lines gated; the subcommand runners are next |
 
 The Rust crate uses the existing REVM engine in `rust/core`; it never calls the PyO3
 extension. New crates are members of the root `Cargo.toml` workspace.
