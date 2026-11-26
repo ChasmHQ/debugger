@@ -976,7 +976,7 @@ contract Edges {
 
 def record_helpers() -> dict:
     offsets = [0x00, 0x20, 0x3F, 0x40, 0x41, 0x5F, 0x60, 0x7F, 0x80, 0x100]
-    hex_values = [0, 0x40, 0xDEADBEEF, (1 << 255) + 123456789, (1 << 256) - 1]
+    hex_values = [0, 1, 7, 0x0F, 0x10, 0x40, 0x0700, 0x0012, 0xDEADBEEF, (1 << 255) + 123456789, (1 << 256) - 1]
     words = ["", "0", "0000  ", "0x0", "100", "0001", "   ", "abc0"]
     mnemonic_snapshots = [
         ("sstore", sample_snapshot(mnemonic="SSTORE")),

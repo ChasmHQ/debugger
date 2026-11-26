@@ -543,34 +543,18 @@ pub fn format_commas(value: u64) -> String {
 }
 
 /// `_hex_compact`: full hex when it fits, otherwise head..tail so magnitude stays readable.
+///
+/// Python formats the value with `f"0x{value:x}"`, which does not pad: `0x7`, not
+/// `0x07`. Padding by byte changes both the text and where the head..tail cut lands.
 pub fn hex_compact(value: U256, budget: usize) -> String {
-    let bytes = value.to_be_bytes::<32>();
-    let mut text = String::with_capacity(66);
-    text.push_str("0x");
-    let mut started = false;
-    for byte in bytes {
-        if !started && byte == 0 {
-            continue;
-        }
-        started = true;
-        text.push_str(&format!("{byte:02x}"));
-    }
-    if !started {
-        text.push('0');
-    }
-    if text.len() <= budget {
+    let text = format!("0x{value:x}");
+    if text.chars().count() <= budget {
         return text;
     }
     let keep = (budget.saturating_sub(4) / 2).max(4);
-    let head: String = text.chars().take(2 + keep).collect();
-    let tail: String = text
-        .chars()
-        .rev()
-        .take(keep)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .collect();
+    let characters: Vec<char> = text.chars().collect();
+    let head: String = characters.iter().take(2 + keep).collect();
+    let tail: String = characters.iter().rev().take(keep).rev().collect();
     format!("{head}..{tail}")
 }
 

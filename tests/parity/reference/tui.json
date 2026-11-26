@@ -33053,6 +33053,66 @@
     "text": "0x0"
    },
    {
+    "value": "0x1",
+    "budget": 20,
+    "text": "0x1"
+   },
+   {
+    "value": "0x1",
+    "budget": 10,
+    "text": "0x1"
+   },
+   {
+    "value": "0x1",
+    "budget": 4,
+    "text": "0x1"
+   },
+   {
+    "value": "0x7",
+    "budget": 20,
+    "text": "0x7"
+   },
+   {
+    "value": "0x7",
+    "budget": 10,
+    "text": "0x7"
+   },
+   {
+    "value": "0x7",
+    "budget": 4,
+    "text": "0x7"
+   },
+   {
+    "value": "0xf",
+    "budget": 20,
+    "text": "0xf"
+   },
+   {
+    "value": "0xf",
+    "budget": 10,
+    "text": "0xf"
+   },
+   {
+    "value": "0xf",
+    "budget": 4,
+    "text": "0xf"
+   },
+   {
+    "value": "0x10",
+    "budget": 20,
+    "text": "0x10"
+   },
+   {
+    "value": "0x10",
+    "budget": 10,
+    "text": "0x10"
+   },
+   {
+    "value": "0x10",
+    "budget": 4,
+    "text": "0x10"
+   },
+   {
     "value": "0x40",
     "budget": 20,
     "text": "0x40"
@@ -33066,6 +33126,36 @@
     "value": "0x40",
     "budget": 4,
     "text": "0x40"
+   },
+   {
+    "value": "0x700",
+    "budget": 20,
+    "text": "0x700"
+   },
+   {
+    "value": "0x700",
+    "budget": 10,
+    "text": "0x700"
+   },
+   {
+    "value": "0x700",
+    "budget": 4,
+    "text": "0x700..x700"
+   },
+   {
+    "value": "0x12",
+    "budget": 20,
+    "text": "0x12"
+   },
+   {
+    "value": "0x12",
+    "budget": 10,
+    "text": "0x12"
+   },
+   {
+    "value": "0x12",
+    "budget": 4,
+    "text": "0x12"
    },
    {
     "value": "0xdeadbeef",

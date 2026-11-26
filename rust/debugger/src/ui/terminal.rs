@@ -164,6 +164,11 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
     let backend = CrosstermBackend::new(io::stdout());
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
+    // `on_mount` may have queued `-x` startup commands.
+    app.execute_effects();
+    for text in app.take_copied() {
+        copy_to_clipboard(&text)?;
+    }
 
     let result = (|| -> io::Result<()> {
         loop {
@@ -187,10 +192,6 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                             // Textual worker leaves the UI painting while the EVM runs.
                             terminal.draw(|frame| crate::ui::app::render::draw_frame(app, frame))?;
                         }
-                        app.execute_effects();
-                    }
-                    for text in app.take_copied() {
-                        copy_to_clipboard(&text)?;
                     }
                 }
                 Event::Resize(width, height) => app.resize(width, height),
@@ -206,6 +207,12 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                     _ => {}
                 },
                 _ => {}
+            }
+            // Mouse selection copies on release; key commands run here too. The loop's
+            // next draw shows the result.
+            app.execute_effects();
+            for text in app.take_copied() {
+                copy_to_clipboard(&text)?;
             }
         }
         Ok(())
