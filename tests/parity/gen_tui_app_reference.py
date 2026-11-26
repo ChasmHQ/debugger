@@ -13,10 +13,21 @@ would use random account addresses and real timing). Each recorded command also 
 the frame and pane payload it produced, which is what the Rust fake executor replays.
 
 Every step records the full composited screen: one run list per row (cell count plus a
-style-table index), the terminal cursor position, focus, prompt text/cursor, per-pane
-scroll offsets and anchor state. Cursor blinking is pinned off before the first capture
-(`--` a flashing cursor would make the recording time-dependent); the cursor cell is
-still rendered, only the blink timer is stopped.
+style-table index), the cursor, focus, prompt text/cursor, per-pane scroll offsets and
+anchor state. Cursor blinking is pinned off before the first capture (`--` a flashing
+cursor would make the recording time-dependent); the cursor cell is still rendered, only
+the blink timer is stopped.
+
+Two Textual quirks are recorded rather than smoothed over:
+
+* `app.cursor_position` is stale (the value from the Input's first layout) until the
+  Input's value changes, so the gate compares `prompt.cursor_screen_offset` -- the
+  Input's own logical cursor -- which is the meaningful one. Both values are in the
+  recording.
+* The command palette (`super+p`) is a Textual modal screen. Its own overlay is listed
+  in each step's `unsupported_regions` (the union of its widget boxes); the Rust port
+  keeps the base screen underneath exact and compares every cell outside that box.
+  The open/close state, active screen name and focus are still compared.
 """
 
 from __future__ import annotations
@@ -242,7 +253,7 @@ def backtrace_for(frame: int) -> tuple[BacktraceRow, ...]:
 def stack_for(frame: int) -> tuple[StackEntry, ...]:
     values = [0xDEADBEEF, 0x40, 0x1234, (1 << 255) + 123456789, 0, 2000000000000000000]
     if frame == 1:
-        values = [0x40, 0x1234, 7, 0, 2000000000000000000]
+        values = [0x40, 0x1234, 0x77, 0, 2000000000000000000]
     elif frame == 2:
         values = [0x40, 0x60, 0xA0, 0, 0, 2000000000000000000, 0xCAFE]
     return tuple(
@@ -674,7 +685,6 @@ async def build_and_run_case(
     app.commands = commands
 
     steps: list[dict] = []
-    initial_payload: dict | None = None
     command_log: list[dict] = []
 
     original_execute = commands.execute
@@ -702,18 +712,21 @@ async def build_and_run_case(
 
     commands.execute = recording_execute  # type: ignore[method-assign]
 
+    # The mount inputs are the *first* stop, not whatever the startup commands have
+    # stepped to by the time the event loop is idle.
+    initial_payload = {
+        "frame": frame_json(session.last_snapshot),
+        "describe_stop": commands.describe_stop(session.last_snapshot),
+        "source_text": BANK_SOL,
+        "breakpoints": breakpoints_json(session),
+        "gas_by_line": {f"{key[0]}:{key[1]}": value for key, value in session.gas_by_line.items()},
+        "gathered": gathered_json(app, commands),
+    }
+
     async with app.run_test(size=(width, height), notifications=False) as pilot:
         prompt = app.query_one("#prompt")
         prompt.cursor_blink = False
         await settle(app, pilot)
-        initial_payload = {
-            "frame": frame_json(session.last_snapshot),
-            "describe_stop": commands.describe_stop(session.last_snapshot),
-            "source_text": BANK_SOL,
-            "breakpoints": breakpoints_json(session),
-            "gas_by_line": {f"{key[0]}:{key[1]}": value for key, value in session.gas_by_line.items()},
-            "gathered": gathered_json(app, commands),
-        }
         for action in actions:
             kind = action["kind"]
             label = action.get("label", "")
@@ -985,6 +998,11 @@ def main() -> None:
         "textual": __import__("textual").__version__,
         "theme": "ansi-dark",
         "cursor_blink": False,
+        "cursor_comparison": "prompt.cursor_screen_offset",
+        "notes": [
+            "screens are captured after the VM worker and pane gather drain",
+            "palette steps list their overlay in state.unsupported_regions",
+        ],
         "cases": cases,
     }
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)

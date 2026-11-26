@@ -173,19 +173,6 @@ impl KeyEvent {
         }
     }
 
-    fn character(self) -> Option<char> {
-        if self.ctrl || self.super_key || self.alt {
-            match self.code {
-                KeyCode::Char(ch) => Some(ch),
-                _ => None,
-            }
-        } else {
-            match self.code {
-                KeyCode::Char(ch) => Some(ch),
-                _ => None,
-            }
-        }
-    }
 }
 
 // ==================================================================
@@ -222,28 +209,32 @@ pub struct PaneSpec {
     pub title: &'static str,
     pub anchor_hint: &'static str,
     pub follows_pc: bool,
-    pub border_color: crate::ui::theme::Color,
+    /// Border and border-title colour; `None` is the terminal default (`$panel` for
+    /// the log's top rule).
+    pub border_color: Option<crate::ui::theme::Color>,
+    /// `#source` is the only pane with `border-title-style: bold`.
+    pub title_bold: bool,
     pub log: bool,
 }
 
 pub fn pane_spec(id: PaneId) -> PaneSpec {
-    use crate::ui::theme::{Color, C_MEMORY, C_STACK, C_STORAGE, C_FLOW};
-    let (title, hint, follows, color) = match id {
-        PaneId::Source => ("SOURCE", "back to pc", true, Color::Ansi(2)),
-        PaneId::Disasm => ("DISASSEMBLY", "back to pc", true, Color::Ansi(3)),
-        PaneId::Stack => ("STACK", "back to top", false, Color::Ansi(2)),
-        PaneId::Memory => ("MEMORY", "back to top", false, Color::Ansi(4)),
-        PaneId::Callstack => ("CALL STACK", "back to top", false, Color::Ansi(6)),
-        PaneId::Variables => ("VARIABLES", "back to top", false, Color::Ansi(2)),
-        PaneId::Storage => ("STORAGE", "back to top", false, Color::Ansi(3)),
-        PaneId::Log => ("", "back to newest", false, Color::Ansi(2)),
+    use crate::ui::theme::Color;
+    let (title, hint, follows, color, bold) = match id {
+        PaneId::Source => ("SOURCE", "back to pc", true, Some(Color::Ansi(2)), true),
+        PaneId::Disasm => ("DISASSEMBLY", "back to pc", true, Some(Color::Ansi(3)), false),
+        PaneId::Stack => ("STACK", "back to top", false, Some(Color::Ansi(2)), false),
+        PaneId::Memory => ("MEMORY", "back to top", false, Some(Color::Ansi(4)), false),
+        PaneId::Callstack => ("CALL STACK", "back to top", false, Some(Color::Ansi(6)), false),
+        PaneId::Variables => ("VARIABLES", "back to top", false, Some(Color::Ansi(2)), false),
+        PaneId::Storage => ("STORAGE", "back to top", false, Some(Color::Ansi(3)), false),
+        PaneId::Log => ("", "back to newest", false, None, false),
     };
-    let _ = (C_MEMORY, C_STACK, C_STORAGE, C_FLOW);
     PaneSpec {
         title,
         anchor_hint: hint,
         follows_pc: follows,
         border_color: color,
+        title_bold: bold,
         log: id == PaneId::Log,
     }
 }
@@ -253,11 +244,18 @@ pub fn pane_spec(id: PaneId) -> PaneSpec {
 pub struct PaneState {
     pub scroll_x: f32,
     pub scroll_y: f32,
+    /// `ScrollBar.position`: a separate reactive, updated only while the bar is shown.
+    /// A resize can clamp `scroll_y` while the bar is hidden, leaving this stale; the
+    /// recorded screen (and Textual) show the stale thumb.
+    pub scrollbar_position: f32,
     pub anchor_line: Option<usize>,
     pub user_scrolled: bool,
     pub subtitle: String,
     pub visible_rows: usize,
     pub lines: Vec<TextContent>,
+    /// The body's laid-out size; `virtual_size` is the max of this and the viewport.
+    pub body_width: usize,
+    pub body_height: usize,
     pub virtual_width: usize,
     pub virtual_height: usize,
 }
@@ -284,8 +282,16 @@ impl PaneState {
 
     fn scroll_to_anchor(&mut self, hint: &str) {
         self.user_scrolled = false;
+        let old = self.scroll_y;
         self.scroll_y = self.anchor_target().min(self.max_scroll_y()) as f32;
+        self.sync_scrollbar_position(old);
         self.update_marker(hint);
+    }
+
+    fn sync_scrollbar_position(&mut self, old_scroll: f32) {
+        if self.scroll_y != old_scroll && self.virtual_height > self.visible_rows {
+            self.scrollbar_position = self.scroll_y;
+        }
     }
 
     fn update_marker(&mut self, hint: &str) {
@@ -578,6 +584,8 @@ pub struct App {
     pub selections: Vec<(usize, Selection)>,
     pub cursor_visible: bool,
     pub notifications: Vec<String>,
+    /// Queued drag anchor, in content coordinates: `(pane index, line, character)`.
+    drag_anchor: Option<(usize, usize, usize)>,
 }
 
 impl App {
@@ -618,6 +626,7 @@ impl App {
             selections: Vec::new(),
             cursor_visible: true,
             notifications: Vec::new(),
+            drag_anchor: None,
         };
         app.mount(first_event, startup_commands);
         app
@@ -659,7 +668,20 @@ impl App {
         std::mem::take(&mut self.effects)
     }
 
+    /// Text the app has copied since the last call, for the terminal clipboard.
+    pub fn take_copied(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.copied)
+    }
+
     /// Run every queued command through the executor, as the driver / tests do.
+    /// Tell the session the frontend is going away (`on_unmount`).
+    pub fn detach(&mut self) {
+        if !self.detached {
+            self.detached = true;
+            self.executor.detach();
+        }
+    }
+
     pub fn execute_effects(&mut self) {
         loop {
             let effects = self.take_effects();
@@ -778,7 +800,7 @@ impl App {
     pub fn finish_command(&mut self, result: CommandResult) {
         self.busy = false;
         let echo = self.pending_echo.take();
-        if let Some(echo) = echo.filter(|echo| *echo) {
+        if let Some(_echo) = echo.filter(|echo| *echo) {
             let line = format!("[bold green](chasm)[/bold green] {}", escape_markup(&self.last_command));
             self.write_log(&line);
         }
@@ -830,19 +852,19 @@ impl App {
             .executor
             .breakpoints()
             .into_iter()
-            .filter(|bp| bp.file_id == frame.file_id && bp.line > 0)
+            .filter(|bp| bp.file_id == self.file_id && bp.line > 0)
             .map(|bp| bp.line)
             .collect();
         let gas_by_line: BTreeMap<usize, u64> = self
             .executor
             .gas_by_line()
             .into_iter()
-            .filter(|((file_id, _), _)| *file_id == frame.file_id)
+            .filter(|((file_id, _), _)| *file_id == self.file_id)
             .map(|((_, line), spent)| (line, spent))
             .collect();
 
-        let metrics = |id: PaneId| pane_metrics(id, regions.rect(id), self.show_lowlevel);
-        let selection_for = |pane: usize| self.selection_for(pane);
+        let show_lowlevel = self.show_lowlevel;
+        let metrics = |id: PaneId| pane_metrics(id, regions.rect(id), show_lowlevel);
 
         // source
         let id = PaneId::Source;
@@ -929,7 +951,6 @@ impl App {
         // log has its own write path; only its geometry changes here.
         let geom = metrics(PaneId::Log);
         self.update_log_metrics(geom);
-        let _ = selection_for;
     }
 
     fn set_pane(
@@ -941,18 +962,30 @@ impl App {
         cleared: bool,
     ) {
         let index = pane_index(id);
+        let hidden = geom.rect.width == 0 || geom.rect.height == 0;
         let lines = content.split_lines();
         let body_width = lines.iter().map(TextContent::cell_length).max().unwrap_or(0);
         let mut pane = std::mem::take(&mut self.panes[index]);
-        pane.lines = lines;
+        if !hidden {
+            // A display:none pane keeps the last laid-out body and virtual size in
+            // Textual; only its anchor/scroll state moves while it is hidden.
+            pane.lines = lines;
+            pane.body_width = body_width;
+            pane.body_height = pane.lines.len();
+            pane.virtual_height = pane.body_height.max(geom.content_height);
+            pane.virtual_width = pane.body_width.max(
+                geom.content_width
+                    .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
+            );
+        }
         pane.visible_rows = geom.visible_rows;
-        pane.virtual_width = body_width.max(geom.content_width.saturating_sub(0));
-        pane.virtual_height = pane.lines.len().max(geom.content_height);
         if cleared {
             pane.anchor_line = None;
             pane.user_scrolled = false;
-            pane.scroll_y = 0.0;
-            pane.scroll_x = 0.0;
+            if !hidden {
+                pane.scroll_y = 0.0;
+                pane.scroll_x = 0.0;
+            }
             pane.update_marker(pane_spec(id).anchor_hint);
         } else {
             pane.anchor_line = anchor;
@@ -964,14 +997,10 @@ impl App {
             }
         }
         // A scroll offset can outlive the content that allowed it.
+        let old_scroll = pane.scroll_y;
         pane.scroll_y = pane.scroll_y.min(pane.max_scroll_y() as f32);
+        pane.sync_scrollbar_position(old_scroll);
         self.panes[index] = pane;
-        // Virtual width depends on whether the scrollbar is shown.
-        let pane = &mut self.panes[index];
-        pane.virtual_width = pane.virtual_width.max(
-            geom.content_width
-                .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
-        );
     }
 
     fn update_log_metrics(&mut self, geom: PaneGeometry) {
@@ -986,13 +1015,17 @@ impl App {
         let anchor = self.log_lines.len().saturating_sub(1);
         pane.visible_rows = geom.visible_rows;
         pane.lines = Vec::new();
-        pane.virtual_height = self.log_lines.len().max(geom.content_height);
-        pane.virtual_width = body_width.max(
+        pane.body_width = body_width;
+        pane.body_height = self.log_lines.len();
+        pane.virtual_height = pane.body_height.max(geom.content_height);
+        pane.virtual_width = pane.body_width.max(
             geom.content_width
                 .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
         );
         pane.anchor_line = if self.log_lines.is_empty() { None } else { Some(anchor) };
+        let old_scroll = pane.scroll_y;
         pane.scroll_y = pane.scroll_y.min(pane.max_scroll_y() as f32);
+        pane.sync_scrollbar_position(old_scroll);
     }
 
     // ------------------------------------------------------------------ log
@@ -1006,7 +1039,6 @@ impl App {
             self.log_lines.drain(..remove);
         }
         let index = pane_index(PaneId::Log);
-        let visible = self.panes[index].visible_rows.max(1);
         let geom = pane_metrics(PaneId::Log, self.regions().rect(PaneId::Log), self.show_lowlevel);
         let body_width = self
             .log_lines
@@ -1016,30 +1048,40 @@ impl App {
             .unwrap_or(0);
         let pane = &mut self.panes[index];
         pane.visible_rows = geom.visible_rows;
-        pane.virtual_height = self.log_lines.len().max(geom.content_height);
-        pane.virtual_width = body_width.max(
+        pane.body_width = body_width;
+        pane.body_height = self.log_lines.len();
+        pane.virtual_height = pane.body_height.max(geom.content_height);
+        pane.virtual_width = pane.body_width.max(
             geom.content_width
                 .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
         );
         pane.anchor_line = Some(self.log_lines.len().saturating_sub(1));
-        let _ = visible;
         if pane.user_scrolled {
             pane.update_marker(pane_spec(PaneId::Log).anchor_hint);
         } else {
             pane.user_scrolled = false;
+            let old_scroll = pane.scroll_y;
             pane.scroll_y = pane.max_scroll_y() as f32;
+            pane.sync_scrollbar_position(old_scroll);
             pane.update_marker(pane_spec(PaneId::Log).anchor_hint);
         }
     }
 
     pub fn clear_log(&mut self) {
         self.log_lines.clear();
+        let geom = pane_metrics(PaneId::Log, self.regions().rect(PaneId::Log), self.show_lowlevel);
         let index = pane_index(PaneId::Log);
         let pane = &mut self.panes[index];
         pane.anchor_line = None;
         pane.user_scrolled = false;
         pane.scroll_y = 0.0;
         pane.scroll_x = 0.0;
+        pane.lines = Vec::new();
+        pane.visible_rows = geom.visible_rows;
+        pane.body_width = 0;
+        pane.body_height = 0;
+        pane.virtual_height = geom.content_height;
+        pane.virtual_width = geom.content_width;
         pane.update_marker(pane_spec(PaneId::Log).anchor_hint);
     }
 
@@ -1070,7 +1112,7 @@ impl App {
             .executor
             .breakpoints()
             .into_iter()
-            .find(|bp| bp.file_id == frame.file_id && bp.line == line);
+            .find(|bp| bp.file_id == self.file_id && bp.line == line);
         let command = match existing {
             Some(bp) => format!("delete {}", bp.number),
             None => format!("break {}:{}", frame.source_key.as_deref().unwrap_or(""), line),
@@ -1106,8 +1148,17 @@ impl App {
         for id in PANE_ORDER {
             let geom = pane_metrics(id, regions.rect(id), self.show_lowlevel);
             let pane = &mut self.panes[pane_index(id)];
+            let old_scroll = pane.scroll_y;
             pane.visible_rows = geom.visible_rows;
+            // The body keeps its laid-out size (content is not re-rendered on a resize),
+            // but virtual_size follows the new viewport.
+            pane.virtual_height = pane.body_height.max(geom.content_height);
+            pane.virtual_width = pane.body_width.max(
+                geom.content_width
+                    .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
+            );
             pane.scroll_y = pane.scroll_y.min(pane.max_scroll_y() as f32);
+            pane.sync_scrollbar_position(old_scroll);
         }
     }
 
@@ -1127,13 +1178,6 @@ impl App {
             (content_x + offset as u32).min(u16::MAX as u32) as u16,
             (rect.y + 1) as u16,
         )
-    }
-
-    fn selection_for(&self, pane: usize) -> Option<Selection> {
-        self.selections
-            .iter()
-            .find(|(index, _)| *index == pane)
-            .map(|(_, selection)| *selection)
     }
 
     pub fn selected_text(&self) -> Option<String> {
@@ -1266,9 +1310,9 @@ impl App {
     }
 
     fn handle_palette_key(&mut self, event: KeyEvent) -> bool {
-        let Some(palette) = self.palette.as_mut() else {
+        if self.palette.is_none() {
             return false;
-        };
+        }
         if event.code == KeyCode::Escape {
             self.palette = None;
             self.focus = Focus::Prompt;
@@ -1282,6 +1326,7 @@ impl App {
         if event.ctrl || event.super_key || event.alt {
             return false;
         }
+        let palette = self.palette.as_mut().expect("checked above");
         match event.code {
             KeyCode::Char(ch) => {
                 palette.query.push(ch);
@@ -1415,12 +1460,13 @@ impl App {
             }
             self.selections = selections;
         }
+        // Textual copies on selection (mouse drag release), no key needed.
+        self.copy_selection();
     }
 
     fn content_offset_at(&self, x: u16, y: u16) -> Option<(usize, usize, usize)> {
         let regions = self.regions();
         for id in PANE_ORDER.iter().rev() {
-            let spec = pane_spec(*id);
             let rect = regions.rect(*id);
             if rect.width == 0 || rect.height == 0 {
                 continue;
@@ -1429,18 +1475,23 @@ impl App {
             let pane = &self.panes[pane_index(*id)];
             let vscroll = pane.virtual_height > geom.content_height;
             let visible_width = geom.content_width.saturating_sub(usize::from(vscroll));
-            if x < geom.content_x
-                || x >= geom.content_x + visible_width as u32
-                || y < geom.content_y
-                || y >= geom.content_y + geom.content_height as u32
+            if (x as u32) < geom.content_x
+                || (x as u32) >= geom.content_x + visible_width as u32
+                || (y as u32) < geom.content_y
+                || (y as u32) >= geom.content_y + geom.content_height as u32
             {
                 continue;
             }
             let line = (y as i32 - geom.content_y as i32 + pane.scroll_y.round() as i32).max(0)
                 as usize;
-            let character = (x - geom.content_x) as usize;
-            let line = line.min(pane.lines.len().saturating_sub(1));
-            let length = pane.lines.get(line).map(TextContent::len).unwrap_or(0);
+            let character = (x as u32 - geom.content_x) as usize;
+            let lines: &[TextContent] = if *id == PaneId::Log {
+                &self.log_lines
+            } else {
+                &pane.lines
+            };
+            let line = line.min(lines.len().saturating_sub(1));
+            let length = lines.get(line).map(TextContent::len).unwrap_or(0);
             let character = character.min(length);
             return Some((pane_index(*id), line, character));
         }
@@ -1454,10 +1505,10 @@ impl App {
             if rect.width == 0 || rect.height == 0 {
                 continue;
             }
-            if x < rect.x
-                || x >= rect.x + rect.width
-                || y < rect.y
-                || y >= rect.y + rect.height
+            if (x as u32) < rect.x
+                || (x as u32) >= rect.x + rect.width
+                || (y as u32) < rect.y
+                || (y as u32) >= rect.y + rect.height
             {
                 continue;
             }
@@ -1470,7 +1521,9 @@ impl App {
                 (pane.scroll_y - SCROLL_SENSITIVITY).max(0.0)
             };
             let changed = (pane.scroll_y as i64) != (new_scroll as i64);
+            let old_scroll = pane.scroll_y;
             pane.scroll_y = new_scroll;
+            pane.sync_scrollbar_position(old_scroll);
             if changed {
                 pane.user_scrolled = new_scroll as i64 != pane.anchor_target() as i64;
             }
@@ -1528,8 +1581,6 @@ impl App {
         self.regions()
     }
 
-    /// Queued drag anchor, in content coordinates: `(pane index, line, character)`.
-    drag_anchor: Option<(usize, usize, usize)>,
 }
 
 fn char_width(ch: char) -> usize {

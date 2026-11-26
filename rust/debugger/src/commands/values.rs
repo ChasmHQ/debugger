@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn short_and_wei_match_the_reference() {
         let address: Vec<u8> = (0u8..20).collect();
-        assert_eq!(short(&address, 4), "0x0000..1314");
+        assert_eq!(short(&address, 4), "0x0001..1213");
         assert_eq!(wei(U256::ZERO), "0");
         assert_eq!(wei(U256::from(10u64).pow(U256::from(18u8))), "1000000000000000000 (1 ether)");
     }

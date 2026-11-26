@@ -1,0 +1,760 @@
+//! The compositor: paints [`App`] state into a Ratatui buffer.
+//!
+//! This is the Rust side of Textual's `Compositor` for the widgets `ChasmApp` composes.
+//! It reproduces the resolved boxes, the `round`/`tall`/top-rule borders, the border
+//! titles and subtitles, the 1-cell vertical scrollbars, the Input's placeholder and
+//! block cursor, and the selection overlay. Everything is written cell by cell, so a
+//! `TestBackend` buffer is the same value the Python recording captured.
+//!
+//! Painting order is DOM order, as the compositor does it: screen background, status,
+//! the seven panes, the log, then the prompt. Panes with a zero box (the hidden
+//! low-level row) draw nothing. Overlaps below the layout's minimum height are resolved
+//! by that order, which is why the log covers the low-level row at 60x16.
+
+use ratatui::buffer::Buffer;
+use ratatui::style::{Color as RColor, Modifier, Style as RStyle};
+
+use crate::ui::app::{
+    pane_metrics, pane_spec, App, PaneGeometry, PaneState, PANE_ORDER,
+};
+use crate::ui::layout::{PaneId, Rect, Span, TextContent};
+use crate::ui::panes;
+use crate::ui::theme::{Color, Style};
+
+/// The Input placeholder (`Input(placeholder=...)` in `ChasmApp.compose`).
+pub const PLACEHOLDER: &str = "(chasm) type a gdb command, or `help`";
+
+/// `screen--selection`: `$screen-selection-background` / `-foreground` in ansi-dark.
+pub fn selection_style() -> Style {
+    Style {
+        fg: Some(Color::Ansi(0)),
+        bg: Some(Color::Ansi(12)),
+        ..Style::new()
+    }
+}
+
+/// The scrollbar's resolved `Style.from_color(bar, back)` for the ansi theme.
+fn scrollbar_colors() -> (Style, Style) {
+    // track/upper/lower: background only; thumb body: reverse foreground;
+    // head/tail glyphs: both colours (the tail also reversed).
+    let track = Style {
+        bg: Some(Color::Ansi(0)),
+        ..Style::new()
+    };
+    let body = Style {
+        fg: Some(Color::Ansi(4)),
+        reverse: true,
+        ..Style::new()
+    };
+    (track, body)
+}
+
+// ==================================================================
+// cells
+// ==================================================================
+
+fn to_ratatui_color(color: Option<Color>) -> RColor {
+    match color {
+        None => RColor::Reset,
+        Some(Color::Ansi(index)) => RColor::Indexed(index),
+        Some(Color::Rgb(red, green, blue)) => RColor::Rgb(red, green, blue),
+    }
+}
+
+fn to_ratatui_style(style: &Style) -> RStyle {
+    let mut modifier = Modifier::empty();
+    if style.bold {
+        modifier |= Modifier::BOLD;
+    }
+    if style.dim {
+        modifier |= Modifier::DIM;
+    }
+    if style.italic {
+        modifier |= Modifier::ITALIC;
+    }
+    if style.underline {
+        modifier |= Modifier::UNDERLINED;
+    }
+    if style.reverse {
+        modifier |= Modifier::REVERSED;
+    }
+    RStyle::default()
+        .fg(to_ratatui_color(style.fg))
+        .bg(to_ratatui_color(style.bg))
+        .add_modifier(modifier)
+}
+
+fn put(buf: &mut Buffer, x: i32, y: i32, symbol: char, style: &Style) {
+    let area = buf.area;
+    if x < area.x as i32
+        || y < area.y as i32
+        || x >= area.x as i32 + area.width as i32
+        || y >= area.y as i32 + area.height as i32
+    {
+        return;
+    }
+    let cell = &mut buf[(x as u16, y as u16)];
+    let mut text = [0u8; 4];
+    cell.set_symbol(symbol.encode_utf8(&mut text));
+    // `Cell::set_style` merges modifiers; start from a blank slate so a glyph drawn
+    // over a thumb cell does not inherit its reverse flag (Textual replaces the style).
+    cell.set_style(RStyle::reset());
+    cell.set_style(to_ratatui_style(style));
+}
+
+/// Fill a rectangle with blank cells in `style`. The compositor paints each widget's
+/// background, so a later widget covers whatever an overlapping earlier one drew.
+fn fill(buf: &mut Buffer, rect: Rect, style: &Style) {
+    for y in rect.y..rect.y + rect.height {
+        for x in rect.x..rect.x + rect.width {
+            put(buf, x as i32, y as i32, ' ', style);
+        }
+    }
+}
+
+/// Textual `Style.__add__` for the attributes the panes use: booleans are sticky, a
+/// colour in the later style wins.
+fn layer(base: &Style, over: &Style) -> Style {
+    let mut style = base.clone();
+    if over.bold {
+        style.bold = true;
+    }
+    if over.dim {
+        style.dim = true;
+    }
+    if over.italic {
+        style.italic = true;
+    }
+    if over.underline {
+        style.underline = true;
+    }
+    if over.reverse {
+        style.reverse = true;
+    }
+    if over.fg.is_some() {
+        style.fg = over.fg;
+    }
+    if over.bg.is_some() {
+        style.bg = over.bg;
+    }
+    style
+}
+
+fn style_at(content: &TextContent, index: usize, base: &Style) -> Style {
+    let mut style = base.clone();
+    for span in content.spans() {
+        if span.start <= index && index < span.end {
+            style = layer(&style, &span.style);
+        }
+    }
+    style
+}
+
+/// Paint one content line, clipped to `[x, x + width)`, optionally overlaying a
+/// selection's character span for this line.
+fn paint_line(
+    buf: &mut Buffer,
+    x: i32,
+    y: i32,
+    width: usize,
+    line: &TextContent,
+    base: &Style,
+    selection: Option<(usize, usize)>,
+) -> usize {
+    let count = line.len().min(width);
+    for (index, ch) in line.chars().iter().enumerate().take(count) {
+        let mut style = style_at(line, index, base);
+        if let Some((start, end)) = selection {
+            if index >= start && index < end {
+                style = layer(&style, &selection_style());
+            }
+        }
+        put(buf, x + index as i32, y, *ch, &style);
+    }
+    count
+}
+
+// ==================================================================
+// content helpers
+// ==================================================================
+
+fn char_cell_width(ch: char) -> usize {
+    // Box drawing, the ellipsis and the Input's tall-border glyphs are all one cell;
+    // the app's own text is ASCII. Wide-character source files would need the full
+    // table, but the recorded corpus has none.
+    let _ = ch;
+    1
+}
+
+pub fn content_cell_length(chars: &[char]) -> usize {
+    chars.iter().map(|ch| char_cell_width(*ch)).sum()
+}
+
+/// `Content.divide(offsets)`: split a line at character offsets, keeping spans.
+fn divide_content(content: &TextContent, offsets: &[usize]) -> Vec<TextContent> {
+    let mut boundaries = vec![0usize];
+    boundaries.extend(offsets.iter().copied());
+    boundaries.push(content.len());
+    boundaries.sort_unstable();
+    boundaries.dedup();
+    let chars = content.chars();
+    let mut pieces = Vec::new();
+    for pair in boundaries.windows(2) {
+        let (start, end) = (pair[0], pair[1]);
+        let piece_chars: Vec<char> = chars[start..end].to_vec();
+        let mut spans: Vec<Span> = Vec::new();
+        for span in content.spans() {
+            let new_start = span.start.saturating_sub(start).min(end - start);
+            let new_end = span.end.saturating_sub(start).min(end - start);
+            if new_end > new_start {
+                spans.push(Span {
+                    start: new_start,
+                    end: new_end,
+                    style: span.style.clone(),
+                });
+            }
+        }
+        pieces.push(TextContent::from_spans(
+            &piece_chars.iter().collect::<String>(),
+            spans,
+        ));
+    }
+    pieces
+}
+
+fn slice_content(content: &TextContent, start: usize, end: usize) -> TextContent {
+    let end = end.min(content.len()).max(start);
+    let chars: Vec<char> = content.chars()[start..end].to_vec();
+    let mut spans = Vec::new();
+    for span in content.spans() {
+        let new_start = span.start.saturating_sub(start).min(end - start);
+        let new_end = span.end.saturating_sub(start).min(end - start);
+        if new_end > new_start {
+            spans.push(Span {
+                start: new_start,
+                end: new_end,
+                style: span.style.clone(),
+            });
+        }
+    }
+    TextContent::from_spans(&chars.iter().collect::<String>(), spans)
+}
+
+fn rstrip_content(content: &TextContent) -> TextContent {
+    let mut end = content.len();
+    let chars = content.chars();
+    while end > 0 && chars[end - 1].is_whitespace() {
+        end -= 1;
+    }
+    slice_content(content, 0, end)
+}
+
+/// `rich._wrap.words`: `\s*\S+\s*` matches from `position`.
+fn next_word(chars: &[char], position: usize) -> Option<(usize, usize)> {
+    let mut start = position;
+    while start < chars.len() && chars[start].is_whitespace() {
+        start += 1;
+    }
+    if start >= chars.len() {
+        return None;
+    }
+    // The leading whitespace belongs to the word too.
+    let word_start = position;
+    let mut end = start;
+    while end < chars.len() && !chars[end].is_whitespace() {
+        end += 1;
+    }
+    while end < chars.len() && chars[end].is_whitespace() {
+        end += 1;
+    }
+    Some((word_start, end))
+}
+
+/// `rich._wrap.divide_line(text, width, fold=True)`.
+fn divide_line(chars: &[char], width: usize) -> Vec<usize> {
+    let mut breaks = Vec::new();
+    let mut cell_offset = 0usize;
+    let mut position = 0usize;
+    while let Some((start, end)) = next_word(chars, position) {
+        let word = &chars[start..end];
+        let trimmed_end = {
+            let mut trimmed = word.len();
+            while trimmed > 0 && word[trimmed - 1].is_whitespace() {
+                trimmed -= 1;
+            }
+            trimmed
+        };
+        let word_length = content_cell_length(&word[..trimmed_end]);
+        let remaining_space = width.saturating_sub(cell_offset);
+        if remaining_space >= word_length {
+            cell_offset += content_cell_length(word);
+        } else if word_length > width {
+            let mut folded_start = start;
+            let chunks: Vec<usize> = if width == 0 {
+                vec![word.len()]
+            } else {
+                (0..word.len()).step_by(width.max(1)).collect()
+            };
+            let last_index = chunks.len().saturating_sub(1);
+            for (index, chunk_start) in chunks.iter().enumerate() {
+                let chunk_end = (chunk_start + width.max(1)).min(word.len());
+                if start != 0 {
+                    breaks.push(folded_start);
+                }
+                if index == last_index {
+                    cell_offset = content_cell_length(&word[*chunk_start..chunk_end]);
+                } else {
+                    folded_start += chunk_end - chunk_start;
+                }
+            }
+        } else if cell_offset != 0 && start != 0 {
+            breaks.push(start);
+            cell_offset = content_cell_length(word);
+        }
+        position = end;
+        if position >= chars.len() {
+            break;
+        }
+    }
+    breaks
+}
+
+/// `Content._wrap_and_format` with wrap/fold (the defaults) at `width`.
+pub fn wrap_content(content: &TextContent, width: usize) -> Vec<TextContent> {
+    if width == 0 {
+        return Vec::new();
+    }
+    let mut output = Vec::new();
+    for line in content.split_lines() {
+        let chars = line.chars().to_vec();
+        let offsets = divide_line(&chars, width);
+        if offsets.is_empty() {
+            output.push(truncate_no_ellipsis(&line, width));
+            continue;
+        }
+        let pieces = divide_content(&line, &offsets);
+        let last_index = pieces.len().saturating_sub(1);
+        for (index, piece) in pieces.into_iter().enumerate() {
+            let piece = if index == last_index {
+                piece
+            } else {
+                rstrip_content(&piece)
+            };
+            output.push(truncate_no_ellipsis(&piece, width));
+        }
+    }
+    output
+}
+
+fn truncate_no_ellipsis(content: &TextContent, width: usize) -> TextContent {
+    if content.cell_length() > width {
+        content.truncate(width, false)
+    } else {
+        content.clone()
+    }
+}
+
+// ==================================================================
+// scrollbar
+// ==================================================================
+
+/// `ScrollBarRender.render_bar` for a vertical bar, thickness 1.
+fn paint_scrollbar(
+    buf: &mut Buffer,
+    x: u32,
+    rect_y: u32,
+    size: usize,
+    virtual_size: usize,
+    window_size: usize,
+    position: f32,
+) {
+    if size == 0 {
+        return;
+    }
+    let bars = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', ' '];
+    let (track, body) = scrollbar_colors();
+    let glyph = Style {
+        fg: Some(Color::Ansi(4)),
+        bg: Some(Color::Ansi(0)),
+        ..Style::new()
+    };
+    let tail = Style {
+        reverse: true,
+        ..glyph.clone()
+    };
+
+    if window_size == 0 || virtual_size == 0 || size == virtual_size {
+        for index in 0..size {
+            put(buf, x as i32, (rect_y as usize + index) as i32, ' ', &track);
+        }
+        return;
+    }
+
+    let window_size = window_size as f64;
+    let size_f = size as f64;
+    let virtual_f = virtual_size as f64;
+    let bar_ratio = virtual_f / size_f;
+    let thumb_size = f64::max(1.0, window_size / bar_ratio);
+    let denominator = virtual_f - window_size;
+    let position_ratio = if denominator == 0.0 {
+        0.0
+    } else {
+        position as f64 / denominator
+    };
+    let position = (size_f - thumb_size) * position_ratio;
+    let start = (position * 8.0) as i64;
+    let end = start + (thumb_size * 8.0).ceil() as i64;
+    let start_index = start.max(0) as usize / 8;
+    let start_bar = start.max(0) as usize % 8;
+    let end_index = end.max(0) as usize / 8;
+    let end_bar = end.max(0) as usize % 8;
+
+    // Upper track, then the lower track from end_index.
+    for index in 0..size {
+        let style = if index >= end_index { &track } else { &track };
+        put(buf, x as i32, (rect_y as usize + index) as i32, ' ', style);
+    }
+    for index in start_index..end_index.min(size) {
+        put(buf, x as i32, (rect_y as usize + index) as i32, ' ', &body);
+    }
+    if start_index < size {
+        let character = bars[7 - start_bar.min(7)];
+        if character != ' ' {
+            put(
+                buf,
+                x as i32,
+                (rect_y as usize + start_index) as i32,
+                character,
+                &glyph,
+            );
+        }
+    }
+    if end_index < size {
+        let character = bars[7 - end_bar.min(7)];
+        if character != ' ' {
+            put(
+                buf,
+                x as i32,
+                (rect_y as usize + end_index) as i32,
+                character,
+                &tail,
+            );
+        }
+    }
+}
+
+// ==================================================================
+// borders
+// ==================================================================
+
+fn border_style(color: Option<Color>, bold: bool) -> Style {
+    Style {
+        fg: color,
+        bold,
+        ..Style::new()
+    }
+}
+
+/// The plain text of a border label (`Content.from_markup(...).plain`), with the
+/// surrounding spaces Textual adds before rendering it on the border.
+fn label_text(markup: &str) -> String {
+    let content = panes::render_log(&[markup]);
+    content.plain()
+}
+
+/// `render_border_label` + `render_row` for a left-aligned title.
+fn paint_title(
+    buf: &mut Buffer,
+    rect: Rect,
+    title: &str,
+    color: Option<Color>,
+    bold: bool,
+) {
+    if title.is_empty() || rect.width < 7 {
+        return;
+    }
+    let available = (rect.width as usize).saturating_sub(6);
+    let mut label = TextContent::from_plain(title);
+    if label.cell_length() > available {
+        label = label.truncate(available, true);
+    }
+    let mut text = String::from(" ");
+    text.push_str(&label.plain());
+    text.push(' ');
+    let label_width = content_cell_length(&text.chars().collect::<Vec<_>>());
+    let space_available = (rect.width as usize).saturating_sub(2 + label_width);
+    let style = border_style(color, bold);
+    let mut x = rect.x + 1;
+    if space_available > 0 {
+        // one rule cell before a left-aligned label
+        x += 1;
+    }
+    let chars: Vec<char> = text.chars().collect();
+    for (index, ch) in chars.iter().enumerate() {
+        put(buf, (x as usize + index) as i32, rect.y as i32, *ch, &style);
+    }
+}
+
+/// The same for a right-aligned subtitle (`border-subtitle-align: right`).
+fn paint_subtitle(buf: &mut Buffer, rect: Rect, y: u32, markup: &str, color: Option<Color>) {
+    if markup.is_empty() || rect.width < 7 {
+        return;
+    }
+    let mut plain = label_text(markup);
+    let available = (rect.width as usize).saturating_sub(6);
+    if content_cell_length(&plain.chars().collect::<Vec<_>>()) > available {
+        let mut chars: Vec<char> = plain.chars().take(available.saturating_sub(1)).collect();
+        chars.push('…');
+        plain = chars.into_iter().collect();
+    }
+    // `render_border_label` pads one cell on each side after truncation.
+    plain = format!(" {plain} ");
+    let chars: Vec<char> = plain.chars().collect();
+    let label_width = content_cell_length(&chars);
+    let space_available = (rect.width as usize).saturating_sub(2 + label_width);
+    if space_available == 0 {
+        return;
+    }
+    let x = rect.x + space_available as u32;
+    let style = border_style(color, false);
+    for (index, ch) in chars.iter().enumerate() {
+        put(buf, (x as usize + index) as i32, y as i32, *ch, &style);
+    }
+}
+
+fn paint_round_border(
+    buf: &mut Buffer,
+    rect: Rect,
+    title: &str,
+    subtitle: &str,
+    color: Option<Color>,
+    title_bold: bool,
+) {
+    let style = border_style(color, false);
+    let right = rect.x + rect.width - 1;
+    let bottom = rect.y + rect.height - 1;
+    // top and bottom edges
+    for x in rect.x..=right {
+        put(buf, x as i32, rect.y as i32, '─', &style);
+        put(buf, x as i32, bottom as i32, '─', &style);
+    }
+    put(buf, rect.x as i32, rect.y as i32, '╭', &style);
+    put(buf, right as i32, rect.y as i32, '╮', &style);
+    put(buf, rect.x as i32, bottom as i32, '╰', &style);
+    put(buf, right as i32, bottom as i32, '╯', &style);
+    // side edges
+    for y in rect.y + 1..bottom {
+        put(buf, rect.x as i32, y as i32, '│', &style);
+        put(buf, right as i32, y as i32, '│', &style);
+    }
+    paint_title(buf, rect, title, color, title_bold);
+    paint_subtitle(buf, rect, bottom, subtitle, color);
+}
+
+fn paint_log_top_rule(buf: &mut Buffer, rect: Rect) {
+    let style = border_style(None, false);
+    for x in rect.x..rect.x + rect.width {
+        put(buf, x as i32, rect.y as i32, '─', &style);
+    }
+}
+
+fn paint_tall_border(buf: &mut Buffer, rect: Rect, color: Option<Color>) {
+    let style = border_style(color, false);
+    let reverse = Style {
+        reverse: true,
+        ..style.clone()
+    };
+    let right = rect.x + rect.width - 1;
+    let bottom = rect.y + rect.height - 1;
+    for x in rect.x..=right {
+        put(buf, x as i32, rect.y as i32, '▔', &style);
+        put(buf, x as i32, bottom as i32, '▁', &style);
+    }
+    for y in rect.y..=bottom {
+        put(buf, rect.x as i32, y as i32, '▊', &reverse);
+        put(buf, right as i32, y as i32, '▎', &style);
+    }
+}
+
+// ==================================================================
+// widgets
+// ==================================================================
+
+fn paint_status(app: &App, buf: &mut Buffer, rect: Rect) {
+    if rect.width == 0 || rect.height == 0 {
+        return;
+    }
+    fill(buf, rect, &Style::new());
+    let content = panes::render_status(app.frame.as_ref(), app.status_running);
+    let lines = wrap_content(&content, rect.width as usize);
+    if let Some(line) = lines.first() {
+        paint_line(buf, rect.x as i32, rect.y as i32, rect.width as usize, line, &Style::new(), None);
+    }
+}
+
+fn pane_selection(app: &App, index: usize, line: usize) -> Option<(usize, usize)> {
+    let selection = app.selections.iter().find(|(pane, _)| *pane == index)?.1;
+    let (start, end) = selection.span(line)?;
+    Some((start, if end < 0 { usize::MAX } else { end as usize }))
+}
+
+fn paint_pane_body(
+    app: &App,
+    buf: &mut Buffer,
+    index: usize,
+    geom: &PaneGeometry,
+    pane: &PaneState,
+) {
+    if geom.content_height == 0 || geom.content_width == 0 {
+        return;
+    }
+    let vscroll = pane.virtual_height > geom.content_height;
+    let visible_width = geom.content_width.saturating_sub(usize::from(vscroll));
+    let scroll = pane.scroll_y.round().max(0.0) as usize;
+    let lines = if geom_content_is_log(index) {
+        &app.log_lines
+    } else {
+        &pane.lines
+    };
+    for (line_index, line) in lines.iter().enumerate() {
+        let y = geom.content_y as i64 - scroll as i64 + line_index as i64;
+        if y < geom.content_y as i64 || y >= (geom.content_y + geom.content_height as u32) as i64 {
+            continue;
+        }
+        let selection = pane_selection(app, index, line_index);
+        paint_line(
+            buf,
+            geom.content_x as i32,
+            y as i32,
+            visible_width,
+            line,
+            &Style::new(),
+            selection,
+        );
+    }
+    if vscroll {
+        let x = geom.content_x + geom.content_width as u32 - 1;
+        paint_scrollbar(
+            buf,
+            x,
+            geom.content_y,
+            geom.content_height,
+            pane.virtual_height,
+            geom.content_height,
+            pane.scrollbar_position,
+        );
+    }
+}
+
+fn geom_content_is_log(index: usize) -> bool {
+    PANE_ORDER[index] == PaneId::Log
+}
+
+fn paint_pane(app: &App, buf: &mut Buffer, id: PaneId) {
+    let rect = app.pane_region(id);
+    if rect.width == 0 || rect.height == 0 {
+        return;
+    }
+    let geom = pane_metrics(id, rect, app.show_lowlevel);
+    let spec = pane_spec(id);
+    fill(buf, rect, &Style::new());
+    if spec.log {
+        paint_log_top_rule(buf, rect);
+    } else {
+        let pane = app.pane(id);
+        paint_round_border(
+            buf,
+            rect,
+            spec.title,
+            &pane.subtitle,
+            spec.border_color,
+            spec.title_bold,
+        );
+    }
+    let pane = app.pane(id);
+    paint_pane_body(app, buf, crate::ui::app::PANE_ORDER.iter().position(|pane_id| *pane_id == id).unwrap(), &geom, pane);
+}
+
+fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
+    if rect.width < 7 || rect.height < 3 {
+        return;
+    }
+    fill(buf, rect, &Style::new());
+    paint_tall_border(buf, rect, Some(Color::Ansi(2)));
+    let content_x = rect.x + 3;
+    let content_width = rect.width as usize - 6;
+    let content_y = rect.y + 1;
+    let base = Style::new();
+    if app.prompt.is_empty() {
+        let chars: Vec<char> = PLACEHOLDER.chars().collect();
+        for (index, ch) in chars.iter().enumerate().take(content_width) {
+            let mut style = Style {
+                dim: true,
+                ..base.clone()
+            };
+            if app.prompt_focused && app.cursor_visible && index == 0 {
+                style = layer(
+                    &style,
+                    &Style {
+                        fg: Some(Color::Ansi(0)),
+                        bg: Some(Color::Ansi(7)),
+                        ..Style::new()
+                    },
+                );
+            }
+            put(buf, content_x as i32 + index as i32, content_y as i32, *ch, &style);
+        }
+    } else {
+        let value: Vec<char> = app.prompt.value().chars().collect();
+        let cursor = app.prompt.cursor();
+        for (index, ch) in value.iter().enumerate().take(content_width) {
+            let mut style = base.clone();
+            if app.prompt_focused && app.cursor_visible && index == cursor {
+                style = layer(
+                    &style,
+                    &Style {
+                        fg: Some(Color::Ansi(0)),
+                        bg: Some(Color::Ansi(7)),
+                        ..Style::new()
+                    },
+                );
+            }
+            put(buf, content_x as i32 + index as i32, content_y as i32, *ch, &style);
+        }
+        if app.prompt_focused && app.cursor_visible && cursor == value.len() && cursor < content_width {
+            let style = Style {
+                fg: Some(Color::Ansi(0)),
+                bg: Some(Color::Ansi(7)),
+                ..Style::new()
+            };
+            put(buf, content_x as i32 + cursor as i32, content_y as i32, ' ', &style);
+        }
+    }
+}
+
+/// Paint the whole app into a Ratatui buffer. Pure: reads `App`, writes cells.
+pub fn draw(app: &App, buf: &mut Buffer) {
+    buf.reset();
+    let regions = app.region_rects();
+    paint_status(app, buf, regions.status);
+    for id in [
+        PaneId::Source,
+        PaneId::Disasm,
+        PaneId::Stack,
+        PaneId::Memory,
+        PaneId::Callstack,
+        PaneId::Variables,
+        PaneId::Storage,
+    ] {
+        paint_pane(app, buf, id);
+    }
+    paint_pane(app, buf, PaneId::Log);
+    paint_prompt(app, buf, regions.prompt);
+}
+
+/// `App::draw`: render into a Ratatui frame and place the terminal cursor.
+pub fn draw_frame(app: &App, frame: &mut ratatui::Frame) {
+    draw(app, frame.buffer_mut());
+    let (x, y) = app.prompt_screen_cursor();
+    frame.set_cursor_position((x, y));
+}

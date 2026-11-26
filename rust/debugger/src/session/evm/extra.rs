@@ -14,6 +14,11 @@ impl LiveSession {
     /// The engine and chain stay (Python only replaces the chain for a fork or a
     /// `fresh_chain` target); the pause, mode, gas profile, frames, deployment records
     /// and watchpoint cursor are dropped exactly as the reference drops them.
+    ///
+    /// Python also resets `estimations`, clears `provenance` and clears
+    /// `experiment_result` here; all three are fork-only pieces that are not ported into
+    /// `LiveSession` (the command layer keeps its own provenance counter), so there is
+    /// nothing to reset for them.
     pub fn restart_state(&mut self, stop_at_start: bool) {
         self.paused = false;
         self.armed = true;
@@ -33,6 +38,7 @@ impl LiveSession {
         self.policy.opening_stop_pending = stop_at_start;
         self.policy.restart_opening = stop_at_start;
         self.policy.raw_entry_pending = false;
+        self.diverged = false;
         self.pending_watches.clear();
         let numbers: Vec<u64> = self.breakpoints.watchpoints().keys().copied().collect();
         for number in numbers {

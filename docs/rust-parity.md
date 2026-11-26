@@ -172,9 +172,17 @@ result reports `Parse error at '.Acco' (column 5) in type string 'Bank.Account'`
 unknown name reports `No matching entries for 'Foo' in decoder registry`. `abi.rs`
 reproduces those, so `accounts[msg.sender]` fails in both frontends with the same message.
 
-Mutation pass on the protocol gate: character-vs-byte text bounds, the 2**53 integer
-boundary and the oversize-line drain each fail the gate when broken (the first survived
-until an `é`-at-the-boundary case was added). The evaluator gate pins raw output bytes,
+Mutation passes, one per gate, each mutant rebuilt and required to fail:
+
+- protocol: character-vs-byte text bounds, the 2**53 integer boundary, the oversize-line
+  drain (the first survived until an `é`-at-the-boundary case was added);
+- evaluator: the compile cache key, the `_clean_solc_error` prefixes, address casing;
+- cheatcodes: an assertion message, a selector, `prank` persistence;
+- commands: the `c` alias, an `x` format prefix, an `info breakpoints` column, the
+  `undefined command:` text;
+- CLI: a help column, the usage grouping, the REMAINDER rule (the help width itself was
+  found this way: argparse measures `COLUMNS - 2`);
+- TUI app: a key binding, the pane split, history recall. The evaluator gate pins raw output bytes,
 gas and the compile count, so a cache-key or formatting slip fails it.
 
 Mutation pass on the flow gate (watch annotation, SLOAD read watch, deployment record) kills

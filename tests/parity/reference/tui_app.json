@@ -3,6 +3,11 @@
  "textual": "8.2.8",
  "theme": "ansi-dark",
  "cursor_blink": false,
+ "cursor_comparison": "prompt.cursor_screen_offset",
+ "notes": [
+  "screens are captured after the VM worker and pane gather drain",
+  "palette steps list their overlay in state.unsupported_regions"
+ ],
  "cases": [
   {
    "name": "main_150x46",
@@ -584,7 +589,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -1039,7 +1044,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -18067,7 +18072,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7         label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77        label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
         "runs": [
          [
           1,
@@ -18122,11 +18127,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -102486,7 +102491,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -102941,7 +102946,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -120089,7 +120094,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1                       \u2502\u2502 2  0x7                        label.len      \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e1f ................       \u2502\u2502   0+0   owner          0x000000000000000000000000000000000000a11ce       \u2502",
+        "text": "\u2502    004e DUP1                       \u2502\u2502 2  0x77                       label.len      \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e1f ................       \u2502\u2502   0+0   owner          0x000000000000000000000000000000000000a11ce       \u2502",
         "runs": [
          [
           1,
@@ -120144,11 +120149,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          24,
+          23,
           0
          ],
          [
@@ -205968,7 +205973,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -206423,7 +206428,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -214853,7 +214858,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7         label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77        label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
         "runs": [
          [
           1,
@@ -214908,11 +214913,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -218055,7 +218060,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7         label.\u2026      \u2502\u2502 0x0038: 38393a3b3c3d3e3f 89:;<=>?      \u2582 \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77        label.\u2026      \u2502\u2502 0x0038: 38393a3b3c3d3e3f 89:;<=>?      \u2582 \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
         "runs": [
          [
           1,
@@ -218110,11 +218115,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -249991,7 +249996,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -250446,7 +250451,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -251182,7 +251187,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -256361,7 +256366,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7         label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77        label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
         "runs": [
          [
           1,
@@ -256416,11 +256421,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -258926,7 +258931,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP  \u2502\u2502 2  0x7         la \u2502\u2502 0x0008: 08090a0b0c0d0e0f   \u2502\u2502   0+12  feeBps         25     \u2502",
+        "text": "\u2502    004e DUP  \u2502\u2502 2  0x77        la \u2502\u2502 0x0008: 08090a0b0c0d0e0f   \u2502\u2502   0+12  feeBps         25     \u2502",
         "runs": [
          [
           1,
@@ -258977,11 +258982,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -266729,7 +266734,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1                       \u2502\u2502 2  0x7                        label.len      \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e1f ................       \u2502\u2502   0+0   owner          0x000000000000000000000000000000000000a11ce       \u2502",
+        "text": "\u2502    004e DUP1                       \u2502\u2502 2  0x77                       label.len      \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e1f ................       \u2502\u2502   0+0   owner          0x000000000000000000000000000000000000a11ce       \u2502",
         "runs": [
          [
           1,
@@ -266784,11 +266789,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          24,
+          23,
           0
          ],
          [
@@ -270806,7 +270811,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7                      \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e  \u2502\u2502   0+0   owner          0x000000000000000000000 \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77                     \u2502\u2502 0x0010: 1011121314151617 18191a1b1c1d1e  \u2502\u2502   0+0   owner          0x000000000000000000000 \u2502",
         "runs": [
          [
           1,
@@ -270861,11 +270866,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          22,
+          21,
           0
          ],
          [
@@ -272412,7 +272417,7 @@
       },
       {
        "index": 2,
-       "value": "0x7"
+       "value": "0x77"
       },
       {
        "index": 3,
@@ -272852,33 +272857,37 @@
    ],
    "initial": {
     "frame": {
-     "mnemonic": "ADD",
+     "mnemonic": "SSTORE",
      "stack": [
       {
        "index": 0,
-       "value": "0x40"
+       "value": "0xdeadbeef"
       },
       {
        "index": 1,
-       "value": "0x1234"
+       "value": "0x40"
       },
       {
        "index": 2,
-       "value": "0x7"
+       "value": "0x1234"
       },
       {
        "index": 3,
-       "value": "0x0"
+       "value": "0x80000000000000000000000000000000000000000000000000000000075bcd15"
       },
       {
        "index": 4,
+       "value": "0x0"
+      },
+      {
+       "index": 5,
        "value": "0x1bc16d674ec80000"
       }
      ],
      "memory": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
      "memory_size": 512,
      "source_key": "Bank.sol",
-     "line": 47,
+     "line": 46,
      "contract_name": "Bank",
      "file_id": 0,
      "function": {
@@ -272894,7 +272903,7 @@
       {
        "index": 0,
        "name": "Bank.deposit(uint256,address)",
-       "line": 47,
+       "line": 46,
        "pc": 66,
        "kind": "solidity",
        "detail": "",
@@ -272948,26 +272957,20 @@
       }
      ],
      "static_gas": 42,
-     "gas_remaining": 123345,
+     "gas_remaining": 123456,
      "gas_limit": 1000000,
      "depth": 1,
-     "pc": 81,
+     "pc": 66,
      "is_static": false,
-     "stop_reason": "step",
-     "annotation": ""
+     "stop_reason": "breakpoint",
+     "annotation": "breakpoint 1"
     },
     "describe_stop": [
-     "stopped at Bank.sol:47",
-     "  pc 0x51  ADD"
+     "stopped at Bank.sol:46",
+     "  pc 0x42  SSTORE"
     ],
     "source_text": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\n/// Exercises the debugger against every feature that is hard to get right:\n/// packed slots, mappings, dynamic arrays, strings, structs, internal calls,\n/// modifiers, loops, external calls into another contract, and reverts.\ncontract Bank {\n    struct Account {\n        uint128 balance;   // packed with `frozen` in one slot\n        bool frozen;\n        string nickname;\n    }\n\n    address public owner;              // slot 0\n    uint96 public feeBps;              // slot 0, packed after owner\n    uint256 public totalDeposits;      // slot 1\n    mapping(address => uint256) public balances;   // slot 2\n    mapping(address => Account) public accounts;   // slot 3\n    uint256[] public history;          // slot 4\n    string public name;                // slot 5\n\n    event Deposited(address indexed who, uint256 amount);\n\n    error NotOwner(address caller);\n\n    modifier onlyOwner() {\n        if (msg.sender != owner) revert NotOwner(msg.sender);\n        _;\n    }\n\n    constructor(string memory _name) payable {\n        owner = msg.sender;\n        feeBps = 25;\n        name = _name;\n        balances[msg.sender] = msg.value;\n        totalDeposits = msg.value;\n    }\n\n    /// Internal call, so it compiles to a JUMP and the EVM depth never changes.\n    function _fee(uint256 amount) internal view returns (uint256) {\n        return (amount * feeBps) / 10000;\n    }\n\n    function _credit(address who, uint256 amount) internal {\n        uint256 fee = _fee(amount);\n        balances[who] += amount - fee;\n        totalDeposits += amount - fee;\n        history.push(amount);\n    }\n\n    function deposit() public payable {\n        _credit(msg.sender, msg.value);\n        emit Deposited(msg.sender, msg.value);\n    }\n\n    function setNickname(string memory nick) public {\n        accounts[msg.sender].nickname = nick;\n        accounts[msg.sender].balance = uint128(balances[msg.sender]);\n    }\n\n    function freeze(address who) public onlyOwner {\n        accounts[who].frozen = true;\n    }\n\n    /// A loop, so `next` has something to iterate over.\n    function sumHistory() public view returns (uint256 total) {\n        for (uint256 i = 0; i < history.length; i++) {\n            total += history[i];\n        }\n    }\n\n    function withdraw(uint256 amount) public {\n        require(balances[msg.sender] >= amount, \"insufficient balance\");\n        balances[msg.sender] -= amount;\n        totalDeposits -= amount;\n    }\n\n    /// Real external CALL, so a new EVM frame appears and `bt` has two levels.\n    function forward(address target, uint256 value) public returns (uint256) {\n        return Callee(target).receiveValue(value);\n    }\n\n    function boom() public pure {\n        revert(\"kaboom\");\n    }\n\n    function overflow(uint256 a, uint256 b) public pure returns (uint256) {\n        return a - b;   // panics 0x11 when b > a\n    }\n}\n\ncontract Callee {\n    uint256 public last;\n\n    function receiveValue(uint256 v) public returns (uint256) {\n        last = v;\n        return v * 2;\n    }\n}\n",
-    "breakpoints": [
-     {
-      "number": 1,
-      "file_id": 0,
-      "line": 46
-     }
-    ],
+    "breakpoints": [],
     "gas_by_line": {
      "0:46": 1234,
      "0:47": 88,
@@ -273048,7 +273051,7 @@
       {
        "pc": 66,
        "text": "REVERT",
-       "current": false,
+       "current": true,
        "jumpdest": false,
        "line": 0
       },
@@ -273153,7 +273156,7 @@
       {
        "pc": 81,
        "text": "PUSH1 0x49",
-       "current": true,
+       "current": false,
        "jumpdest": false,
        "line": 0
       },
@@ -274574,7 +274577,7 @@
        },
        {
         "index": 2,
-        "value": "0x7"
+        "value": "0x77"
        },
        {
         "index": 3,
@@ -276573,7 +276576,7 @@
         ]
        },
        {
-        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x7         label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
+        "text": "\u2502    004e DUP1          \u2502\u2502 2  0x77        label.\u2026      \u2502\u2502 0x0008: 08090a0b0c0d0e0f ........        \u2502\u2502   0+0   owner          0x000000000000000\u2026      \u2502",
         "runs": [
          [
           1,
@@ -276628,11 +276631,11 @@
           0
          ],
          [
-          3,
+          4,
           2
          ],
          [
-          9,
+          8,
           0
          ],
          [
@@ -278244,7 +278247,7 @@
       },
       {
        "index": 2,
-       "value": "0x7"
+       "value": "0x77"
       },
       {
        "index": 3,

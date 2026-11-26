@@ -1698,11 +1698,13 @@
      }
     },
     {
-     "command": "x/1xd 0x40",
+     "command": "x/4xb 0x40",
      "result": {
-      "error": "bad format '/1xd'; try x/32xb 0x40",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[cyan]0x0040[/cyan]: 00 00 00 00  [dim]free memory pointer[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -1729,11 +1731,13 @@
      }
     },
     {
-     "command": "x/4xu 0x40",
+     "command": "x/1d 0x40",
      "result": {
-      "error": "bad format '/4xu'; try x/32xb 0x40",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[cyan]0x0040[/cyan]: 0  [dim]free memory pointer[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -1760,11 +1764,13 @@
      }
     },
     {
-     "command": "x/4xo 0x40",
+     "command": "x/4dg 0x40",
      "result": {
-      "error": "bad format '/4xo'; try x/32xb 0x40",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[cyan]0x0040[/cyan]: 0 0 0 128  [dim]free memory pointer[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -1791,11 +1797,13 @@
      }
     },
     {
-     "command": "x/4xt 0x40",
+     "command": "x/4u 0x40",
      "result": {
-      "error": "bad format '/4xt'; try x/32xb 0x40",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[cyan]0x0040[/cyan]: 0 0 0 128  [dim]free memory pointer[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -1822,11 +1830,79 @@
      }
     },
     {
-     "command": "x/4xc 0x40",
+     "command": "x/4o 0x40",
      "result": {
-      "error": "bad format '/4xc'; try x/32xb 0x40",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[cyan]0x0040[/cyan]: 0o0 0o0 0o0 0o200  [dim]free memory pointer[/dim]"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29978754",
+      "gas_used": "182",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "96",
+      "mnemonic": "JUMPDEST",
+      "pc": "889",
+      "source_key": "Bank.sol",
+      "stack_len": "1",
+      "step": "1176",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "x/4t 0x40",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [
+       "[cyan]0x0040[/cyan]: 0b0 0b0 0b0 0b10000000  [dim]free memory pointer[/dim]"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29978754",
+      "gas_used": "182",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "96",
+      "mnemonic": "JUMPDEST",
+      "pc": "889",
+      "source_key": "Bank.sol",
+      "stack_len": "1",
+      "step": "1176",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "x/4c 0x40",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [
+       "[cyan]0x0040[/cyan]: ........ ........ ........ ........  [dim]free memory pointer[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -5861,6 +5937,39 @@
      }
     },
     {
+     "command": "b LOG2",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [
+       "Breakpoint 4 on every LOG2"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29978754",
+      "gas_used": "182",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "96",
+      "mnemonic": "JUMPDEST",
+      "pc": "889",
+      "source_key": "Bank.sol",
+      "stack_len": "1",
+      "step": "1176",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
      "command": "info breakpoints",
      "result": {
       "error": null,
@@ -5869,7 +5978,8 @@
        "[dim]Num Type     What[/dim]",
        "1   line     Bank.sol:53 if amount > 1",
        "2   line     Bank.sol:56 if totalDeposits > 100",
-       "3   line     Bank.sol:53 if nope > 1"
+       "3   line     Bank.sol:53 if nope > 1",
+       "4   opcode   LOG2"
       ],
       "mutated": false,
       "notice": null,
@@ -5967,7 +6077,8 @@
        "[dim]Num Type     What[/dim]",
        "1   line     Bank.sol:53 if amount > 1 hits 1",
        "2   line     Bank.sol:56 if totalDeposits > 100",
-       "3   line     Bank.sol:53 if nope > 1 hits 1 \\[condition failed: Undeclared identifier \"nope > 1\"]"
+       "3   line     Bank.sol:53 if nope > 1 hits 1 \\[condition failed: Undeclared identifier \"nope > 1\"]",
+       "4   opcode   LOG2"
       ],
       "mutated": false,
       "notice": null,
@@ -6034,16 +6145,37 @@
      }
     },
     {
-     "command": "finish",
+     "command": "c",
      "result": {
       "error": null,
       "event": {
-       "error": null,
-       "kind": "finished",
-       "ok": true
+       "kind": "paused",
+       "snapshot": {
+        "annotation": "",
+        "backtrace_len": "2",
+        "contract_name": "Bank",
+        "depth": "0",
+        "function": "Bank.deposit()",
+        "gas_refund": "0",
+        "gas_remaining": "29937746",
+        "gas_used": "41190",
+        "hit_breakpoints": [
+         4
+        ],
+        "line": "53",
+        "memory_size": "160",
+        "mnemonic": "LOG2",
+        "pc": "2482",
+        "source_key": "Bank.sol",
+        "stack_len": "6",
+        "step": "1719",
+        "stop_reason": "breakpoint"
+       }
       },
       "lines": [
-       "[green]program finished[/green]"
+       "[bold red]Breakpoint 4[/bold red], [bold cyan]Bank.deposit()[/bold cyan] at [green]Bank.sol:53[/green]",
+       "[dim]  53[/dim]          emit Deposited(msg.sender, msg.value);",
+       "[dim]pc 0x09b2  LOG2    sp 2->6  gas 29,937,746  step 1719[/dim]"
       ],
       "mutated": false,
       "notice": null,
@@ -6057,28 +6189,29 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
+      "gas_remaining": "29937746",
+      "gas_used": "41190",
       "hit_breakpoints": [
-       1,
-       3
+       4
       ],
       "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "memory_size": "160",
+      "mnemonic": "LOG2",
+      "pc": "2482",
       "source_key": "Bank.sol",
-      "stack_len": "2",
-      "step": "1660",
+      "stack_len": "6",
+      "step": "1719",
       "stop_reason": "breakpoint"
      }
     },
     {
      "command": "info logs",
      "result": {
-      "error": "the program is not running",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[dim]no events emitted yet in this frame[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -6091,28 +6224,165 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
+      "gas_remaining": "29937746",
+      "gas_used": "41190",
       "hit_breakpoints": [
-       1,
-       3
+       4
       ],
       "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "memory_size": "160",
+      "mnemonic": "LOG2",
+      "pc": "2482",
+      "source_key": "Bank.sol",
+      "stack_len": "6",
+      "step": "1719",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "stepi",
+     "result": {
+      "error": null,
+      "event": {
+       "kind": "paused",
+       "snapshot": {
+        "annotation": "",
+        "backtrace_len": "2",
+        "contract_name": "Bank",
+        "depth": "0",
+        "function": "Bank.deposit()",
+        "gas_refund": "0",
+        "gas_remaining": "29936365",
+        "gas_used": "42571",
+        "hit_breakpoints": [],
+        "line": "51",
+        "memory_size": "160",
+        "mnemonic": "JUMP",
+        "pc": "2483",
+        "source_key": "Bank.sol",
+        "stack_len": "2",
+        "step": "1720",
+        "stop_reason": "breakpoint"
+       }
+      },
+      "lines": [
+       "[bold cyan]Bank.deposit()[/bold cyan] at [green]Bank.sol:51[/green]",
+       "[dim]  51[/dim]      function deposit() public payable {",
+       "[dim]pc 0x09b3  JUMP    sp 6->2  gas 29,936,365  step 1720[/dim]"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": true
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "info logs",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [
+       "[cyan]Deposited(address,uint256)[/cyan] [dim]from 0x092c..7552[/dim]",
+       "    [dim]topic0[/dim] 0x2da466a7b24304f47e87fa2e1e5a81b9831ce54fec19055ce277ca2f39ba42c4",
+       "    [dim]topic1[/dim] 0x0000000000000000000000002000000000000000000000000000000000000002",
+       "    [dim]data  [/dim] 0x000000000000000000000000000000000000000000000000000000000000000a"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
+      "source_key": "Bank.sol",
+      "stack_len": "2",
+      "step": "1720",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "info frame",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [
+       "[cyan]depth         [/cyan] 0",
+       "[cyan]kind          [/cyan] call",
+       "[cyan]artifact      [/cyan] Bank",
+       "[cyan]is_static     [/cyan] False",
+       "[cyan]gas_remaining [/cyan] 29936365",
+       "[cyan]address       [/cyan] 0x092cac6db1de08ae9590c7528a5e050fea367552",
+       "[cyan]code_address  [/cyan] 0x092cac6db1de08ae9590c7528a5e050fea367552",
+       "[cyan]sender        [/cyan] 0x2000000000000000000000000000000000000002",
+       "[cyan]value         [/cyan] 10",
+       "[cyan]calldata      [/cyan] [bold yellow]0xd0e30db0[/bold yellow]",
+       "[cyan]internal      [/cyan] Bank.deposit()"
+      ],
+      "mutated": false,
+      "notice": null,
+      "quit": false,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
+      "source_key": "Bank.sol",
+      "stack_len": "2",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
     {
      "command": "info args",
      "result": {
-      "error": "the program is not running",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[bold cyan]deposit()[/bold cyan]",
+       "[dim](no arguments)[/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -6125,28 +6395,28 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
     {
      "command": "bt",
      "result": {
-      "error": "the program is not running",
+      "error": null,
       "event": null,
-      "lines": [],
+      "lines": [
+       "[bold yellow]->[/bold yellow] [dim]#0[/dim] [cyan]Bank.deposit()[/cyan] at [green]Bank.sol:51[/green]",
+       "   [dim]#1[/dim] [magenta]Bank[/magenta] at [green]pc 0x-1[/green] [dim][call depth=0][/dim]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
@@ -6159,19 +6429,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6195,32 +6462,35 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
     {
      "command": "c",
      "result": {
-      "error": "the program has finished",
-      "event": null,
-      "lines": [],
+      "error": null,
+      "event": {
+       "error": null,
+       "kind": "finished",
+       "ok": true
+      },
+      "lines": [
+       "[green]program finished[/green]"
+      ],
       "mutated": false,
       "notice": null,
       "quit": false,
-      "resumed": false
+      "resumed": true
      },
      "snapshot": {
       "annotation": "",
@@ -6229,19 +6499,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6263,19 +6530,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6297,19 +6561,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6331,19 +6592,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6365,19 +6623,16 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     },
@@ -6399,19 +6654,47 @@
       "depth": "0",
       "function": "Bank.deposit()",
       "gas_refund": "0",
-      "gas_remaining": "29937935",
-      "gas_used": "41001",
-      "hit_breakpoints": [
-       1,
-       3
-      ],
-      "line": "53",
-      "memory_size": "96",
-      "mnemonic": "CALLER",
-      "pc": "2405",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
       "source_key": "Bank.sol",
       "stack_len": "2",
-      "step": "1660",
+      "step": "1720",
+      "stop_reason": "breakpoint"
+     }
+    },
+    {
+     "command": "exit",
+     "result": {
+      "error": null,
+      "event": null,
+      "lines": [],
+      "mutated": false,
+      "notice": null,
+      "quit": true,
+      "resumed": false
+     },
+     "snapshot": {
+      "annotation": "",
+      "backtrace_len": "2",
+      "contract_name": "Bank",
+      "depth": "0",
+      "function": "Bank.deposit()",
+      "gas_refund": "0",
+      "gas_remaining": "29936365",
+      "gas_used": "42571",
+      "hit_breakpoints": [],
+      "line": "51",
+      "memory_size": "160",
+      "mnemonic": "JUMP",
+      "pc": "2483",
+      "source_key": "Bank.sol",
+      "stack_len": "2",
+      "step": "1720",
       "stop_reason": "breakpoint"
      }
     }
@@ -6427,19 +6710,16 @@
      "depth": "0",
      "function": "Bank.deposit()",
      "gas_refund": "0",
-     "gas_remaining": "29937935",
-     "gas_used": "41001",
-     "hit_breakpoints": [
-      1,
-      3
-     ],
-     "line": "53",
-     "memory_size": "96",
-     "mnemonic": "CALLER",
-     "pc": "2405",
+     "gas_remaining": "29936365",
+     "gas_used": "42571",
+     "hit_breakpoints": [],
+     "line": "51",
+     "memory_size": "160",
+     "mnemonic": "JUMP",
+     "pc": "2483",
      "source_key": "Bank.sol",
      "stack_len": "2",
-     "step": "1660",
+     "step": "1720",
      "stop_reason": "breakpoint"
     },
     "listing": [],
@@ -6514,6 +6794,7 @@
       "b Bank.sol:53 if amount > 1": false,
       "b Bank.sol:53 if nope > 1": false,
       "b Bank.sol:56 if totalDeposits > 100": false,
+      "b LOG2": false,
       "backtrace": false,
       "bogusop(1)": false,
       "brekapoint 12": false,
@@ -6535,11 +6816,11 @@
       "display owner": false,
       "display totalDeposits": false,
       "down": false,
+      "exit": false,
       "f 0": false,
       "find": false,
       "find 6052": false,
       "find zz": false,
-      "finish": false,
       "frame": false,
       "frame 0": false,
       "frame 9": false,
@@ -6630,6 +6911,7 @@
       "sig deposit": false,
       "sig deposit(uint256)": false,
       "sload($storage[0])": true,
+      "stepi": false,
       "undisplay": false,
       "undisplay 1": false,
       "undisplay zz": false,
@@ -6640,14 +6922,16 @@
       "why x": false,
       "x": false,
       "x bad": false,
-      "x/1xd 0x40": false,
+      "x/1d 0x40": false,
       "x/2xb": false,
       "x/2xh 0x40": false,
       "x/32xb 0x40": false,
-      "x/4xc 0x40": false,
-      "x/4xo 0x40": false,
-      "x/4xt 0x40": false,
-      "x/4xu 0x40": false,
+      "x/4c 0x40": false,
+      "x/4dg 0x40": false,
+      "x/4o 0x40": false,
+      "x/4t 0x40": false,
+      "x/4u 0x40": false,
+      "x/4xb 0x40": false,
       "x/4xw 0x80": false,
       "x/4xz 0": false,
       "x/8xg 0x40": false,
@@ -6814,6 +7098,48 @@
       {
        "error": "Undeclared identifier \"0x80\"",
        "expression": "0x80",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
+       "keep": false,
+       "want_bool": false
+      },
+      {
+       "error": "Undeclared identifier \"0x40\"",
+       "expression": "0x40",
        "keep": false,
        "want_bool": false
       },
