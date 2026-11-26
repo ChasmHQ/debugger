@@ -148,6 +148,10 @@ pub fn int_base(text: &str, base: u32) -> Result<BigInt, String> {
 }
 
 /// `int(text, 0)` as the cheats use it (decimal, `0x`, `0o`, `0b`, signs, underscores).
+///
+/// Python's base-0 rules are not "strip the prefix": a decimal literal may not carry a
+/// leading zero unless every digit is zero (`"010"` fails, `"00"` is 0), and one
+/// underscore right after a base prefix is allowed (`"0x_1"` is 1, `"0x_"` fails).
 pub fn int_base0(text: &str) -> Result<BigInt, String> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -167,9 +171,15 @@ pub fn int_base0(text: &str) -> Result<BigInt, String> {
     } else {
         (10, rest)
     };
+    let digits = if base == 10 { digits } else { digits.strip_prefix('_').unwrap_or(digits) };
+    if base == 10 {
+        let bare: Vec<char> = digits.chars().filter(|character| *character != '_').collect();
+        if bare.len() > 1 && bare[0] == '0' && bare.iter().any(|character| *character != '0') {
+            return Err(invalid_literal(text, 0));
+        }
+    }
     let value = parse_digits(digits, base).ok_or_else(|| invalid_literal(text, 0))?;
-    let signed = BigInt::from_biguint(if negative { Sign::Minus } else { Sign::Plus }, value);
-    Ok(signed)
+    Ok(BigInt::from_biguint(if negative { Sign::Minus } else { Sign::Plus }, value))
 }
 
 fn parse_digits(digits: &str, base: u32) -> Option<BigUint> {

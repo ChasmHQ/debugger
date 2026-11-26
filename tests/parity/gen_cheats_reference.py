@@ -491,6 +491,10 @@ def main() -> None:
         call_signature("parseInt(string)", [str(2**255)])
         call_signature("parseInt(string)", [str(-2**255 - 1)])
         call_signature("parseUint(string)", ["-1"])
+        for text in ["010", "00", "0", "0x1f", "0b_1", "0o_7", "0x_1", "0x_", "0_1", "1_0", "-010", "+0x10", " 12 "]:
+            call_signature("parseUint(string)", [text])
+        for text in ["010", "0x_", "0_1"]:
+            call_signature("parseInt(string)", [text])
         call_signature("parseBool(string)", ["x"])
         call_signature("parseAddress(string)", ["0xnope"])
         call_signature("parseAddress(string)", ["0xcafe"])
@@ -658,6 +662,12 @@ def main() -> None:
             ("stopPrank", b""),
             ("nope", b""),
             ("getLabel", abi_encode(["string"], ["unlabeled:0x" + "11" * 20])),
+            # `split` is the one name with an unambiguous array return, so it is what
+            # exercises Python's `str(list)` rendering; `sign` covers several returns.
+            ("split", abi_encode(["string[]"], [["a", "b"]])),
+            ("split", abi_encode(["string[]"], [["a"]])),
+            ("split", abi_encode(["string[]"], [[]])),
+            ("sign", abi_encode(["uint8", "bytes32", "bytes32"], [27, b"\x11" * 32, b"\x22" * 32])),
         ]:
             try:
                 rendered = format_cheat_result(name, output)

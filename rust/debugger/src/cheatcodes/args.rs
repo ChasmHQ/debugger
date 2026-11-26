@@ -13,7 +13,7 @@ use crate::abi::{AbiType, AbiValue};
 
 use super::abi as strict_abi;
 use super::registry::{CheatError, CheatSpec, spec_by_name, specs_by_name};
-use super::util::{address_array, bigint_from_word, canonical_address, fromhex, hex_lower, int_base, str_repr, word_from_bigint};
+use super::util::{address_array, bigint_from_word, bytes_repr, canonical_address, fromhex, hex_lower, int_base, str_repr, word_from_bigint};
 
 const ETHER_UNITS: [(&str, u64); 5] = [
     ("wei", 1),
@@ -352,15 +352,35 @@ pub fn format_cheat_result(name: &str, output: &[u8]) -> Result<String, CheatErr
 }
 
 /// Python's `str(value)` for one decoded ABI value.
+///
+/// `format_cheat_result` renders a top-level bytes value with `.hex()` but a list with
+/// `str()`, which prints a tuple and each `bytes` inside it as a `b'...'` repr.
 fn py_str(value: &AbiValue) -> String {
+    render_value(value, false)
+}
+
+fn render_value(value: &AbiValue, nested: bool) -> String {
     match value {
         AbiValue::Uint(word) => word.to_string(),
         AbiValue::Int(word, bits) => bigint_from_word(*word, *bits).to_string(),
         AbiValue::Bool(true) => "True".to_string(),
         AbiValue::Bool(false) => "False".to_string(),
-        AbiValue::Address(bytes) => format!("0x{}", hex_lower(bytes)),
-        AbiValue::FixedBytes(bytes) | AbiValue::Bytes(bytes) => hex_lower(bytes),
-        AbiValue::Text(text) => text.clone(),
-        AbiValue::Array(items) | AbiValue::Tuple(items) => format!("[{}]", items.iter().map(py_str).collect::<Vec<_>>().join(", ")),
+        AbiValue::Address(bytes) => {
+            // eth_abi hands Python a hex string, so a nested address is repr'd with quotes.
+            let text = format!("0x{}", hex_lower(bytes));
+            if nested { str_repr(&text) } else { text }
+        }
+        AbiValue::FixedBytes(bytes) | AbiValue::Bytes(bytes) => {
+            if nested { bytes_repr(bytes) } else { hex_lower(bytes) }
+        }
+        AbiValue::Text(text) => {
+            if nested { str_repr(text) } else { text.clone() }
+        }
+        AbiValue::Array(items) | AbiValue::Tuple(items) => {
+            let rendered: Vec<String> = items.iter().map(|item| render_value(item, true)).collect();
+            // Python prints a one-element tuple with a trailing comma.
+            if rendered.len() == 1 { format!("({},)", rendered[0]) } else { format!("({})", rendered.join(", ")) }
+        }
     }
 }
+
