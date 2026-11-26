@@ -45,6 +45,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `protocol.json` | every `web/protocol.py` validator over valid and invalid inputs (81 cases, including character-vs-byte text bounds and 2**256-1 words), bounded `json_value` conversion (truncation, big integers, depth), and the JSONL loop of `web_service.serve`: duplicate keys, NaN/Infinity, an empty line, oversize-line draining and shutdown | `tests/parity/gen_protocol_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
+| `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
 
@@ -60,6 +61,7 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_evaluate_reference.py
 .venv/Scripts/python.exe tests/parity/gen_evaluator_reference.py
 .venv/Scripts/python.exe tests/parity/gen_protocol_reference.py
+.venv/Scripts/python.exe tests/parity/gen_cli_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -82,6 +84,7 @@ the Rust port has to follow or the change needs to be justified.
 | `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine: full `_sync_breakpoints`, write/read watchpoints, console host calls, `break_at_*`/`watch_*`, deployments; `live.json` and `flow.json` match |
 | `compile/importer.py` | `rust/debugger/src/importer.rs` | build-info import, exercised by the flow gate |
 | `cheatcodes/console.py` | `rust/debugger/src/console_log.rs` | console.log table and strict decoding |
+| `cheatcodes/` (registry, cheats, assertions, convert, env, wallet, args) | `rust/debugger/src/cheatcodes/` | ported; 229/229 selectors called by `cheats.json`, full state compared after every call |
 | `evaluate/evaluator.py`, `compile/solc.py` | `rust/debugger/src/evaluate/evaluator.rs`, `compile/solc.rs` | compile, probe, cache, decode; gated end to end |
 | `evaluate/` host glue | `rust/debugger/src/evaluate/host.rs` | engine host, local bindings, the breakpoint-condition hook |
 | `web/protocol.py`, `web_service.py` framing | `rust/debugger/src/web/` | validators and the JSONL loop, gated; the driver-backed service is next |
@@ -178,6 +181,50 @@ each mutant. Two survive and are recorded rather than hidden: dropping the contr
 when installing engine breakpoints only adds engine pauses that `_breakpoint_hits` filters
 anyway (no visible difference, a performance detail), and the MSTORE8 write width is not
 exercised because Bank has no MSTORE8.
+
+## Known gaps (not yet 1:1)
+
+Recorded rather than hidden. Each is either outside the recorded corpus or a deliberate
+bound on this pass:
+
+- **Cheatcodes, BIP-39:** only the English wordlist is embedded, so a valid non-English
+  mnemonic reports Python's "Language not detected" message instead of deriving, and
+  NFKD normalisation is identity-only.
+- **Cheatcodes, arguments:** only literal bool/int/text `CheatArg`s are modelled; an
+  argument that is itself an evaluated array or bytes expression is not.
+- **Cheatcodes, formatting:** `format_cheat_result` renders a list's bytes as hex rather
+  than Python's `str(list)` repr; scalar results match.
+- **Cheatcodes, `int(text, 0)`:** Python rejects decimal leading zeros (`"010"`); the
+  Rust helper accepts them. Not in the corpus.
+- **Cheatcodes, overflow text:** `EngineHost`'s u64 conversions use a guessed
+  `OverflowError` message; the fake host stores unbounded ints like Python's fake.
+- **Cheatcodes, Unicode:** case/strip follow Rust, not Python, semantics (ASCII corpus).
+- **`json_value` bytes:** the Rust port converts byte payloads in the driver layer, so
+  the protocol gate's corpus is JSON-only; the bytes→hex step is the driver's to prove.
+- **CLI execution:** parsing, `--help` and the parser's error lines are gated; the
+  subcommand runners (`run`, `compile`, `replay`, `fork`, `mcp`) are not ported yet, so
+  `cli.rs` stops at a parsed command line.
+- **Commands, provenance:** `session/provenance.py` is not ported. `provenance on|off|status`
+  keeps a command-layer counter, `why` always reports `nothing recorded`, and `info frame`
+  never prints an estimates line (the counter is fork-only and 0 in every driven run).
+- **Commands, console errors:** the engine's finished record has no error/traceback, so a
+  script target that raised in Python prints "the program finished with a failed
+  transaction" instead, and the command layer records `ok=true, error=null` for a run
+  driven to the end (including a reverted transaction).
+- **Commands, seams:** `commands/processor.rs` reaches the evaluator, cheatcodes,
+  assembly, restart and clipboard through traits. The differential corpus feeds recorded
+  stubs; `LiveEvaluator` is the real adapter over `evaluate::host`, and the TUI/CLI wire
+  the rest. `RestartFactory` receives `Option<Vec<String>>` because Python keeps the
+  retained argv across calls (`run 0x..` then bare `r`).
+- **Commands, finished state:** `run_finished` is `session.finished.is_some() &&
+  !session.is_paused()`, because the session keeps the engine's last `Finished` while a
+  later transaction is paused.
+- **Commands, copies:** `commands/values::plain` does not expand Rich `:emoji:` codes; no
+  command output contains one.
+- **Commands, decode limits:** `decode::StorageDecoder` is exact for the Bank layout
+  (packed uints/address/bool/bytesN/string/dynamic arrays/structs); `intN` outside
+  ±2**127 renders incorrectly, and `decode_calldata` falls back to "signature with no
+  arguments" for tuples and nested dynamic arrays that Python decodes.
 
 ## Verification gates
 

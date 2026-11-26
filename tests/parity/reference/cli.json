@@ -1,0 +1,182 @@
+{
+ "cases": [
+  {
+   "args": [],
+   "code": 2,
+   "stderr": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\nchasm: error: the following arguments are required: command\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\n\nA gdb-style interactive Solidity/EVM debugger.\n\npositional arguments:\n  {run,compile,doctor,mcp,replay,fork}\n    run                 debug a Python script that drives web3\n    compile             compile contracts and report what chasm sees\n    doctor              report the compiler, runtimes and caches chasm found here\n    mcp                 run the MCP server for AI clients (stdio transport)\n    replay              debug a local mainnet replay\n    fork                debug a local mainnet fork\n\noptions:\n  -h, --help            show this help message and exit\n",
+   "stdout_blocks": [
+    "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\n\nA gdb-style interactive Solidity/EVM debugger.\n\npositional arguments:\n  {run,compile,doctor,mcp,replay,fork}\n    run                 debug a Python script that drives web3\n    compile             compile contracts and report what chasm sees\n    doctor              report the compiler, runtimes and caches chasm found here\n    mcp                 run the MCP server for AI clients (stdio transport)\n    replay              debug a local mainnet replay\n    fork                debug a local mainnet fork\n\noptions:\n  -h, --help            show this help message and exit\n"
+   ]
+  },
+  {
+   "args": [
+    "-h"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\n\nA gdb-style interactive Solidity/EVM debugger.\n\npositional arguments:\n  {run,compile,doctor,mcp,replay,fork}\n    run                 debug a Python script that drives web3\n    compile             compile contracts and report what chasm sees\n    doctor              report the compiler, runtimes and caches chasm found here\n    mcp                 run the MCP server for AI clients (stdio transport)\n    replay              debug a local mainnet replay\n    fork                debug a local mainnet fork\n\noptions:\n  -h, --help            show this help message and exit\n",
+   "stdout_blocks": [
+    "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\n\nA gdb-style interactive Solidity/EVM debugger.\n\npositional arguments:\n  {run,compile,doctor,mcp,replay,fork}\n    run                 debug a Python script that drives web3\n    compile             compile contracts and report what chasm sees\n    doctor              report the compiler, runtimes and caches chasm found here\n    mcp                 run the MCP server for AI clients (stdio transport)\n    replay              debug a local mainnet replay\n    fork                debug a local mainnet fork\n\noptions:\n  -h, --help            show this help message and exit\n"
+   ]
+  },
+  {
+   "args": [
+    "bogus"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\nchasm: error: argument command: invalid choice: 'bogus' (choose from 'run', 'compile', 'doctor', 'mcp', 'replay', 'fork')\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "run"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm run [options] SCRIPT [script args...]\nchasm run: error: the following arguments are required: script, args\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "compile"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm compile [-h] [--solc SOLC] [--solc-binary PATH] [-y] [--no-install] [--no-cache]\n                     [--force]\n                     contracts\nchasm compile: error: the following arguments are required: contracts\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "doctor",
+    "extra"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\nchasm: error: unrecognized arguments: extra\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "run",
+    "--nope",
+    "x"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\nchasm: error: unrecognized arguments: --nope\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "mcp",
+    "extra"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm [-h] {run,compile,doctor,mcp,replay,fork} ...\nchasm: error: unrecognized arguments: extra\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "replay",
+    "--offline"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm replay [-h] [--offline BUNDLE] [--capture PATH] [--rpc-env RPC_ENV] [-c CONTRACTS]\n                    [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\n                    [tx_hash]\nchasm replay: error: argument --offline: expected one argument\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "fork"
+   ],
+   "code": 2,
+   "stderr": "usage: chasm fork [-h] --block BLOCK [--to TO] [--from CALLER] [--data DATA] [--value VALUE]\n                  [--gas GAS] [--gas-price GAS_PRICE] [--nonce NONCE] [--rpc-env RPC_ENV]\n                  [-c CONTRACTS] [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\nchasm fork: error: the following arguments are required: --block\n",
+   "stdout": "",
+   "stdout_blocks": []
+  },
+  {
+   "args": [
+    "run",
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm run [options] SCRIPT [script args...]\n\npositional arguments:\n  script                a web3 .py driver script, or a Foundry .sol test to debug\n  args                  arguments passed to the script\n\noptions:\n  -h, --help            show this help message and exit\n  -c CONTRACTS, --contracts CONTRACTS\n                        directory of .sol sources (default: ./contracts)\n  --solc SOLC           solc version to compile with\n  --solc-binary PATH    use this solc executable instead of downloading one (env: CHASM_SOLC)\n  --console             plain text frontend instead of the TUI\n  --optimize            compile with the optimizer on (degrades source maps; not recommended)\n  --no-mouse            disable mouse reporting, handing text selection back to the terminal\n  -x CMD, --exec CMD    run a debugger command at startup; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n  -m MATCH, --match MATCH\n                        (.sol tests) substring of the test function to debug\n  --match-contract MATCH_CONTRACT\n                        (.sol tests) substring of the test contract to debug\n  -y, --yes             assume yes: write foundry.toml and install missing libraries without\n                        prompting\n  --no-install          never fetch a library; fail if an import is not already on disk\n  --no-cache            write nothing: no build cache, no out/ artifacts\n  --force               recompile even if the cache has this build\n\nOptions must come BEFORE the script; everything after it is passed to the script.\n",
+   "stdout_blocks": [
+    "usage: chasm run [options] SCRIPT [script args...]\n\npositional arguments:\n  script                a web3 .py driver script, or a Foundry .sol test to debug\n  args                  arguments passed to the script\n\noptions:\n  -h, --help            show this help message and exit\n  -c CONTRACTS, --contracts CONTRACTS\n                        directory of .sol sources (default: ./contracts)\n  --solc SOLC           solc version to compile with\n  --solc-binary PATH    use this solc executable instead of downloading one (env: CHASM_SOLC)\n  --console             plain text frontend instead of the TUI\n  --optimize            compile with the optimizer on (degrades source maps; not recommended)\n  --no-mouse            disable mouse reporting, handing text selection back to the terminal\n  -x CMD, --exec CMD    run a debugger command at startup; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n  -m MATCH, --match MATCH\n                        (.sol tests) substring of the test function to debug\n  --match-contract MATCH_CONTRACT\n                        (.sol tests) substring of the test contract to debug\n  -y, --yes             assume yes: write foundry.toml and install missing libraries without\n                        prompting\n  --no-install          never fetch a library; fail if an import is not already on disk\n  --no-cache            write nothing: no build cache, no out/ artifacts\n  --force               recompile even if the cache has this build\n\nOptions must come BEFORE the script; everything after it is passed to the script.\n"
+   ]
+  },
+  {
+   "args": [
+    "compile",
+    "-h"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm compile [-h] [--solc SOLC] [--solc-binary PATH] [-y] [--no-install] [--no-cache]\n                     [--force]\n                     contracts\n\npositional arguments:\n  contracts           directory or file of .sol sources\n\noptions:\n  -h, --help          show this help message and exit\n  --solc SOLC\n  --solc-binary PATH\n  -y, --yes           assume yes: write foundry.toml and install missing libraries without\n                      prompting\n  --no-install        never fetch a library; fail if an import is not already on disk\n  --no-cache          write nothing: no build cache, no out/ artifacts\n  --force             recompile even if the cache has this build\n",
+   "stdout_blocks": [
+    "usage: chasm compile [-h] [--solc SOLC] [--solc-binary PATH] [-y] [--no-install] [--no-cache]\n                     [--force]\n                     contracts\n\npositional arguments:\n  contracts           directory or file of .sol sources\n\noptions:\n  -h, --help          show this help message and exit\n  --solc SOLC\n  --solc-binary PATH\n  -y, --yes           assume yes: write foundry.toml and install missing libraries without\n                      prompting\n  --no-install        never fetch a library; fail if an import is not already on disk\n  --no-cache          write nothing: no build cache, no out/ artifacts\n  --force             recompile even if the cache has this build\n"
+   ]
+  },
+  {
+   "args": [
+    "doctor",
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm doctor [-h]\n\noptions:\n  -h, --help  show this help message and exit\n",
+   "stdout_blocks": [
+    "usage: chasm doctor [-h]\n\noptions:\n  -h, --help  show this help message and exit\n"
+   ]
+  },
+  {
+   "args": [
+    "mcp",
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm mcp [-h] [--timeout TIMEOUT]\n\nRun chasm as a Model Context Protocol server over stdio. An MCP client starts/steps debug sessions\nand reads structured, windowed state \u2014 see docs/mcp.md for the tool list and client configuration.\n\noptions:\n  -h, --help         show this help message and exit\n  --timeout TIMEOUT  seconds to wait for the target to reach contract code (default: 120)\n",
+   "stdout_blocks": [
+    "usage: chasm mcp [-h] [--timeout TIMEOUT]\n\nRun chasm as a Model Context Protocol server over stdio. An MCP client starts/steps debug sessions\nand reads structured, windowed state \u2014 see docs/mcp.md for the tool list and client configuration.\n\noptions:\n  -h, --help         show this help message and exit\n  --timeout TIMEOUT  seconds to wait for the target to reach contract code (default: 120)\n"
+   ]
+  },
+  {
+   "args": [
+    "replay",
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm replay [-h] [--offline BUNDLE] [--capture PATH] [--rpc-env RPC_ENV] [-c CONTRACTS]\n                    [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\n                    [tx_hash]\n\npositional arguments:\n  tx_hash               mined transaction hash\n\noptions:\n  -h, --help            show this help message and exit\n  --offline BUNDLE      replay a saved capture without RPC\n  --capture PATH        save the validated baseline and witness\n  --rpc-env RPC_ENV     environment variable containing the read-only RPC URL\n  -c CONTRACTS, --contracts CONTRACTS\n                        exact compiler build-info file or directory\n  --console             use the standard plain text frontend\n  --no-mouse            disable TUI mouse reporting\n  -x CMD, --exec CMD    startup debugger command; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n",
+   "stdout_blocks": [
+    "usage: chasm replay [-h] [--offline BUNDLE] [--capture PATH] [--rpc-env RPC_ENV] [-c CONTRACTS]\n                    [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\n                    [tx_hash]\n\npositional arguments:\n  tx_hash               mined transaction hash\n\noptions:\n  -h, --help            show this help message and exit\n  --offline BUNDLE      replay a saved capture without RPC\n  --capture PATH        save the validated baseline and witness\n  --rpc-env RPC_ENV     environment variable containing the read-only RPC URL\n  -c CONTRACTS, --contracts CONTRACTS\n                        exact compiler build-info file or directory\n  --console             use the standard plain text frontend\n  --no-mouse            disable TUI mouse reporting\n  -x CMD, --exec CMD    startup debugger command; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n"
+   ]
+  },
+  {
+   "args": [
+    "fork",
+    "--help"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "usage: chasm fork [-h] --block BLOCK [--to TO] [--from CALLER] [--data DATA] [--value VALUE]\n                  [--gas GAS] [--gas-price GAS_PRICE] [--nonce NONCE] [--rpc-env RPC_ENV]\n                  [-c CONTRACTS] [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\n\noptions:\n  -h, --help            show this help message and exit\n  --block BLOCK         fork block number\n  --to TO               driver transaction recipient\n  --from CALLER         driver transaction sender\n  --data DATA           driver calldata hex\n  --value VALUE         driver value in wei\n  --gas GAS             driver gas limit\n  --gas-price GAS_PRICE\n                        driver gas price in wei; required\n  --nonce NONCE         driver sender nonce\n  --rpc-env RPC_ENV     environment variable containing the read-only RPC URL\n  -c CONTRACTS, --contracts CONTRACTS\n                        exact compiler build-info file or directory\n  --console             use the standard plain text frontend\n  --no-mouse            disable TUI mouse reporting\n  -x CMD, --exec CMD    startup debugger command; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n",
+   "stdout_blocks": [
+    "usage: chasm fork [-h] --block BLOCK [--to TO] [--from CALLER] [--data DATA] [--value VALUE]\n                  [--gas GAS] [--gas-price GAS_PRICE] [--nonce NONCE] [--rpc-env RPC_ENV]\n                  [-c CONTRACTS] [--console] [--no-mouse] [-x CMD] [--timeout TIMEOUT]\n\noptions:\n  -h, --help            show this help message and exit\n  --block BLOCK         fork block number\n  --to TO               driver transaction recipient\n  --from CALLER         driver transaction sender\n  --data DATA           driver calldata hex\n  --value VALUE         driver value in wei\n  --gas GAS             driver gas limit\n  --gas-price GAS_PRICE\n                        driver gas price in wei; required\n  --nonce NONCE         driver sender nonce\n  --rpc-env RPC_ENV     environment variable containing the read-only RPC URL\n  -c CONTRACTS, --contracts CONTRACTS\n                        exact compiler build-info file or directory\n  --console             use the standard plain text frontend\n  --no-mouse            disable TUI mouse reporting\n  -x CMD, --exec CMD    startup debugger command; repeatable\n  --timeout TIMEOUT     seconds to wait for the first stop\n"
+   ]
+  }
+ ]
+}

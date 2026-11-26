@@ -472,15 +472,23 @@ pub fn parse(argv: &[String]) -> Result<ParsedLine, CliError> {
                 index += 1;
                 continue;
             }
-            let Some(value) = argv.get(index + 1) else {
-                return Err(CliError {
-                    usage: command_usage(spec),
-                    message: format!("chasm {}: error: argument {}: expected one argument", spec.name, argument),
-                    exit: 2,
-                });
+            // `--opt=value` is argparse's other spelling.
+            let inline = argument.split_once('=').map(|(_, value)| value.to_string());
+            let (value, advance) = match inline {
+                Some(value) => (value, 1),
+                None => {
+                    let Some(value) = argv.get(index + 1) else {
+                        return Err(CliError {
+                            usage: command_usage(spec),
+                            message: format!("chasm {}: error: argument {}: expected one argument", spec.name, argument.split('=').next().unwrap_or(argument)),
+                            exit: 2,
+                        });
+                    };
+                    (value.clone(), 2)
+                }
             };
-            parsed.values.entry(option.dest.to_string()).or_default().push(value.clone());
-            index += 2;
+            parsed.values.entry(option.dest.to_string()).or_default().push(value);
+            index += advance;
             continue;
         }
         if argument.starts_with('-') && argument != "-" {
@@ -502,27 +510,34 @@ pub fn parse(argv: &[String]) -> Result<ParsedLine, CliError> {
         }
         index += 1;
     }
-    if !extras.is_empty() {
-        return Err(CliError {
-            usage: command_usage(spec),
-            message: format!("chasm {}: error: unrecognized arguments: {}", spec.name, extras.join(" ")),
-            exit: 2,
-        });
-    }
-    // Required options and positionals, in argparse's wording.
+    // A missing required argument is reported before the leftovers, and in the order
+    // the actions were declared: `run` with nothing positional left lists
+    // `script, args`. Argparse's REMAINDER matches an empty tail once any positional
+    // was consumed, so `run script.py` is complete and `run --console` is not.
     let mut missing = Vec::new();
+    if parsed.positionals.is_empty() {
+        for positional in spec.positionals.iter().filter(|positional| positional.nargs != Nargs::Optional) {
+            missing.push(positional.metavar.to_string());
+        }
+    }
     for option in spec.options {
         if option.required && !parsed.values.contains_key(option.dest) {
             missing.push(format!("--{}", option.long.trim_start_matches('-')));
         }
     }
-    if spec.positionals.first().is_some_and(|first| first.nargs == Nargs::One) && parsed.positionals.is_empty() {
-        missing.push(spec.positionals[0].metavar.to_string());
-    }
     if !missing.is_empty() {
         return Err(CliError {
             usage: command_usage(spec),
             message: format!("chasm {}: error: the following arguments are required: {}", spec.name, missing.join(", ")),
+            exit: 2,
+        });
+    }
+    if !extras.is_empty() {
+        // argparse hands leftovers back to the top-level parser, so the message names
+        // `chasm`, not the subcommand.
+        return Err(CliError {
+            usage: main_usage(),
+            message: format!("chasm: error: unrecognized arguments: {}", extras.join(" ")),
             exit: 2,
         });
     }
