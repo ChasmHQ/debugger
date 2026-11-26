@@ -45,6 +45,9 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `protocol.json` | every `web/protocol.py` validator over valid and invalid inputs (81 cases, including character-vs-byte text bounds and 2**256-1 words), bounded `json_value` conversion (truncation, big integers, depth), and the JSONL loop of `web_service.serve`: duplicate keys, NaN/Infinity, an empty line, oversize-line draining and shutdown | `tests/parity/gen_protocol_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
+| `cheats.json` | 337 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format, and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
+| `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
+| `tui_app.json` | 6 cases, 83 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the 60x16 minimum, the `-x` queue and the palette: every styled cell, cursor, focus, prompt/history, pane scroll/anchor/subtitle and selection (673k cells; the palette overlay is an asserted, recorded exclusion) | `tests/parity/gen_tui_app_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
@@ -62,6 +65,9 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_evaluator_reference.py
 .venv/Scripts/python.exe tests/parity/gen_protocol_reference.py
 .venv/Scripts/python.exe tests/parity/gen_cli_reference.py
+.venv/Scripts/python.exe tests/parity/gen_cheats_reference.py
+.venv/Scripts/python.exe tests/parity/gen_command_transcripts.py
+.venv/Scripts/python.exe tests/parity/gen_tui_app_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -210,6 +216,25 @@ bound on this pass:
 - **Cheatcodes, Unicode:** case/strip follow Rust, not Python, semantics (ASCII corpus).
 - **`json_value` bytes:** the Rust port converts byte payloads in the driver layer, so
   the protocol gate's corpus is JSON-only; the bytes→hex step is the driver's to prove.
+- **TUI, palette overlay:** open/close, active screen, focus and query are exact and
+  every cell outside the palette widget matches, but the overlay box itself is not
+  painted (it is a recorded, asserted exclusion). Fuzzy filtering, list rendering and
+  Enter-to-run are not ported.
+- **TUI, toasts:** `CommandResult.notice` is stored but no Textual Toast widget is
+  rendered; the reference runs with notifications disabled.
+- **TUI, worker model:** the terminal driver runs commands synchronously. It draws
+  `running ...` before a blocking command, but the Textual worker keeps repainting
+  during `continue`; state at command boundaries is identical.
+- **TUI, input and mouse:** long-value horizontal scrolling, cut/paste, input-internal
+  selection, exact word-motion regex edges, live drag highlight, scrollbar track clicks
+  and cross-widget selection are not implemented (scripted keys, wheel and a
+  release-time drag highlight are gated).
+- **TUI, character width:** the compositor assumes one-cell characters; wide CJK/emoji
+  content would misalign (the gated corpus is single-cell).
+- **TUI, cursor:** Textual's `app.cursor_position` is stale until the input value
+  changes, so the gate compares `prompt.cursor_screen_offset`; both values are recorded.
+- **TUI, real terminal:** only `TestBackend` and compilation of the Crossterm driver are
+  verified; no ConPTY/PTY smoke test was run in this pass.
 - **CLI execution:** parsing, `--help` and the parser's error lines are gated; the
   subcommand runners (`run`, `compile`, `replay`, `fork`, `mcp`) are not ported yet, so
   `cli.rs` stops at a parsed command line.
