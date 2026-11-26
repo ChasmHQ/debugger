@@ -689,7 +689,7 @@ pub fn read_text_file(path: &str) -> io::Result<String> {
 ///
 /// Only the parts a path can reach are reproduced: quote choice, backslash escapes,
 /// the three named control escapes, and `\xNN` for the rest of ASCII's controls.
-fn python_repr(text: &str) -> String {
+pub fn python_repr(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
     let mut out = String::with_capacity(text.len() + 2);
     out.push(quote);
@@ -715,11 +715,284 @@ fn python_repr(text: &str) -> String {
 
 /// Python's `str.isspace()` (and `\s`): Unicode White_Space plus the four
 /// information separators, which Rust's `char::is_whitespace` excludes.
-fn is_python_space(ch: char) -> bool {
+pub fn is_python_space(ch: char) -> bool {
     ch.is_whitespace() || matches!(ch, '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{1f}')
 }
 
 /// Python's `str.strip()` with no argument.
-fn python_strip(text: &str) -> &str {
+pub fn python_strip(text: &str) -> &str {
     text.trim_matches(is_python_space)
+}
+
+// ======================================================================
+// argument coercion, the `x` grammar, and the opcode table
+// ======================================================================
+
+/// Python's `_count`: the first argument when it is all digits, else 1.
+///
+/// `"3"` counts; `"0x3"` does not, exactly as `str.isdigit()` decides it. A value wider
+/// than `i64` saturates rather than wrapping, which is the closest a counted resume can
+/// get to Python's unbounded loop.
+pub fn count(args: &[String]) -> i64 {
+    match args.first() {
+        Some(first) if !first.is_empty() && first.chars().all(|character| character.is_ascii_digit()) => {
+            first.parse::<i64>().unwrap_or(i64::MAX)
+        }
+        _ => 1,
+    }
+}
+
+/// Python's `int(text, 0)`, with the reference's own error text on failure.
+///
+/// Accepts a sign, `0x`/`0o`/`0b` prefixes, and underscores between digits. Python's
+/// base-0 rule that a leading zero is octal (and `010` is therefore invalid) is kept.
+pub fn integer(text: &str, verb: &str) -> Result<i64, crate::commands::result::CmdError> {
+    parse_python_int(text)
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or_else(|| crate::commands::result::CmdError::Session(format!("{verb}: {} is not a number", python_repr(text))))
+}
+
+fn parse_python_int(text: &str) -> Option<i128> {
+    let trimmed = python_strip(text);
+    if trimmed.is_empty() {
+        return None;
+    }
+    let (negative, body) = match trimmed.as_bytes()[0] {
+        b'-' => (true, &trimmed[1..]),
+        b'+' => (false, &trimmed[1..]),
+        _ => (false, trimmed),
+    };
+    if body.is_empty() {
+        return None;
+    }
+    let (radix, digits) = if body.len() > 2 && (body.starts_with("0x") || body.starts_with("0X")) {
+        (16u32, &body[2..])
+    } else if body.len() > 2 && (body.starts_with("0o") || body.starts_with("0O")) {
+        (8u32, &body[2..])
+    } else if body.len() > 2 && (body.starts_with("0b") || body.starts_with("0B")) {
+        (2u32, &body[2..])
+    } else {
+        // Base 0 rejects a leading zero unless the whole body is zeros.
+        if body.len() > 1 && body.starts_with('0') && body.chars().any(|character| character != '0' && character != '_') {
+            return None;
+        }
+        (10u32, body)
+    };
+    let cleaned: String = digits.chars().filter(|character| *character != '_').collect();
+    if cleaned.is_empty() || cleaned.starts_with('_') || cleaned.ends_with('_') {
+        return None;
+    }
+    let magnitude = i128::from_str_radix(&cleaned, radix).ok()?;
+    Some(if negative { -magnitude } else { magnitude })
+}
+
+/// Python's `_breakpoint_numbers`: every argument as an integer, or the first bad one.
+pub fn breakpoint_numbers(args: &[String], verb: &str) -> Result<Vec<i64>, crate::commands::result::CmdError> {
+    args.iter().map(|argument| integer(argument, verb)).collect()
+}
+
+/// `_rhs_value`'s fast path: a bare decimal or `0x` literal, with no sign or units.
+///
+/// Anything else returns `None` and goes to the evaluator, which is what makes a bare
+/// `0x<address>` literal usable for `set $stack[0]`.
+pub fn unsigned_literal(text: &str) -> Option<revm::primitives::U256> {
+    let text = python_strip(text);
+    let hex = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X"));
+    if let Some(digits) = hex {
+        if !digits.is_empty() && digits.chars().all(|character| character.is_ascii_hexdigit()) {
+            return revm::primitives::U256::from_str_radix(digits, 16).ok();
+        }
+        return None;
+    }
+    if !text.is_empty() && text.chars().all(|character| character.is_ascii_digit()) {
+        return revm::primitives::U256::from_str_radix(text, 10).ok();
+    }
+    None
+}
+
+/// The parsed `x/NFU` spec: count (None for the default 8), format and unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct XFormat {
+    pub count: Option<u64>,
+    pub format: char,
+    pub unit: char,
+}
+
+/// Python's `_X_FORMAT = ^/(\d*)([xduotcs]?)([bhwg]?)$`.
+pub fn x_format(spec: &str) -> Option<XFormat> {
+    let body = spec.strip_prefix('/')?;
+    let chars: Vec<char> = body.chars().collect();
+    let mut index = 0;
+    let mut digits = String::new();
+    while index < chars.len() && chars[index].is_ascii_digit() {
+        digits.push(chars[index]);
+        index += 1;
+    }
+    let format = if index < chars.len() && "xduotcs".contains(chars[index]) {
+        let value = chars[index];
+        index += 1;
+        value
+    } else {
+        'x'
+    };
+    let unit = if index < chars.len() && "bhwg".contains(chars[index]) {
+        let value = chars[index];
+        index += 1;
+        value
+    } else {
+        'g'
+    };
+    if index != chars.len() {
+        return None;
+    }
+    let count = if digits.is_empty() { None } else { digits.parse::<u64>().ok() };
+    if !digits.is_empty() && count.is_none() {
+        return None;
+    }
+    Some(XFormat { count, format, unit })
+}
+
+/// `_UNIT_SIZES`: bytes per `b`/`h`/`w`/`g` unit, with `g` the default.
+pub fn unit_size(unit: char) -> usize {
+    match unit {
+        'b' => 1,
+        'h' => 2,
+        'w' => 4,
+        _ => 8,
+    }
+}
+
+/// `_known_opcodes()`: every mnemonic in the disassembler's 256-entry table.
+pub fn known_opcode(name: &str) -> bool {
+    (0u8..=255).any(|opcode| crate::disasm::opcode_name(opcode) == Some(name))
+}
+
+// ======================================================================
+// shlex and the verb split
+// ======================================================================
+
+/// Python's `shlex.split(text)` in its default POSIX mode.
+///
+/// `Err` mirrors the `ValueError` the processor catches before falling back to
+/// `str.split()`. Quotes start an (empty) token, single quotes are literal, and inside
+/// double quotes a backslash only escapes `"` and `\`; everywhere else it escapes the
+/// next character.
+pub fn shlex_split(text: &str) -> Result<Vec<String>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut tokens: Vec<String> = Vec::new();
+    let mut current: Option<String> = None;
+    let mut index = 0;
+    while index < chars.len() {
+        let ch = chars[index];
+        match ch {
+            '\'' => {
+                let token = current.get_or_insert_with(String::new);
+                index += 1;
+                let mut closed = false;
+                while index < chars.len() {
+                    if chars[index] == '\'' {
+                        closed = true;
+                        index += 1;
+                        break;
+                    }
+                    token.push(chars[index]);
+                    index += 1;
+                }
+                if !closed {
+                    return Err("No closing quotation".to_string());
+                }
+            }
+            '"' => {
+                let token = current.get_or_insert_with(String::new);
+                index += 1;
+                let mut closed = false;
+                while index < chars.len() {
+                    let inner = chars[index];
+                    if inner == '"' {
+                        closed = true;
+                        index += 1;
+                        break;
+                    }
+                    if inner == '\\' {
+                        match chars.get(index + 1) {
+                            Some(next) if *next == '"' || *next == '\\' => {
+                                token.push(*next);
+                                index += 2;
+                                continue;
+                            }
+                            Some(next) => {
+                                token.push('\\');
+                                token.push(*next);
+                                index += 2;
+                                continue;
+                            }
+                            None => return Err("No escaped character".to_string()),
+                        }
+                    }
+                    token.push(inner);
+                    index += 1;
+                }
+                if !closed {
+                    return Err("No closing quotation".to_string());
+                }
+            }
+            '\\' => match chars.get(index + 1) {
+                Some(next) => {
+                    current.get_or_insert_with(String::new).push(*next);
+                    index += 2;
+                }
+                None => return Err("No escaped character".to_string()),
+            },
+            ch if is_python_space(ch) => {
+                if let Some(token) = current.take() {
+                    tokens.push(token);
+                }
+                index += 1;
+            }
+            _ => {
+                current.get_or_insert_with(String::new).push(ch);
+                index += 1;
+            }
+        }
+    }
+    if let Some(token) = current.take() {
+        tokens.push(token);
+    }
+    Ok(tokens)
+}
+
+/// `line.split(None, 1)`: the verb, then the rest with its leading whitespace removed.
+pub fn split_verb(line: &str) -> (&str, &str) {
+    let mut end = line.len();
+    for (index, ch) in line.char_indices() {
+        if is_python_space(ch) {
+            end = index;
+            break;
+        }
+    }
+    if end == line.len() {
+        return (line, "");
+    }
+    let mut rest_start = end;
+    for (index, ch) in line.char_indices() {
+        if index < end {
+            continue;
+        }
+        if is_python_space(ch) {
+            rest_start = index + ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    (&line[..end], &line[rest_start.min(line.len())..])
+}
+
+/// Python's bare `int(text, 0)`, with the `ValueError` text the catch-all prints.
+pub fn python_int(text: &str) -> Result<i64, crate::commands::result::CmdError> {
+    let trimmed = python_strip(text);
+    parse_python_int(trimmed)
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or_else(|| {
+            crate::commands::result::CmdError::ValueError(format!("invalid literal for int() with base 0: {}", python_repr(text)))
+        })
 }

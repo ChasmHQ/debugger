@@ -27,7 +27,7 @@ const EXTRA_SIGNATURES: [&str; 12] = [
     "logBytes32(bytes32)",
 ];
 
-fn selector(signature: &str) -> [u8; 4] {
+pub fn selector(signature: &str) -> [u8; 4] {
     let hash = keccak256(signature.as_bytes());
     [hash[0], hash[1], hash[2], hash[3]]
 }

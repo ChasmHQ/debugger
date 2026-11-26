@@ -95,6 +95,14 @@ pub fn format_value(value: &EvalValue, abi_type: &str) -> String {
         EvalValue::Text(text) => text.clone(),
         EvalValue::Bytes(bytes) => format!("0x{}", crate::artifact::hex_lower(bytes)),
         EvalValue::List(values) => format!("[{}]", values.iter().map(|value| format_value(value, "")).collect::<Vec<_>>().join(", ")),
+        EvalValue::Negative(magnitude) => format!("-{magnitude}"),
+        EvalValue::Word(word) => {
+            // Same ether rule as an i128, wherever the value fits one.
+            match i128::try_from(*word) {
+                Ok(number) => format_value(&EvalValue::Int(number), abi_type),
+                Err(_) => word.to_string(),
+            }
+        }
         EvalValue::Int(number) => {
             // Only show an ether reading where wei is a plausible reading (0.001 ether to
             // a billion). Above that it is likely a hash, address cast, or uintN max.

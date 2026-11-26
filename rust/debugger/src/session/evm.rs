@@ -25,6 +25,7 @@ use crate::session::frames::{BacktraceRow, EvmFrameState, FrameInput, RawStep, a
 use crate::session::framelocals::read_frame_locals;
 use crate::session::policy::{PolicySnapshot, StepMode, StopPolicy};
 
+mod extra;
 mod inspect;
 pub use inspect::{DisassemblyRow, FindHit, FindResult, FrameInfo, LocalRow};
 

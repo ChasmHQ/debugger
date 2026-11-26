@@ -5,6 +5,8 @@
 //! and data, so it is compared directly against the Python reference.
 
 pub mod bindings;
+pub mod evaluator;
+pub mod host;
 pub mod injection;
 
 use serde_json::Value;
@@ -16,6 +18,10 @@ pub enum EvalValue {
     Text(String),
     Bytes(Vec<u8>),
     Int(i128),
+    /// A uint that does not fit `i128`; Python ints are unbounded.
+    Word(revm::primitives::U256),
+    /// A negative int whose magnitude does not fit `i128`.
+    Negative(revm::primitives::U256),
     List(Vec<EvalValue>),
 }
 
@@ -27,6 +33,8 @@ impl EvalValue {
             EvalValue::Text(value) => serde_json::json!({"text": value}),
             EvalValue::Bytes(value) => serde_json::json!({"bytes": crate::artifact::hex_lower(value)}),
             EvalValue::Int(value) => serde_json::json!({"int": value.to_string()}),
+            EvalValue::Word(value) => serde_json::json!({"word": value.to_string()}),
+            EvalValue::Negative(value) => serde_json::json!({"negative": value.to_string()}),
             EvalValue::List(values) => serde_json::json!({"list": values.iter().map(EvalValue::to_json).collect::<Vec<_>>()}),
         }
     }
@@ -48,6 +56,12 @@ impl EvalValue {
             if let Some(number) = number.as_str().and_then(|text| text.parse::<i128>().ok()) {
                 return Some(EvalValue::Int(number));
             }
+        }
+        if let Some(word) = value.get("word").and_then(Value::as_str) {
+            return revm::primitives::U256::from_str_radix(word, 10).ok().map(EvalValue::Word);
+        }
+        if let Some(word) = value.get("negative").and_then(Value::as_str) {
+            return revm::primitives::U256::from_str_radix(word, 10).ok().map(EvalValue::Negative);
         }
         if let Some(list) = value.get("list").and_then(Value::as_array) {
             return list.iter().map(EvalValue::from_json).collect::<Option<Vec<_>>>().map(EvalValue::List);

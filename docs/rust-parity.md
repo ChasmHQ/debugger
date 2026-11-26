@@ -41,6 +41,8 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `flow.json` | 14 Bank/Callee runs on a fresh chain: constructor `next`/`stepi`, `step` into and `next` over an external CALL, `finish` out of Callee, `stepi`/`nexti` across CALL, write/access/read storage watchpoints (one scoped to another address), a memory watchpoint, function/line/opcode/pc breakpoints with an ignore count and temporaries, line snapping, and `Error(string)`/`require`/`Panic` reverts; every pause, the created addresses, the breakpoint listing and hit counts | `tests/parity/gen_flow_reference.py` |
 | `inspect.json` | the session inspect API on a stop inside Callee (nested CALL) and inside `Bank._credit`: frame selection, disassembly, locals, memory/code/balance/nonce/logs/warmth reads, `find_needle`, storage/transient reads, storage/balance/local/stack/memory/gas/pc writes, `reseat`/`bind_local`, refusals and their texts, and the snapshot after the writes | `tests/parity/gen_inspect_reference.py` |
 | `console.json` | 383 console.log payloads: every selector in the 352-entry table plus malformed ones | `tests/parity/gen_console_reference.py` |
+| `evaluator.json` | 31 expressions evaluated through the real solc at a Bank `_credit` stop: state variables, arithmetic, literals, `msg` bindings, a frame local, a void statement, a revert, struct/unknown-name decode failures, negative and wide integers, plus `ptype`, the kept-statement commit, `want_bool` conditions and the compile count at every step | `tests/parity/gen_evaluator_reference.py` |
+| `protocol.json` | every `web/protocol.py` validator over valid and invalid inputs (81 cases, including character-vs-byte text bounds and 2**256-1 words), bounded `json_value` conversion (truncation, big integers, depth), and the JSONL loop of `web_service.serve`: duplicate keys, NaN/Infinity, an empty line, oversize-line draining and shutdown | `tests/parity/gen_protocol_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 
@@ -55,6 +57,9 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_tui_reference.py
 .venv/Scripts/python.exe tests/parity/gen_evaluate_reference.py
 .venv/Scripts/python.exe tests/parity/gen_live_reference.py
+.venv/Scripts/python.exe tests/parity/gen_evaluate_reference.py
+.venv/Scripts/python.exe tests/parity/gen_evaluator_reference.py
+.venv/Scripts/python.exe tests/parity/gen_protocol_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -77,6 +82,9 @@ the Rust port has to follow or the change needs to be justified.
 | `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine: full `_sync_breakpoints`, write/read watchpoints, console host calls, `break_at_*`/`watch_*`, deployments; `live.json` and `flow.json` match |
 | `compile/importer.py` | `rust/debugger/src/importer.rs` | build-info import, exercised by the flow gate |
 | `cheatcodes/console.py` | `rust/debugger/src/console_log.rs` | console.log table and strict decoding |
+| `evaluate/evaluator.py`, `compile/solc.py` | `rust/debugger/src/evaluate/evaluator.rs`, `compile/solc.rs` | compile, probe, cache, decode; gated end to end |
+| `evaluate/` host glue | `rust/debugger/src/evaluate/host.rs` | engine host, local bindings, the breakpoint-condition hook |
+| `web/protocol.py`, `web_service.py` framing | `rust/debugger/src/web/` | validators and the JSONL loop, gated; the driver-backed service is next |
 | `session/snapshots.py` | `rust/debugger/src/session/snapshots.rs` | `build_backtrace`, differential test |
 | `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
 | `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |
@@ -153,6 +161,17 @@ Bugs found and fixed by this pass, each now pinned by a reference case:
   (`rust/core/tests/prototype.rs`, `dropping_a_session_paused_in_a_nested_call_does_not_hang`).
   The same fix made the previously flaky `chasm-revm-core --test fork` (`0xc0000409`)
   pass; without it the crash reproduced.
+
+The ABI codec (`rust/debugger/src/abi.rs`) is a hand-written strict encoder/decoder, because
+the Python side's `eth_abi` is the oracle and its refusals are user-visible text: a struct
+result reports `Parse error at '.Acco' (column 5) in type string 'Bank.Account'`, and an
+unknown name reports `No matching entries for 'Foo' in decoder registry`. `abi.rs`
+reproduces those, so `accounts[msg.sender]` fails in both frontends with the same message.
+
+Mutation pass on the protocol gate: character-vs-byte text bounds, the 2**53 integer
+boundary and the oversize-line drain each fail the gate when broken (the first survived
+until an `é`-at-the-boundary case was added). The evaluator gate pins raw output bytes,
+gas and the compile count, so a cache-key or formatting slip fails it.
 
 Mutation pass on the flow gate (watch annotation, SLOAD read watch, deployment record) kills
 each mutant. Two survive and are recorded rather than hidden: dropping the contract filter

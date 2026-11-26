@@ -152,7 +152,7 @@ impl Project {
     }
 }
 
-fn hex_decode(text: &str) -> Result<Vec<u8>, ()> {
+pub fn hex_decode(text: &str) -> Result<Vec<u8>, ()> {
     if text.len() % 2 != 0 {
         return Err(());
     }

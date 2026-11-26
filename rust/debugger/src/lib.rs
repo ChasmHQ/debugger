@@ -5,10 +5,15 @@
 //! behaviour recorded from it, so a port can be compared before the frontend moves.
 //! Modules: source maps and line indexes (`mapping`), disassembly (`disasm`).
 
+pub mod abi;
 pub mod artifact;
 pub mod commands;
 pub mod breakpoints;
+pub mod cheatcodes;
+pub mod cli;
 pub mod code;
+pub mod console;
+pub mod compile;
 pub mod console_log;
 pub mod decode;
 pub mod disasm;
@@ -20,3 +25,4 @@ pub mod session;
 pub mod mapping;
 pub mod metadata;
 pub mod ui;
+pub mod web;

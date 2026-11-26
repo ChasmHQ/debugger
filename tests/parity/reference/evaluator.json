@@ -1,0 +1,613 @@
+{
+ "bindings": [
+  "who",
+  "amount",
+  "fee"
+ ],
+ "cases": [
+  {
+   "compile_count": 1,
+   "expression": "totalDeposits",
+   "result": {
+    "abi_type": "uint256",
+    "display": "0",
+    "expression": "totalDeposits",
+    "gas_used": "2497",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "uint256",
+    "value": "0",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 2,
+   "expression": "feeBps",
+   "result": {
+    "abi_type": "uint96",
+    "display": "25",
+    "expression": "feeBps",
+    "gas_used": "588",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000019",
+    "type_name": "uint96",
+    "value": "25",
+    "void": false
+   },
+   "type_of": "uint96"
+  },
+  {
+   "compile_count": 3,
+   "expression": "owner",
+   "result": {
+    "abi_type": "address",
+    "display": "0x2000000000000000000000000000000000000002",
+    "expression": "owner",
+    "gas_used": "579",
+    "kept": false,
+    "raw": "0x0000000000000000000000002000000000000000000000000000000000000002",
+    "type_name": "address",
+    "value": "0x2000000000000000000000000000000000000002",
+    "void": false
+   },
+   "type_of": "address"
+  },
+  {
+   "compile_count": 4,
+   "expression": "name",
+   "result": {
+    "abi_type": "string",
+    "display": "\"Main\"",
+    "expression": "name",
+    "gas_used": "3394",
+    "kept": false,
+    "raw": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000044d61696e00000000000000000000000000000000000000000000000000000000",
+    "type_name": "string memory",
+    "value": "Main",
+    "void": false
+   },
+   "type_of": "string memory"
+  },
+  {
+   "compile_count": 6,
+   "expression": "balances[msg.sender]",
+   "result": {
+    "abi_type": "uint256",
+    "display": "0",
+    "expression": "balances[msg.sender]",
+    "gas_used": "2584",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "uint256",
+    "value": "0",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 8,
+   "expression": "history.length",
+   "result": {
+    "abi_type": "uint256",
+    "display": "0",
+    "expression": "history.length",
+    "gas_used": "2505",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "uint256",
+    "value": "0",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 10,
+   "expression": "1 + 2 * 3",
+   "result": {
+    "abi_type": "uint256",
+    "display": "7",
+    "expression": "1 + 2 * 3",
+    "gas_used": "397",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000007",
+    "type_name": "uint256",
+    "value": "7",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 12,
+   "expression": "type(uint256).max",
+   "result": {
+    "abi_type": "uint256",
+    "display": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "expression": "type(uint256).max",
+    "gas_used": "397",
+    "kept": false,
+    "raw": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "type_name": "uint256",
+    "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 14,
+   "expression": "uint96(5)",
+   "result": {
+    "abi_type": "uint96",
+    "display": "5",
+    "expression": "uint96(5)",
+    "gas_used": "403",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000005",
+    "type_name": "uint96",
+    "value": "5",
+    "void": false
+   },
+   "type_of": "uint96"
+  },
+  {
+   "compile_count": 16,
+   "expression": "address(this)",
+   "result": {
+    "abi_type": "address",
+    "display": "0x092cac6db1de08ae9590c7528a5e050fea367552",
+    "expression": "address(this)",
+    "gas_used": "444",
+    "kept": false,
+    "raw": "0x000000000000000000000000092cac6db1de08ae9590c7528a5e050fea367552",
+    "type_name": "address",
+    "value": "0x092cac6db1de08ae9590c7528a5e050fea367552",
+    "void": false
+   },
+   "type_of": "address"
+  },
+  {
+   "compile_count": 18,
+   "expression": "\"x\"",
+   "result": {
+    "abi_type": "string",
+    "display": "\"x\"",
+    "expression": "\"x\"",
+    "gas_used": "702",
+    "kept": false,
+    "raw": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000017800000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "string memory",
+    "value": "x",
+    "void": false
+   },
+   "type_of": "string memory"
+  },
+  {
+   "compile_count": 20,
+   "expression": "hex\"01\"",
+   "result": {
+    "abi_type": "string",
+    "display": "\"\u0001\"",
+    "expression": "hex\"01\"",
+    "gas_used": "702",
+    "kept": false,
+    "raw": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010100000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "string memory",
+    "value": "\u0001",
+    "void": false
+   },
+   "type_of": "string memory"
+  },
+  {
+   "compile_count": 22,
+   "expression": "true",
+   "result": {
+    "abi_type": "bool",
+    "display": "true",
+    "expression": "true",
+    "gas_used": "403",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+    "type_name": "bool",
+    "value": true,
+    "void": false
+   },
+   "type_of": "bool"
+  },
+  {
+   "compile_count": 23,
+   "expression": "msg.sig",
+   "result": {
+    "abi_type": "bytes4",
+    "display": "0xd0e30db0",
+    "expression": "msg.sig",
+    "gas_used": "626",
+    "kept": false,
+    "raw": "0xd0e30db000000000000000000000000000000000000000000000000000000000",
+    "type_name": "bytes4",
+    "value": "0xd0e30db0",
+    "void": false
+   },
+   "type_of": "bytes4"
+  },
+  {
+   "compile_count": 25,
+   "expression": "msg.data.length",
+   "result": {
+    "abi_type": "uint256",
+    "display": "4",
+    "expression": "msg.data.length",
+    "gas_used": "688",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000004",
+    "type_name": "uint256",
+    "value": "4",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 26,
+   "expression": "amount",
+   "result": {
+    "abi_type": "uint256",
+    "display": "100",
+    "expression": "amount",
+    "gas_used": "614",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000064",
+    "type_name": "uint256",
+    "value": "100",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 28,
+   "expression": "amount * feeBps / 10000",
+   "result": {
+    "abi_type": "uint256",
+    "display": "0",
+    "expression": "amount * feeBps / 10000",
+    "gas_used": "1231",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "uint256",
+    "value": "0",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 30,
+   "expression": "keccak256(abi.encode(amount))",
+   "result": {
+    "abi_type": "bytes32",
+    "display": "0x26700e13983fefbd9cf16da2ed70fa5c6798ac55062a4803121a869731e308d2",
+    "expression": "keccak256(abi.encode(amount))",
+    "gas_used": "865",
+    "kept": false,
+    "raw": "0x26700e13983fefbd9cf16da2ed70fa5c6798ac55062a4803121a869731e308d2",
+    "type_name": "bytes32",
+    "value": "0x26700e13983fefbd9cf16da2ed70fa5c6798ac55062a4803121a869731e308d2",
+    "void": false
+   },
+   "type_of": "bytes32"
+  },
+  {
+   "compile_count": 32,
+   "expression": "amount - 1",
+   "result": {
+    "abi_type": "uint256",
+    "display": "99",
+    "expression": "amount - 1",
+    "gas_used": "799",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000063",
+    "type_name": "uint256",
+    "value": "99",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 34,
+   "expression": "balances[msg.sender] += 1;",
+   "result": {
+    "abi_type": "uint256",
+    "display": "1",
+    "expression": "balances[msg.sender] += 1",
+    "gas_used": "22790",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+    "type_name": "uint256",
+    "value": "1",
+    "void": false
+   },
+   "type_of": "uint256"
+  },
+  {
+   "compile_count": 36,
+   "error": "expression panic 0x12: division or modulo by zero",
+   "expression": "1 / (feeBps - feeBps)",
+   "type_of": "uint96"
+  },
+  {
+   "compile_count": 38,
+   "error": "Undeclared identifier. (in `noSuchThing`)",
+   "expression": "noSuchThing",
+   "type_of_error": "Undeclared identifier. (in `noSuchThing`)"
+  },
+  {
+   "compile_count": 40,
+   "error": "Explicit type conversion not allowed from \"int_const 300\" to \"uint8\". (in `uint8(300)`)",
+   "expression": "uint8(300)",
+   "type_of": "uint8"
+  },
+  {
+   "compile_count": 42,
+   "error": "could not decode Bank.Account from 0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000: Parse error at '.Acco' (column 5) in type string 'Bank.Account'",
+   "expression": "accounts[msg.sender]",
+   "type_of": "Bank.Account memory"
+  },
+  {
+   "compile_count": 44,
+   "expression": "msg.data[0:4]",
+   "result": {
+    "abi_type": "bytes",
+    "display": "0xd0e30db0",
+    "expression": "msg.data[0:4]",
+    "gas_used": "1269",
+    "kept": false,
+    "raw": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000004d0e30db000000000000000000000000000000000000000000000000000000000",
+    "type_name": "bytes memory",
+    "value": "0xd0e30db0",
+    "void": false
+   },
+   "type_of": "bytes memory"
+  },
+  {
+   "compile_count": 46,
+   "expression": "int8(-1)",
+   "result": {
+    "abi_type": "int8",
+    "display": "-1",
+    "expression": "int8(-1)",
+    "gas_used": "404",
+    "kept": false,
+    "raw": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "type_name": "int8",
+    "value": "-1",
+    "void": false
+   },
+   "type_of": "int8"
+  },
+  {
+   "compile_count": 48,
+   "expression": "int256(-12345)",
+   "result": {
+    "abi_type": "int256",
+    "display": "-12345",
+    "expression": "int256(-12345)",
+    "gas_used": "397",
+    "kept": false,
+    "raw": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfc7",
+    "type_name": "int256",
+    "value": "-12345",
+    "void": false
+   },
+   "type_of": "int256"
+  },
+  {
+   "compile_count": 50,
+   "expression": "uint8(255)",
+   "result": {
+    "abi_type": "uint8",
+    "display": "255",
+    "expression": "uint8(255)",
+    "gas_used": "403",
+    "kept": false,
+    "raw": "0x00000000000000000000000000000000000000000000000000000000000000ff",
+    "type_name": "uint8",
+    "value": "255",
+    "void": false
+   },
+   "type_of": "uint8"
+  },
+  {
+   "compile_count": 52,
+   "expression": "bytes32(0)",
+   "result": {
+    "abi_type": "bytes32",
+    "display": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "expression": "bytes32(0)",
+    "gas_used": "401",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "bytes32",
+    "value": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "void": false
+   },
+   "type_of": "bytes32"
+  },
+  {
+   "compile_count": 54,
+   "expression": "address(0)",
+   "result": {
+    "abi_type": "address",
+    "display": "0x0000000000000000000000000000000000000000",
+    "expression": "address(0)",
+    "gas_used": "444",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "type_name": "address",
+    "value": "0x0000000000000000000000000000000000000000",
+    "void": false
+   },
+   "type_of": "address"
+  },
+  {
+   "compile_count": 56,
+   "expression": "!false",
+   "result": {
+    "abi_type": "bool",
+    "display": "true",
+    "expression": "!false",
+    "gas_used": "405",
+    "kept": false,
+    "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+    "type_name": "bool",
+    "value": true,
+    "void": false
+   },
+   "type_of": "bool"
+  }
+ ],
+ "compile_count": 62,
+ "conditions": [
+  {
+   "expression": "amount > 10",
+   "holds": true
+  },
+  {
+   "expression": "amount > 1000",
+   "holds": false
+  },
+  {
+   "expression": "feeBps == 25",
+   "holds": true
+  }
+ ],
+ "keep": {
+  "balance": "1",
+  "display": "1",
+  "gas_used": "22790",
+  "void": false
+ },
+ "stop": {
+  "address": "092cac6db1de08ae9590c7528a5e050fea367552",
+  "annotation": "",
+  "backtrace": [
+   {
+    "address": "092cac6db1de08ae9590c7528a5e050fea367552",
+    "detail": "",
+    "evm_index": 0,
+    "index": 0,
+    "internal_index": 1,
+    "kind": "solidity",
+    "line": 46,
+    "name": "Bank._credit(address, uint256)",
+    "pc": 2497,
+    "render": "#0  Bank._credit(address, uint256) at line 46",
+    "source_key": "Bank.sol"
+   },
+   {
+    "address": "092cac6db1de08ae9590c7528a5e050fea367552",
+    "detail": "",
+    "evm_index": 0,
+    "index": 1,
+    "internal_index": 0,
+    "kind": "solidity",
+    "line": 52,
+    "name": "Bank.deposit()",
+    "pc": 2403,
+    "render": "#1  Bank.deposit() at line 52",
+    "source_key": "Bank.sol"
+   },
+   {
+    "address": "092cac6db1de08ae9590c7528a5e050fea367552",
+    "detail": "call depth=0",
+    "evm_index": 0,
+    "index": 2,
+    "internal_index": -1,
+    "kind": "evm",
+    "line": 0,
+    "name": "Bank",
+    "pc": -1,
+    "render": "#2  Bank at pc 0x-1 [call depth=0]",
+    "source_key": "Bank.sol"
+   }
+  ],
+  "calldata": "d0e30db0",
+  "code_address": "092cac6db1de08ae9590c7528a5e050fea367552",
+  "col": 35,
+  "contract_name": "Bank",
+  "depth": 0,
+  "end_line": 46,
+  "file_id": 0,
+  "function": {
+   "ast_id": 135,
+   "contract": "Bank",
+   "display_name": "Bank._credit",
+   "kind": "function",
+   "name": "_credit",
+   "signature": "Bank._credit(address, uint256)"
+  },
+  "gas_limit": 29978936,
+  "gas_refund": 0,
+  "gas_remaining": 29976050,
+  "gas_used": 2886,
+  "hit_breakpoints": [
+   1
+  ],
+  "is_static": false,
+  "jump": "-",
+  "line": 46,
+  "locals": [
+   {
+    "abi_type": "address",
+    "available": true,
+    "bindable": true,
+    "display": "0x2000000000000000000000000000000000000002",
+    "kind": "param",
+    "name": "who",
+    "position": 3,
+    "reason": "",
+    "type_label": "address",
+    "writable": true
+   },
+   {
+    "abi_type": "uint256",
+    "available": true,
+    "bindable": true,
+    "display": "100",
+    "kind": "param",
+    "name": "amount",
+    "position": 4,
+    "reason": "",
+    "type_label": "uint256",
+    "writable": true
+   },
+   {
+    "abi_type": "uint256",
+    "available": true,
+    "bindable": true,
+    "display": "0",
+    "kind": "local",
+    "name": "fee",
+    "position": 5,
+    "reason": "",
+    "type_label": "uint256",
+    "writable": true
+   }
+  ],
+  "memory": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080",
+  "memory_size": 96,
+  "mnemonic": "DUP1",
+  "opcode": 128,
+  "pc": 2497,
+  "sender": "2000000000000000000000000000000000000002",
+  "source_key": "Bank.sol",
+  "stack": [
+   "0",
+   "100",
+   "182687704666362864775460604089535377456991567874",
+   "2404",
+   "897",
+   "3504541104"
+  ],
+  "step": 759,
+  "stop_reason": "breakpoint",
+  "value": "100"
+ },
+ "success": true
+}
