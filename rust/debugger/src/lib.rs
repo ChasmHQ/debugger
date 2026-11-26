@@ -7,9 +7,11 @@
 
 pub mod abi;
 pub mod artifact;
+pub mod assembly;
 pub mod commands;
 pub mod breakpoints;
 pub mod cheatcodes;
+pub mod clipboard;
 pub mod cli;
 pub mod code;
 pub mod console;

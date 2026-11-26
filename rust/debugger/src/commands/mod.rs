@@ -8,6 +8,7 @@ pub mod dispatch;
 pub mod execution;
 pub mod help;
 pub mod info;
+pub mod live_seams;
 pub mod inspecting;
 pub mod misc;
 pub mod mutation;

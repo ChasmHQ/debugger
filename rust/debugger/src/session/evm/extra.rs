@@ -12,13 +12,12 @@ impl LiveSession {
     /// Python's `restart` state reset, everything except starting the new target.
     ///
     /// The engine and chain stay (Python only replaces the chain for a fork or a
-    /// `fresh_chain` target); the pause, mode, gas profile, frames, deployment records
-    /// and watchpoint cursor are dropped exactly as the reference drops them.
+    /// `fresh_chain` target); the pause, mode, gas profile, frames, deployment records,
+    /// watchpoint cursor and provenance records are dropped exactly as the reference
+    /// drops them. The `provenance` enabled flag survives, as Python's `clear` leaves it.
     ///
-    /// Python also resets `estimations`, clears `provenance` and clears
-    /// `experiment_result` here; all three are fork-only pieces that are not ported into
-    /// `LiveSession` (the command layer keeps its own provenance counter), so there is
-    /// nothing to reset for them.
+    /// Python also resets `estimations` and clears `experiment_result` here; both are
+    /// fork-only pieces that are not ported into `LiveSession`.
     pub fn restart_state(&mut self, stop_at_start: bool) {
         self.paused = false;
         self.armed = true;
@@ -29,6 +28,8 @@ impl LiveSession {
         self.gas_by_line.clear();
         self.gas_by_opcode.clear();
         self.last_gas_used = 0;
+        self.provenance.clear();
+        self.provenance_last = None;
         self.policy.mode = StepMode::Run;
         self.policy.mode_depth = 0;
         self.policy.mode_internal = 0;

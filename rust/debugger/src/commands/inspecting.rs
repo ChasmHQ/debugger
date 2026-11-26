@@ -9,6 +9,7 @@ use crate::commands::processor::{CommandProcessor, EvalValue, build_line_indexes
 use crate::commands::result::{CmdError, CmdResult, CommandResult};
 use crate::commands::render;
 use crate::commands::values::memory_region;
+use crate::session::provenance::{Origin, WhyResult, why_stack};
 
 pub fn cmd_print(proc: &mut CommandProcessor, _args: &[String], rest: &str) -> CmdResult {
     let expr = rest.trim();
@@ -274,29 +275,76 @@ pub fn cmd_provenance(proc: &mut CommandProcessor, args: &[String], _rest: &str)
         return Ok(CommandResult { error: Some("usage: provenance on|off|status".to_string()), ..CommandResult::new() });
     }
     if matches!(args[0].as_str(), "on" | "off") {
-        proc.provenance_enabled = args[0] == "on";
+        proc.session.provenance.enabled = args[0] == "on";
     }
-    let state = if proc.provenance_enabled { "on" } else { "off" };
+    let state = if proc.session.provenance.enabled { "on" } else { "off" };
     let mut result = CommandResult::new();
     result.add(format!(
         "[yellow]provenance recording {state}[/yellow] [dim]({} opcode(s) recorded)[/dim]",
-        proc.provenance_records
+        proc.session.provenance.records.len()
     ));
     Ok(result)
 }
 
 /// `why N` — what produced the value in `$stack[N]` (0 = top).
+///
+/// Walks the recording newest→oldest: constants, DUP/SWAP copies, consumed
+/// operands, MSTORE→MLOAD and SSTORE→SLOAD chains, calldata windows, and the
+/// frame-entry slots anything else traces back to.
 pub fn cmd_why(proc: &mut CommandProcessor, args: &[String], _rest: &str) -> CmdResult {
-    proc.require_stop()?;
-    if args.is_empty() || !args[0].trim_start_matches('-').chars().all(|character| character.is_ascii_digit()) {
+    let snap = proc.require_stop()?;
+    let Some(argument) = args.first() else {
         return Ok(CommandResult { error: Some("usage: why <stack index, 0 = top>".to_string()), ..CommandResult::new() });
-    }
-    if proc.provenance_records == 0 {
+    };
+    let index = match why_index(argument)? {
+        Some(index) => index,
+        None => return Ok(CommandResult { error: Some("usage: why <stack index, 0 = top>".to_string()), ..CommandResult::new() }),
+    };
+    if proc.session.provenance.records.is_empty() {
         return Ok(CommandResult { error: Some("nothing recorded; `provenance on` first, then navigate".to_string()), ..CommandResult::new() });
     }
-    // Recording the records themselves lives in `session/provenance.py`, which is not
-    // ported yet; the queue is always empty, so this is unreachable today.
-    Err(CmdError::Session("provenance recording is not available in the native session yet".to_string()))
+
+    let bottom_up: Vec<U256> = snap.stack.iter().rev().copied().collect();
+    let origins = match why_stack(&proc.session.provenance.records, snap.depth, &bottom_up, index) {
+        WhyResult::Error(error) => return Ok(CommandResult { error: Some(error), ..CommandResult::new() }),
+        // Python indexes `origin["via"]` on the bare early dict; `execute` reports the
+        // resulting KeyError verbatim, so the command does too.
+        WhyResult::Unknown(_) => return Ok(CommandResult { error: Some("KeyError: 'via'".to_string()), ..CommandResult::new() }),
+        WhyResult::Origins { origins, .. } => origins,
+    };
+    let mut out = CommandResult::new();
+    out.add(format!("[dim]why $stack[{index}] ({} origin(s)):[/dim]", origins.len()));
+    for origin in &origins {
+        let Origin::Known { kind, detail, value, via } = origin else {
+            return Ok(CommandResult { error: Some("KeyError: 'via'".to_string()), ..CommandResult::new() });
+        };
+        let chain = via.iter().take(6).map(|(pc, op)| format!("0x{pc:04x} {op}")).collect::<Vec<_>>().join(" <- ");
+        let more = if via.len() > 6 { " …" } else { "" };
+        let mut line = format!("  [{kind}] {}", render::escape(detail));
+        if let Some(value) = value.as_deref().filter(|value| !value.is_empty()) {
+            let head: String = value.chars().take(18).collect();
+            line.push_str(&format!(" = {head}…"));
+        }
+        if !chain.is_empty() {
+            line.push_str(&format!("  [dim]{chain}{more}[/dim]"));
+        }
+        out.add(line);
+    }
+    Ok(out)
+}
+
+/// Python's `args[0].lstrip("-").isdigit()` gate plus `int(args[0])`.
+///
+/// `None` is the usage line; a token that passes the digit gate but Python's `int`
+/// rejects (only reachable with several leading `-`) raises the same `ValueError`.
+fn why_index(argument: &str) -> Result<Option<i64>, CmdError> {
+    let digits = argument.trim_start_matches('-');
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Ok(None);
+    }
+    argument.parse::<i64>().map(Some).map_err(|_| {
+        CmdError::ValueError(format!("invalid literal for int() with base 10: {}", parsing::python_repr(argument)))
+    })
 }
 
 /// `parity [Contract] 0x<hex>` — prove the compiled runtime matches a deployment.

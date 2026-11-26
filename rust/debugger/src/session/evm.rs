@@ -24,6 +24,7 @@ use crate::mapping::LineIndex;
 use crate::session::frames::{BacktraceRow, EvmFrameState, FrameInput, RawStep, advance_internal, breakpoint_hits, build_backtrace, is_dispatcher, reconcile_internal, sync_frames};
 use crate::session::framelocals::read_frame_locals;
 use crate::session::policy::{PolicySnapshot, StepMode, StopPolicy};
+use crate::session::provenance::Provenance;
 
 mod extra;
 mod inspect;
@@ -179,6 +180,10 @@ pub struct LiveSession {
     pub fork_anchored: bool,
     /// Created address -> qualified artifact name, as `_deployed`.
     pub deployed: BTreeMap<Address, String>,
+    /// Opt-in opcode recording behind `provenance`/`why`, as `session.provenance`.
+    pub provenance: Provenance,
+    /// The previous raw pause's opcode state, as `_last_raw` for `_record_provenance`.
+    provenance_last: Option<PauseRecord>,
 }
 
 impl LiveSession {
@@ -218,6 +223,8 @@ impl LiveSession {
             diverged: false,
             fork_anchored: false,
             deployed: BTreeMap::new(),
+            provenance: Provenance::new(),
+            provenance_last: None,
         }
     }
 
@@ -274,6 +281,10 @@ impl LiveSession {
         self.frame_codes.clear();
         self.last_raw = None;
         self.raw_snapshot = None;
+        // Python's `_drive_transaction` clears the recording at every transaction
+        // start; the `provenance` flag itself survives.
+        self.provenance.clear();
+        self.provenance_last = None;
         self.engine.transact(transaction).map_err(|error| error.to_string())
     }
 
@@ -453,8 +464,13 @@ impl LiveSession {
             match self.engine.wait(Duration::from_secs(30)).map_err(|error| error.to_string())? {
                 DebugEvent::Paused(raw) => {
                     self.paused = true;
+                    // Python records the opcode that produced this pause from the
+                    // previous raw event; snapshot building must not overwrite it.
+                    let previous = self.provenance_last.take();
                     let reason = pause_reason(&raw);
                     let (mut view, mut hits, dispatcher) = self.build_view(&raw, reason, String::new(), None);
+                    self.record_provenance(previous.as_ref(), &raw);
+                    self.provenance_last = Some(PauseRecord::from_raw(&raw));
                     self.raw_snapshot = Some(view.clone());
                     if let Some(watched) = self.watchpoint_stop(&view, &hits)? {
                         hits = watched.hit_breakpoints.clone();
@@ -518,10 +534,10 @@ impl LiveSession {
     }
 
     /// Python's `_continue_raw`: a pending write watch steps one instruction so the old
-    /// and new values can be compared; RUN resumes on engine breakpoints; anything else
-    /// steps one instruction.
+    /// and new values can be compared; recording provenance also steps, so every opcode
+    /// is seen; RUN resumes on engine breakpoints; anything else steps one instruction.
     fn continue_raw(&mut self) -> Result<(), String> {
-        let result = if self.prepare_write_watch()? {
+        let result = if self.prepare_write_watch()? || self.provenance.enabled {
             self.engine.step(1)
         } else if self.policy.mode == StepMode::Run {
             self.sync_engine_breakpoints()?;
@@ -786,6 +802,30 @@ impl LiveSession {
         self.last_gas_used = raw.gas_used;
     }
 
+    /// Python's `_record_provenance`: append the previous raw pause's opcode, with the
+    /// stack before it and the stack after it, when the two pauses are in one frame.
+    fn record_provenance(&mut self, previous: Option<&PauseRecord>, raw: &CoreSnapshot) {
+        if !self.provenance.enabled {
+            return;
+        }
+        let Some(previous) = previous else { return };
+        if previous.depth != raw.depth || previous.step >= raw.step {
+            return;
+        }
+        self.provenance.record(
+            previous.step,
+            previous.pc,
+            previous.opcode,
+            previous.mnemonic.clone(),
+            previous.depth,
+            previous.gas_remaining,
+            raw.gas_remaining,
+            previous.memory_size,
+            previous.stack.iter().rev().copied(),
+            raw.stack.iter().rev().copied(),
+        );
+    }
+
     /// Take a fresh engine snapshot in the same view shape.
     /// Python's `resnapshot`/`refresh_snapshot`: re-read the paused engine after a
     /// mutation, keeping the last stop's reason, hits and annotation.
@@ -837,6 +877,34 @@ fn watch_view(view: &SnapshotView, triggered: Vec<u64>, annotations: Vec<String>
     stopped.hit_breakpoints = triggered;
     stopped.annotation = annotations.join("; ");
     stopped
+}
+
+/// The raw-pause fields `_record_provenance` reads from Python's `_last_raw`; the
+/// session keeps the full record only for the span of one pause.
+struct PauseRecord {
+    step: u64,
+    pc: usize,
+    opcode: u8,
+    mnemonic: String,
+    depth: usize,
+    gas_remaining: u64,
+    memory_size: usize,
+    stack: Vec<U256>,
+}
+
+impl PauseRecord {
+    fn from_raw(raw: &CoreSnapshot) -> Self {
+        Self {
+            step: raw.step,
+            pc: raw.pc,
+            opcode: raw.opcode,
+            mnemonic: raw.mnemonic.clone(),
+            depth: raw.depth,
+            gas_remaining: raw.gas_remaining,
+            memory_size: raw.memory_size,
+            stack: raw.stack.clone(),
+        }
+    }
 }
 
 fn raw_step(raw: &CoreSnapshot) -> RawStep {

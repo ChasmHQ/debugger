@@ -324,10 +324,6 @@ pub struct CommandProcessor {
     /// examination.
     pub last_x_spec: Option<String>,
     pub last_x_next: usize,
-    /// The provenance recorder `provenance`/`why` talk to. The Rust session does not
-    /// record opcode provenance yet, so the count stays at zero and `why` reports that.
-    pub provenance_enabled: bool,
-    pub provenance_records: usize,
 }
 
 impl CommandProcessor {
@@ -352,8 +348,6 @@ impl CommandProcessor {
             prev_snap: None,
             last_x_spec: None,
             last_x_next: 0,
-            provenance_enabled: false,
-            provenance_records: 0,
         }
     }
 

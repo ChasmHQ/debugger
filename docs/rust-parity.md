@@ -47,7 +47,9 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
 | `cheats.json` | 337 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format, and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
+| `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
 | `tui_app.json` | 6 cases, 83 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the 60x16 minimum, the `-x` queue and the palette: every styled cell, cursor, focus, prompt/history, pane scroll/anchor/subtitle and selection (673k cells; the palette overlay is an asserted, recorded exclusion) | `tests/parity/gen_tui_app_reference.py` |
+| `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
@@ -65,8 +67,10 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_evaluator_reference.py
 .venv/Scripts/python.exe tests/parity/gen_protocol_reference.py
 .venv/Scripts/python.exe tests/parity/gen_cli_reference.py
+.venv/Scripts/python.exe tests/parity/gen_assembly_reference.py
 .venv/Scripts/python.exe tests/parity/gen_cheats_reference.py
 .venv/Scripts/python.exe tests/parity/gen_command_transcripts.py
+.venv/Scripts/python.exe tests/parity/gen_provenance_reference.py
 .venv/Scripts/python.exe tests/parity/gen_tui_app_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
@@ -87,7 +91,8 @@ the Rust port has to follow or the change needs to be justified.
 | `locals/` (index, layout, values) | `rust/debugger/src/locals/` | ported, differential tests |
 | `session/revm.py` stop policy | `rust/debugger/src/session/policy.rs` | ported (616 decisions), differential test |
 | `session/revm.py` frame state | `rust/debugger/src/session/frames.rs` | `_advance_internal`, `_reconcile_internal`, `_sync_frames`, `_breakpoint_hits`, differential test |
-| `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine: full `_sync_breakpoints`, write/read watchpoints, console host calls, `break_at_*`/`watch_*`, deployments; `live.json` and `flow.json` match |
+| `session/revm.py` live loop | `rust/debugger/src/session/evm.rs` | `LiveSession` drives the engine: full `_sync_breakpoints`, write/read watchpoints, console host calls, opcode provenance recording, `break_at_*`/`watch_*`, deployments; `live.json`, `flow.json` and `provenance.json` match |
+| `session/provenance.py` | `rust/debugger/src/session/provenance.rs` | recorder, backward slice (`why_stack`), early-return and `via` quirks, `structlog`; `provenance.json` gate |
 | `compile/importer.py` | `rust/debugger/src/importer.rs` | build-info import, exercised by the flow gate |
 | `cheatcodes/console.py` | `rust/debugger/src/console_log.rs` | console.log table and strict decoding |
 | `cheatcodes/` (registry, cheats, assertions, convert, env, wallet, args) | `rust/debugger/src/cheatcodes/` | ported; 229/229 selectors called by `cheats.json`, full state compared after every call |
@@ -100,6 +105,7 @@ the Rust port has to follow or the change needs to be justified.
 | `commands/{parsing,result,render,help}.py` | `rust/debugger/src/commands/` | ported, differential test |
 | `tui/{layout,panes,theme,pane,opcodes}.py` | `rust/debugger/src/ui/` | layout, pane text/spans and theme ported, differential test |
 | `tui/app.py`, `tui/pane.py` event loop | `rust/debugger/src/ui/app/`, `src/ui/terminal.rs` | app state, keys, prompt/history, palette, rendering and the Crossterm driver; `tui_app.json` cell-by-cell gate |
+| `assembly/` (parser, builtins, execute) | `rust/debugger/src/assembly/` | Yul parser, builtin table and execution against the live frame; `assembly.json` gate |
 | `commands` verb handlers, `console.py` | `rust/debugger/src/commands/{processor,execution,breaking,inspecting,info,symbols,mutation,misc}.rs`, `src/console.rs` | ported; 311-command transcript gate covers 72/72 verbs and aliases |
 | `cli.py` | `rust/debugger/src/cli.rs` | parser, help screens and error lines gated; the subcommand runners are next |
 
@@ -205,12 +211,9 @@ bound on this pass:
 - **Cheatcodes, BIP-39:** only the English wordlist is embedded, so a valid non-English
   mnemonic reports Python's "Language not detected" message instead of deriving, and
   NFKD normalisation is identity-only.
-- **Cheatcodes, arguments:** only literal bool/int/text `CheatArg`s are modelled; an
-  argument that is itself an evaluated array or bytes expression is not.
-- **Cheatcodes, formatting:** `format_cheat_result` renders a list's bytes as hex rather
-  than Python's `str(list)` repr; scalar results match.
-- **Cheatcodes, `int(text, 0)`:** Python rejects decimal leading zeros (`"010"`); the
-  Rust helper accepts them. Not in the corpus.
+- **Cheatcodes, arguments:** a cheat argument that is an evaluated *array or bytes*
+  expression is refused with a message; evaluated scalars (bool/int/address/text),
+  literals and Solidity-rejected text all encode as Python does.
 - **Cheatcodes, overflow text:** `EngineHost`'s u64 conversions use a guessed
   `OverflowError` message; the fake host stores unbounded ints like Python's fake.
 - **Cheatcodes, Unicode:** case/strip follow Rust, not Python, semantics (ASCII corpus).
@@ -238,18 +241,24 @@ bound on this pass:
 - **CLI execution:** parsing, `--help` and the parser's error lines are gated; the
   subcommand runners (`run`, `compile`, `replay`, `fork`, `mcp`) are not ported yet, so
   `cli.rs` stops at a parsed command line.
-- **Commands, provenance:** `session/provenance.py` is not ported. `provenance on|off|status`
-  keeps a command-layer counter, `why` always reports `nothing recorded`, and `info frame`
-  never prints an estimates line (the counter is fork-only and 0 in every driven run).
+- **Commands, `info frame` estimates:** the estimates counter is fork-only and 0 in every
+  driven run, so the estimates line is neither exercised nor printed.
 - **Commands, console errors:** the engine's finished record has no error/traceback, so a
   script target that raised in Python prints "the program finished with a failed
   transaction" instead, and the command layer records `ok=true, error=null` for a run
   driven to the end (including a reverted transaction).
 - **Commands, seams:** `commands/processor.rs` reaches the evaluator, cheatcodes,
   assembly, restart and clipboard through traits. The differential corpus feeds recorded
-  stubs; `LiveEvaluator` is the real adapter over `evaluate::host`, and the TUI/CLI wire
-  the rest. `RestartFactory` receives `Option<Vec<String>>` because Python keeps the
-  retained argv across calls (`run 0x..` then bare `r`).
+  stubs; `commands/live_seams.rs::install` wires the real adapters (the solc evaluator,
+  the cheat table, `YulRunner`, the system clipboard, a restart), and
+  `tests/live_frontend.rs` proves they work together on a paused Bank session: `p` prints
+  a state variable and a local, `vm.warp` lands in the engine, `asm mstore` writes memory,
+  and `reset` replays. `RestartFactory` receives `Option<Vec<String>>` because Python
+  keeps the retained argv across calls.
+- **Restart semantics:** with no script target to re-run, `reset` lets the current
+  transaction commit, resets the session state and replays the last transaction on the
+  state the session already has. Python re-runs the driver script on a fresh chain, so a
+  script's setup state is not rewound here.
 - **Commands, finished state:** `run_finished` is `session.finished.is_some() &&
   !session.is_paused()`, because the session keeps the engine's last `Finished` while a
   later transaction is paused.
