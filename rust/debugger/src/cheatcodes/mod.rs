@@ -19,6 +19,7 @@
 
 mod abi;
 pub mod args;
+pub mod bip39;
 pub mod assertions;
 pub mod cheats;
 pub mod convert;

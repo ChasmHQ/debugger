@@ -4,13 +4,13 @@
 //! Ported from `src/chasm_debugger/cheatcodes/wallet.py`. Signing is deterministic
 //! RFC-6979 over secp256k1 with low-s normalisation, which is what `eth_keys` does;
 //! `deriveKey` is BIP-39 seed + BIP-32 `m/...` derivation, matching `eth_account`.
-//! Only the English BIP-39 wordlist is embedded, so a mnemonic in another language is
-//! rejected with the "language not detected" message instead of being derived.
+//! BIP-39 covers every wordlist eth-account ships; detection, expansion and the checksum
+//! live in `bip39`, so `deriveKey` takes a phrase in any of the nine languages.
 
 use hmac::{Hmac, Mac};
 use num_bigint::BigUint;
 use revm::primitives::{Address, U256, keccak256};
-use sha2::{Digest, Sha256, Sha512};
+use sha2::Sha512;
 
 use crate::abi::AbiValue;
 
@@ -18,7 +18,6 @@ use super::cheats::{arg_bytes, arg_text, arg_uint, uint_value};
 use super::registry::{CheatError, CheatSpec, handler, push};
 
 
-const WORDLIST: &str = include_str!("bip39_english.txt");
 const DEFAULT_PATH: &str = "m/44'/60'/0'/0/";
 
 /// The order of secp256k1, as the decimal eth_keys prints in a validation error.
@@ -28,14 +27,7 @@ fn curve_order() -> BigUint {
     CURVE_ORDER_DECIMAL.parse().expect("curve order is decimal")
 }
 
-fn wordlist() -> &'static [&'static str] {
-    static WORDS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
-    WORDS.get_or_init(|| WORDLIST.split_whitespace().collect())
-}
 
-fn is_word(word: &str) -> bool {
-    wordlist().binary_search(&word).is_ok()
-}
 
 /// `eth_keys.PrivateKey`'s range check, with eth_utils' messages.
 fn key_bytes(value: &BigUint) -> Result<[u8; 32], CheatError> {
@@ -116,7 +108,7 @@ fn hmac_sha512(key: &[u8], data: &[u8]) -> [u8; 64] {
     mac.finalize().into_bytes().into()
 }
 
-fn pbkdf2_sha512(password: &[u8], salt: &[u8]) -> [u8; 64] {
+pub fn pbkdf2_sha512(password: &[u8], salt: &[u8]) -> [u8; 64] {
     // dkLen is 64, exactly one block, and the iteration count is BIP-39's 2048.
     let mut first = salt.to_vec();
     first.extend_from_slice(&1u32.to_be_bytes());
@@ -131,61 +123,8 @@ fn pbkdf2_sha512(password: &[u8], salt: &[u8]) -> [u8; 64] {
     output
 }
 
-fn expanded_mnemonic(raw: &str) -> String {
-    raw.split(' ')
-        .map(|word| {
-            if is_word(word) {
-                return word.to_string();
-            }
-            let matches: Vec<&str> = wordlist().iter().copied().filter(|candidate| candidate.starts_with(word)).collect();
-            if matches.len() == 1 { matches[0].to_string() } else { word.to_string() }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
 
-fn mnemonic_valid(mnemonic: &str) -> bool {
-    let words: Vec<&str> = mnemonic.split(' ').collect();
-    if !matches!(words.len(), 12 | 15 | 18 | 21 | 24) {
-        return false;
-    }
-    let mut bits = Vec::with_capacity(words.len() * 11);
-    for word in &words {
-        let Ok(index) = wordlist().binary_search(word) else { return false };
-        for shift in (0..11).rev() {
-            bits.push((index >> shift) & 1 == 1);
-        }
-    }
-    let entropy_bits = words.len() * 11 * 32 / 33;
-    let mut entropy = vec![0u8; entropy_bits / 8];
-    for (index, bit) in bits[..entropy_bits].iter().enumerate() {
-        if *bit {
-            entropy[index / 8] |= 1 << (7 - index % 8);
-        }
-    }
-    let digest = Sha256::digest(&entropy);
-    for index in 0..(bits.len() - entropy_bits) {
-        let expected = (digest[index / 8] >> (7 - index % 8)) & 1 == 1;
-        if bits[entropy_bits + index] != expected {
-            return false;
-        }
-    }
-    true
-}
 
-/// `eth_account.seed_from_mnemonic`: detect/expand/validate then PBKDF2.
-fn seed_from_mnemonic(raw: &str) -> Result<[u8; 64], CheatError> {
-    let words: Vec<&str> = raw.split(' ').collect();
-    if !words.iter().all(|word| is_word(word)) {
-        return Err(CheatError::classed("ValidationError", format!("Language not detected for word(s): {raw}")));
-    }
-    let expanded = expanded_mnemonic(raw);
-    if !mnemonic_valid(&expanded) {
-        return Err(CheatError::classed("ValidationError", format!("Provided words: '{expanded}', are not a valid BIP39 mnemonic phrase!")));
-    }
-    // NFKD is the identity on the ASCII phrases this port is exercised with.
-    Ok(pbkdf2_sha512(expanded.as_bytes(), b"mnemonic"))
-}
 
 #[derive(Clone, Copy, Debug)]
 struct Node {
@@ -270,7 +209,7 @@ fn child_key(parent: &[u8; 32], chain: &[u8; 32], node: Node) -> Result<([u8; 32
 }
 
 fn derive(mnemonic: &str, path: &str, index: u64) -> Result<U256, CheatError> {
-    let seed = seed_from_mnemonic(mnemonic)?;
+    let seed = super::bip39::seed_from_mnemonic(mnemonic)?;
     let nodes = parse_path(&format!("{path}{index}"))?;
     let master = hmac_sha512(b"Bitcoin seed", &seed);
     let mut key = [0u8; 32];

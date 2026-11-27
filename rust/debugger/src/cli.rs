@@ -503,7 +503,7 @@ pub fn parse(argv: &[String]) -> Result<ParsedLine, CliError> {
                 parsed.positionals.push(argument.clone());
                 positional_index += 1;
             }
-            Some(positional) => {
+            Some(_positional) => {
                 parsed.positionals.push(argument.clone());
             }
             None => extras.push(argument.clone()),

@@ -50,6 +50,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
 | `tui_app.json` | 6 cases, 83 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the 60x16 minimum, the `-x` queue and the palette: every styled cell, cursor, focus, prompt/history, pane scroll/anchor/subtitle and selection (673k cells; the palette overlay is an asserted, recorded exclusion) | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
+| `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
@@ -68,6 +69,7 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_protocol_reference.py
 .venv/Scripts/python.exe tests/parity/gen_cli_reference.py
 .venv/Scripts/python.exe tests/parity/gen_assembly_reference.py
+.venv/Scripts/python.exe tests/parity/gen_bip39_reference.py
 .venv/Scripts/python.exe tests/parity/gen_cheats_reference.py
 .venv/Scripts/python.exe tests/parity/gen_command_transcripts.py
 .venv/Scripts/python.exe tests/parity/gen_provenance_reference.py
@@ -189,7 +191,11 @@ Mutation passes, one per gate, each mutant rebuilt and required to fail:
 - protocol: character-vs-byte text bounds, the 2**53 integer boundary, the oversize-line
   drain (the first survived until an `é`-at-the-boundary case was added);
 - evaluator: the compile cache key, the `_clean_solc_error` prefixes, address casing;
-- cheatcodes: an assertion message, a selector, `prank` persistence;
+- cheatcodes: an assertion message, a selector, `prank` persistence, the base-0 leading
+  zero rule, nested repr, the one-tuple comma;
+- BIP-39: Hangul final-consonant decomposition, the Chinese subset rule, NFKD before
+  expansion (the first two survived until NFC Korean and a shared-character Chinese
+  phrase were added);
 - commands: the `c` alias, an `x` format prefix, an `info breakpoints` column, the
   `undefined command:` text;
 - CLI: a help column, the usage grouping, the REMAINDER rule (the help width itself was
@@ -208,9 +214,6 @@ exercised because Bank has no MSTORE8.
 Recorded rather than hidden. Each is either outside the recorded corpus or a deliberate
 bound on this pass:
 
-- **Cheatcodes, BIP-39:** only the English wordlist is embedded, so a valid non-English
-  mnemonic reports Python's "Language not detected" message instead of deriving, and
-  NFKD normalisation is identity-only.
 - **Cheatcodes, arguments:** a cheat argument that is an evaluated *array or bytes*
   expression is refused with a message; evaluated scalars (bool/int/address/text),
   literals and Solidity-rejected text all encode as Python does.
