@@ -85,7 +85,7 @@ impl CheatArg {
 
 /// One prompt literal, or `None` if the text is not one.
 fn parse_literal(text: &str) -> Option<ArgValue> {
-    let text = text.trim();
+    let text = crate::commands::parsing::python_strip(text);
     let quoted = (text.starts_with('"') && text.ends_with('"')) || (text.starts_with('\'') && text.ends_with('\''));
     if quoted {
         let inner = if text.len() >= 2 { &text[1..text.len() - 1] } else { "" };
@@ -94,7 +94,7 @@ fn parse_literal(text: &str) -> Option<ArgValue> {
     let lowered = text.to_lowercase();
     for (unit, multiplier) in ETHER_UNITS {
         if lowered.ends_with(unit) {
-            let head = lowered[..lowered.len() - unit.len()].trim();
+            let head = crate::commands::parsing::python_strip(&lowered[..lowered.len() - unit.len()]);
             let digits = head.replace('_', "");
             if !digits.is_empty() && digits.chars().all(|character| character.is_ascii_digit()) {
                 if let Ok(value) = digits.parse::<BigInt>() {
@@ -118,7 +118,7 @@ fn parse_literal(text: &str) -> Option<ArgValue> {
 /// Parse one interactive argument: `1 ether`, an address/bytes hex, an int, or a quoted
 /// string. Text that is none of those comes back unchanged.
 pub fn parse_cheat_arg(text: &str) -> ArgValue {
-    parse_literal(text).unwrap_or_else(|| ArgValue::Text(text.trim().to_string()))
+    parse_literal(text).unwrap_or_else(|| ArgValue::Text(crate::commands::parsing::python_strip(text).to_string()))
 }
 
 /// Whether the text is a prompt literal. If it is not, it may be Solidity.

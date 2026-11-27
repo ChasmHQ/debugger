@@ -495,6 +495,14 @@ def main() -> None:
             call_signature("parseUint(string)", [text])
         for text in ["010", "0x_", "0_1"]:
             call_signature("parseInt(string)", [text])
+        # Python's str.strip() also strips U+001C..U+001F; upper/lower follow Unicode.
+        for text in ["7", "　7 ", "7"]:
+            call_signature("parseUint(string)", [text])
+        for text in ["ab", "　x ", "​w"]:
+            call_signature("trim(string)", [text])
+        for text in ["straße", "ǅ", "İ", "ΑΣ"]:
+            call_signature("toUppercase(string)", [text])
+            call_signature("toLowercase(string)", [text])
         call_signature("parseBool(string)", ["x"])
         call_signature("parseAddress(string)", ["0xnope"])
         call_signature("parseAddress(string)", ["0xcafe"])

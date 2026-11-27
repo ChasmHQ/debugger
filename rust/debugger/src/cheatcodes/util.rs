@@ -130,7 +130,7 @@ fn invalid_literal(text: &str, base: u32) -> String {
 
 /// `int(text, base)` for base 10/16, with Python's underscores and prefixes.
 pub fn int_base(text: &str, base: u32) -> Result<BigInt, String> {
-    let trimmed = text.trim();
+    let trimmed = crate::commands::parsing::python_strip(text);
     if trimmed.is_empty() {
         return Err(invalid_literal(text, base));
     }
@@ -153,7 +153,7 @@ pub fn int_base(text: &str, base: u32) -> Result<BigInt, String> {
 /// leading zero unless every digit is zero (`"010"` fails, `"00"` is 0), and one
 /// underscore right after a base prefix is allowed (`"0x_1"` is 1, `"0x_"` fails).
 pub fn int_base0(text: &str) -> Result<BigInt, String> {
-    let trimmed = text.trim();
+    let trimmed = crate::commands::parsing::python_strip(text);
     if trimmed.is_empty() {
         return Err(invalid_literal(text, 0));
     }

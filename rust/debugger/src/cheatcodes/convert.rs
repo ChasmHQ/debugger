@@ -102,7 +102,7 @@ pub fn register(specs: &mut Vec<CheatSpec>) {
 
     push(specs, "parseUint(string)", &["uint256"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let value = int_base0(text.trim()).map_err(value_error)?;
+        let value = int_base0(crate::commands::parsing::python_strip(&text)).map_err(value_error)?;
         if value.sign() == Sign::Minus {
             return Err(CheatError::classed(
                 "ValueOutOfBounds",
@@ -113,7 +113,7 @@ pub fn register(specs: &mut Vec<CheatSpec>) {
     }));
     push(specs, "parseInt(string)", &["int256"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let value = int_base0(text.trim()).map_err(value_error)?;
+        let value = int_base0(crate::commands::parsing::python_strip(&text)).map_err(value_error)?;
         let bound = BigInt::from(1u32) << 255;
         if value >= bound || value < -bound.clone() {
             return Err(CheatError::classed(
@@ -125,7 +125,7 @@ pub fn register(specs: &mut Vec<CheatSpec>) {
     }));
     push(specs, "parseBool(string)", &["bool"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let lowered = text.trim().to_lowercase();
+        let lowered = crate::commands::parsing::python_strip(&text).to_lowercase();
         if lowered != "true" && lowered != "false" {
             return Err(CheatError::new(format!("parseBool: {} is not a bool", str_repr(&text))));
         }
@@ -133,18 +133,18 @@ pub fn register(specs: &mut Vec<CheatSpec>) {
     }));
     push(specs, "parseAddress(string)", &["address"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let address = canonical_address(text.trim()).map_err(value_error)?;
+        let address = canonical_address(crate::commands::parsing::python_strip(&text)).map_err(value_error)?;
         Ok(Some(vec![rounded_address(address)]))
     }));
     push(specs, "parseBytes(string)", &["bytes"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let trimmed = text.trim();
+        let trimmed = crate::commands::parsing::python_strip(&text);
         let digits = trimmed.strip_prefix("0x").or_else(|| trimmed.strip_prefix("0X")).unwrap_or(trimmed);
         Ok(Some(vec![AbiValue::Bytes(fromhex(digits).map_err(value_error)?)]))
     }));
     push(specs, "parseBytes32(string)", &["bytes32"], "parse a string as that type", "parse", handler(|context| {
         let text = text_arg(context, 0)?;
-        let trimmed = text.trim();
+        let trimmed = crate::commands::parsing::python_strip(&text);
         let digits = trimmed.strip_prefix("0x").or_else(|| trimmed.strip_prefix("0X")).unwrap_or(trimmed);
         let bytes = fromhex(digits).map_err(value_error)?;
         // forge rejects any other length rather than padding.
@@ -182,7 +182,7 @@ pub fn register(specs: &mut Vec<CheatSpec>) {
         Ok(Some(vec![AbiValue::Text(text_arg(context, 0)?.to_uppercase())]))
     }));
     push(specs, "trim(string)", &["string"], "string manipulation", "strops", handler(|context| {
-        Ok(Some(vec![AbiValue::Text(text_arg(context, 0)?.trim().to_string())]))
+        Ok(Some(vec![AbiValue::Text(crate::commands::parsing::python_strip(&text_arg(context, 0)?).to_string())]))
     }));
     push(specs, "replace(string,string,string)", &["string"], "string manipulation", "strops", handler(|context| {
         let text = text_arg(context, 0)?;

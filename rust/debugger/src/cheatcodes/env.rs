@@ -52,7 +52,7 @@ fn int_bounds(value: &BigInt) -> CheatError {
 }
 
 fn parse_scalar(abi_type: &str, raw: &str) -> Result<AbiValue, CheatError> {
-    let raw = raw.trim();
+    let raw = crate::commands::parsing::python_strip(raw);
     match abi_type {
         "bool" => match raw.to_lowercase().as_str() {
             "true" | "1" => Ok(AbiValue::Bool(true)),

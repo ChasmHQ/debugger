@@ -217,9 +217,6 @@ bound on this pass:
 - **Cheatcodes, arguments:** a cheat argument that is an evaluated *array or bytes*
   expression is refused with a message; evaluated scalars (bool/int/address/text),
   literals and Solidity-rejected text all encode as Python does.
-- **Cheatcodes, overflow text:** `EngineHost`'s u64 conversions use a guessed
-  `OverflowError` message; the fake host stores unbounded ints like Python's fake.
-- **Cheatcodes, Unicode:** case/strip follow Rust, not Python, semantics (ASCII corpus).
 - **`json_value` bytes:** the Rust port converts byte payloads in the driver layer, so
   the protocol gate's corpus is JSON-only; the bytes→hex step is the driver's to prove.
 - **TUI, palette overlay:** open/close, active screen, focus and query are exact and
