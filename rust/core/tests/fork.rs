@@ -83,6 +83,11 @@ impl Mock {
                         Err(error) => panic!("{error}"),
                     }
                 };
+                // On Windows an accepted socket inherits the listener's non-blocking mode,
+                // so a read that races the client's write fails with WouldBlock (10035).
+                // That panicked the mock thread, and Drop's join().unwrap() then panicked
+                // again while the test unwound, aborting the binary with 0xc0000409.
+                stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();
@@ -136,7 +141,12 @@ impl Mock {
 impl Drop for Mock {
     fn drop(&mut self) {
         if let Some(worker) = self.worker.take() {
-            worker.join().unwrap();
+            let joined = worker.join();
+            // A second panic while the test is already unwinding aborts the process and
+            // hides the first failure; surface the mock's panic only on a clean exit.
+            if !thread::panicking() {
+                joined.unwrap();
+            }
         }
     }
 }

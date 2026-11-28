@@ -730,3 +730,56 @@ fn dropping_a_session_paused_in_a_nested_call_does_not_hang() {
     });
     finished.recv_timeout(Duration::from_secs(10)).expect("drop hung while paused in a nested call");
 }
+
+/// `vm.prank(alice); bank.deposit{value: v}()`: the pranked sender has never been
+/// touched, so the value transfer must load it rather than assume it is journaled.
+#[test]
+fn a_pranked_call_with_value_transfers_from_an_untouched_sender() {
+    let child = address!("3000000000000000000000000000000000000003");
+    let pranked = address!("4000000000000000000000000000000000000004");
+    let mut parent_code = Vec::new();
+    let mut selector_word = [0u8; 32];
+    selector_word[..4].copy_from_slice(&keccak256("prank(address)")[..4]);
+    push(&mut parent_code, &selector_word);
+    push_u64(&mut parent_code, 0);
+    parent_code.push(opcode::MSTORE);
+    push(&mut parent_code, pranked.as_slice());
+    push_u64(&mut parent_code, 4);
+    parent_code.push(opcode::MSTORE);
+    emit_call(&mut parent_code, CHEATCODE_ADDRESS, 0, 36);
+    // CALL child with value 7.
+    push_u64(&mut parent_code, 0);
+    push_u64(&mut parent_code, 0);
+    push_u64(&mut parent_code, 0);
+    push_u64(&mut parent_code, 0);
+    push_u64(&mut parent_code, 7);
+    push(&mut parent_code, child.as_slice());
+    push_u64(&mut parent_code, 50_000);
+    parent_code.push(opcode::CALL);
+    parent_code.push(opcode::PUSH0);
+    parent_code.push(opcode::SSTORE);
+    parent_code.push(opcode::STOP);
+
+    let child_code = Bytes::from_static(&[opcode::CALLVALUE, opcode::PUSH0, opcode::SSTORE, opcode::STOP]);
+    let mut pranked_account = AccountSpec::new(pranked, Bytes::new());
+    pranked_account.balance = U256::from(100);
+    let session = PrototypeSession::start(
+        SessionConfig::new(DEFAULT_TARGET, parent_code)
+            .with_account(AccountSpec::new(child, child_code))
+            .with_account(pranked_account),
+    );
+    let call = match session.wait(TIMEOUT).unwrap() {
+        DebugEvent::HostCall(call) => call,
+        event => panic!("expected host call, got {event:?}"),
+    };
+    assert_eq!(call.address, CHEATCODE_ADDRESS);
+    session
+        .set_prank(Some(PrankConfig { caller: Some(DEFAULT_TARGET), new_sender: pranked, persistent: false, new_origin: None, delegate: false }))
+        .unwrap();
+    session.respond_host(Bytes::new(), false).unwrap();
+
+    let result = finished(&session);
+    assert!(result.success, "pranked value call failed: {result:?}");
+    assert_eq!(result.storage_at(child, U256::ZERO), U256::from(7));
+    assert_eq!(result.storage_at(DEFAULT_TARGET, U256::ZERO), U256::from(1), "the CALL succeeded");
+}

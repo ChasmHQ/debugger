@@ -177,8 +177,21 @@ Bugs found and fixed by this pass, each now pinned by a reference case:
   frame, and the caller paused again on its next breakpoint with nobody to resume it.
   The inspector now halts every frame once an abort is requested
   (`rust/core/tests/prototype.rs`, `dropping_a_session_paused_in_a_nested_call_does_not_hang`).
-  The same fix made the previously flaky `chasm-revm-core --test fork` (`0xc0000409`)
-  pass; without it the crash reproduced.
+  That alone did not settle the flaky `chasm-revm-core --test fork` (`0xc0000409`); the
+  real cause was in the test's RPC mock. On Windows an accepted socket inherits the
+  listener's non-blocking mode, so a header read racing the client's write failed with
+  `WouldBlock` (10035); the mock thread panicked, the test then failed, and `Mock::drop`
+  panicked again in `join().unwrap()` while unwinding, which aborts the process. The mock
+  now sets the stream blocking and only re-raises its own panic when the test is not
+  already unwinding (`slow_single_frame_remote_reads_timeout...` went from 9/12 failing
+  runs in isolation to 0/12).
+- `vm.prank(alice)` followed by a call that carries value panicked the engine inside
+  revm's journal (`inner.rs:480`, `Option::unwrap()` on `None`): the prank rewrote
+  `inputs.caller` to an account the transaction had never touched, and the value transfer
+  assumes the caller is already journaled. `apply_prank` now loads the pranked sender
+  first. Every `examples/bank` test does exactly this, so the Python frontend (same core)
+  crashed on it too; `rust/core/tests/prototype.rs`
+  `a_pranked_call_with_value_transfers_from_an_untouched_sender` pins it.
 
 The ABI codec (`rust/debugger/src/abi.rs`) is a hand-written strict encoder/decoder, because
 the Python side's `eth_abi` is the oracle and its refusals are user-visible text: a struct

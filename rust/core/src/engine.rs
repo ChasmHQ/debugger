@@ -404,6 +404,12 @@ impl ChasmInspector {
             return;
         }
 
+        // A value transfer debits the caller from the journal, which only holds accounts
+        // the transaction has touched; a pranked sender usually has not been.
+        if let Err(error) = context.journal_mut().load_account(prank.new_sender) {
+            let _ = error;
+            return;
+        }
         inputs.caller = prank.new_sender;
         if is_delegate {
             inputs.target_address = prank.new_sender;
