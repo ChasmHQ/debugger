@@ -85,3 +85,56 @@ fn a_live_processor_evaluates_cheats_and_assembles() {
     assert!(result.error.is_none(), "{:?}", result.error);
     assert!(processor.session.is_paused(), "reset left the session running");
 }
+
+/// Python's `RevmTestsDriver` runs several transactions inside one session run, so
+/// `continue` from the first transaction's pause lands on the next one's breakpoint.
+#[test]
+fn a_driver_carries_continue_into_the_next_transaction() {
+    use chasm_debugger::session::evm::TransactionDriver;
+
+    struct Queue(Vec<TransactionRequest>);
+
+    impl TransactionDriver for Queue {
+        fn on_finished(&mut self, session: &mut LiveSession, finished: &chasm_revm_core::Finished) -> Result<bool, String> {
+            if !finished.success {
+                return Err("transaction reverted".to_string());
+            }
+            match self.0.pop() {
+                Some(next) => session.transact(next).map(|_| true),
+                None => Ok(false),
+            }
+        }
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference");
+    let project = load_build_info(&root.join("bank-build-info.json")).expect("build-info");
+    let flow: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("flow.json")).unwrap()).unwrap();
+    let deposit = hex_decode(&project.artifact("Bank").expect("Bank").method_identifiers["deposit()"]);
+    let create = hex_decode(flow["scenarios"][3]["setup"][0]["data"].as_str().unwrap());
+
+    let mut caller = AccountSpec::new(DEFAULT_CALLER, Bytes::new());
+    caller.balance = U256::MAX;
+    let mut session = LiveSession::new(project, vec![caller], false);
+    session.armed = true;
+    session.transact(TransactionRequest::create(DEFAULT_CALLER, create)).unwrap();
+    let SessionEvent::Finished(created) = session.run(StepMode::Run, 1, None).unwrap() else { panic!("create paused") };
+    let bank = created.created_address.expect("Bank address");
+
+    let deposit_of = |value: u8| {
+        let mut transaction = TransactionRequest::call(DEFAULT_CALLER, bank, deposit.clone());
+        transaction.value = U256::from(value);
+        transaction.gas_limit = 30_000_000;
+        transaction
+    };
+    session.break_at_line("Bank.sol", 46, false, None).unwrap();
+    // Popped from the end: the second deposit carries 20.
+    session.set_driver(Box::new(Queue(vec![deposit_of(20)])));
+    session.transact(deposit_of(10)).unwrap();
+
+    let SessionEvent::Paused(first) = session.run(StepMode::Run, 1, None).unwrap() else { panic!("first deposit did not stop") };
+    assert_eq!(first.value, U256::from(10u8));
+    let SessionEvent::Paused(second) = session.run(StepMode::Run, 1, None).unwrap() else { panic!("continue did not reach the second deposit") };
+    assert_eq!(second.value, U256::from(20u8), "continue crossed into the queued transaction");
+    assert!(matches!(session.run(StepMode::Run, 1, None).unwrap(), SessionEvent::Finished(_)));
+    assert!(session.exit_error.is_none());
+}

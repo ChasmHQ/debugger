@@ -96,6 +96,16 @@ pub trait CheatHandler {
     fn apply(&mut self, engine: &DebugEngine, caller: Address, data: &[u8]) -> HostReply;
 }
 
+/// What drives a multi-transaction target: Python's `RevmTestsDriver` runs deploy,
+/// `setUp` and each selected test inside one session run, so `continue` from one test's
+/// last pause lands on the next test's breakpoint instead of "program finished".
+pub trait TransactionDriver {
+    /// Called when a transaction finishes. Return `Ok(true)` after queueing the next
+    /// transaction to keep the current resume going, `Ok(false)` when the target is done,
+    /// or `Err` when the target itself failed (recorded as `exit_error`).
+    fn on_finished(&mut self, session: &mut LiveSession, finished: &CoreFinished) -> Result<bool, String>;
+}
+
 /// Evaluates a breakpoint condition in the paused frame: the engine (paused), the frame,
 /// its readable locals, and the condition text.
 pub type ConditionHook = dyn FnMut(&DebugEngine, &EvmFrameState, &[LocalValue], &str) -> Result<bool, String>;
@@ -172,6 +182,9 @@ pub struct LiveSession {
     frame_codes: Vec<Vec<u8>>,
     cheats: Option<Box<dyn CheatHandler>>,
     condition_hook: Option<Box<ConditionHook>>,
+    driver: Option<Box<dyn TransactionDriver>>,
+    /// Python's `exit_error`: the target raised instead of finishing.
+    pub exit_error: Option<String>,
     pub console_lines: Vec<String>,
     /// The engine's latest raw pause; the inspect API reads frames and memory from it.
     last_core: Option<CoreSnapshot>,
@@ -218,6 +231,8 @@ impl LiveSession {
             frame_codes: Vec::new(),
             cheats: None,
             condition_hook: None,
+            driver: None,
+            exit_error: None,
             console_lines: Vec::new(),
             last_core: None,
             diverged: false,
@@ -232,6 +247,11 @@ impl LiveSession {
     /// the first one.
     pub fn arm_opening_stop(&mut self) {
         self.policy.opening_stop_pending = true;
+    }
+
+    /// Install the driver that queues the target's next transaction.
+    pub fn set_driver(&mut self, driver: Box<dyn TransactionDriver>) {
+        self.driver = Some(driver);
     }
 
     /// Install the cheatcode table behind `VM_ADDRESS`.
@@ -523,9 +543,19 @@ impl LiveSession {
                 DebugEvent::Finished(finished) => {
                     self.paused = false;
                     self.pending_watches.clear();
+                    self.finished = Some(finished.clone());
+                    // A driven target queues its next transaction in the same resume.
+                    if let Some(mut driver) = self.driver.take() {
+                        let outcome = driver.on_finished(self, &finished);
+                        self.driver = Some(driver);
+                        match outcome {
+                            Ok(true) => continue,
+                            Ok(false) => {}
+                            Err(error) => self.exit_error = Some(error),
+                        }
+                    }
                     self.armed = false;
                     self.policy.armed = false;
-                    self.finished = Some(finished.clone());
                     return Ok(SessionEvent::Finished(finished));
                 }
                 DebugEvent::Failed(error) => return Err(error),
