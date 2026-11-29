@@ -132,6 +132,10 @@ fn tool_version(command: &str, args: &[&str]) -> Option<String> {
 }
 
 /// `solcbin.version_of`: the version a binary reports, or None if it will not run.
+pub fn version_of_binary(path: &str) -> Option<String> {
+    version_of(path)
+}
+
 fn version_of(path: &str) -> Option<String> {
     let output = Command::new(path).arg("--version").output().ok()?;
     if !output.status.success() {
