@@ -243,8 +243,7 @@ fn info_gas(proc: &mut CommandProcessor) -> CmdResult {
     result.add(format!("[cyan]{:<12}[/cyan] {}", "used", grouped(snap.gas_used)));
     result.add(format!("[cyan]{:<12}[/cyan] {}", "remaining", grouped(snap.gas_remaining)));
     result.add(format!("[cyan]{:<12}[/cyan] {}", "refund", grouped(snap.gas_refund)));
-    let mut by_line: Vec<((i64, usize), u64)> = proc.session.gas_by_line.iter().map(|(key, value)| (*key, *value)).collect();
-    by_line.sort_by(|left, right| right.1.cmp(&left.1));
+    let mut by_line = proc.session.gas_lines_ranked();
     by_line.truncate(12);
     if !by_line.is_empty() {
         result.add("");
@@ -259,8 +258,7 @@ fn info_gas(proc: &mut CommandProcessor) -> CmdResult {
             result.add(format!("  [magenta]{:>9}[/magenta] [dim]L{line:<4}[/dim] {}", grouped(spent), render::escape(&text)));
         }
     }
-    let mut by_op: Vec<(String, u64)> = proc.session.gas_by_opcode.iter().map(|(name, value)| (name.clone(), *value)).collect();
-    by_op.sort_by(|left, right| right.1.cmp(&left.1));
+    let mut by_op = proc.session.gas_opcodes_ranked();
     by_op.truncate(8);
     if !by_op.is_empty() {
         result.add("");

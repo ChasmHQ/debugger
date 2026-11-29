@@ -171,6 +171,10 @@ pub struct LiveSession {
     pub last_revert: Option<String>,
     pub gas_by_line: BTreeMap<(i64, usize), u64>,
     pub gas_by_opcode: BTreeMap<String, u64>,
+    /// First-seen order of the keys above: Python's dicts keep insertion order, and its
+    /// stable sort by gas leaves ties in that order.
+    pub gas_line_order: Vec<(i64, usize)>,
+    pub gas_opcode_order: Vec<String>,
     last_gas_used: u64,
     /// The engine is paused and waiting for a resume command.
     paused: bool,
@@ -224,6 +228,8 @@ impl LiveSession {
             last_revert: None,
             gas_by_line: BTreeMap::new(),
             gas_by_opcode: BTreeMap::new(),
+            gas_line_order: Vec::new(),
+            gas_opcode_order: Vec::new(),
             last_gas_used: 0,
             paused: false,
             pending_watches: BTreeMap::new(),
@@ -247,6 +253,21 @@ impl LiveSession {
     /// the first one.
     pub fn arm_opening_stop(&mut self) {
         self.policy.opening_stop_pending = true;
+    }
+
+    /// Python's `sorted(gas_by_line.items(), key=lambda kv: -kv[1])`: highest first, ties
+    /// in first-seen order.
+    pub fn gas_lines_ranked(&self) -> Vec<((i64, usize), u64)> {
+        let mut rows: Vec<((i64, usize), u64)> = self.gas_line_order.iter().map(|key| (*key, self.gas_by_line[key])).collect();
+        rows.sort_by(|left, right| right.1.cmp(&left.1));
+        rows
+    }
+
+    /// Python's `sorted(gas_by_opcode.items(), key=lambda kv: -kv[1])`.
+    pub fn gas_opcodes_ranked(&self) -> Vec<(String, u64)> {
+        let mut rows: Vec<(String, u64)> = self.gas_opcode_order.iter().map(|key| (key.clone(), self.gas_by_opcode[key])).collect();
+        rows.sort_by(|left, right| right.1.cmp(&left.1));
+        rows
     }
 
     /// Install the driver that queues the target's next transaction.
@@ -821,11 +842,18 @@ impl LiveSession {
             return;
         }
         let mnemonic = previous.mnemonic.clone();
+        if !self.gas_by_opcode.contains_key(&mnemonic) {
+            self.gas_opcode_order.push(mnemonic.clone());
+        }
         *self.gas_by_opcode.entry(mnemonic).or_insert(0) += spent;
         if let Some(frame) = self.frames.last() {
             if let Some(location) = frame.location(previous.pc) {
                 if !location.is_generated() {
-                    *self.gas_by_line.entry((location.file_id, location.line)).or_insert(0) += spent;
+                    let key = (location.file_id, location.line);
+                    if !self.gas_by_line.contains_key(&key) {
+                        self.gas_line_order.push(key);
+                    }
+                    *self.gas_by_line.entry(key).or_insert(0) += spent;
                 }
             }
         }

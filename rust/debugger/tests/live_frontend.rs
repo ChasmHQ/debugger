@@ -169,3 +169,19 @@ fn reset_chain_redeploys_at_the_same_address_on_clean_state() {
     }
     assert_eq!(deploy(&mut session), first, "a fresh chain deploys at the first address again");
 }
+
+/// `info gas` and the worker's gas pane rank with Python's stable sort: highest first,
+/// equal gas in the order the key was first charged, not the map's key order.
+#[test]
+fn gas_ties_keep_first_seen_order() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference");
+    let project = load_build_info(&root.join("bank-build-info.json")).expect("build-info");
+    let mut session = LiveSession::new(project, Vec::new(), false);
+    for (name, gas) in [("SSTORE", 5u64), ("ADD", 3), ("MUL", 5), ("CALL", 3)] {
+        session.gas_opcode_order.push(name.to_string());
+        session.gas_by_opcode.insert(name.to_string(), gas);
+    }
+    let ranked: Vec<String> = session.gas_opcodes_ranked().into_iter().map(|(name, _)| name).collect();
+    // Key order would give ADD, CALL / MUL, SSTORE; first-seen keeps SSTORE before MUL.
+    assert_eq!(ranked, ["SSTORE", "MUL", "ADD", "CALL"]);
+}

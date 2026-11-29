@@ -48,6 +48,8 @@ impl LiveSession {
         self.last_revert = None;
         self.gas_by_line.clear();
         self.gas_by_opcode.clear();
+        self.gas_line_order.clear();
+        self.gas_opcode_order.clear();
         self.last_gas_used = 0;
         self.provenance.clear();
         self.provenance_last = None;
