@@ -31,10 +31,12 @@ CASES = {
 
 
 def normalise(text: str) -> str:
+    """Replace the interpreter line, keeping every line ending as written."""
     lines = []
-    for line in text.splitlines():
+    for line in text.split("\n"):
         if line[2:].startswith("python "):
-            line = line[:2] + "python     <interpreter>"
+            ending = "\r" if line.endswith("\r") else ""
+            line = line[:2] + "python     <interpreter>" + ending
         lines.append(line)
     return "\n".join(lines)
 
@@ -48,13 +50,13 @@ def main() -> None:
         result = subprocess.run(
             [sys.executable, "-m", "chasm_debugger", "doctor"],
             capture_output=True,
-            text=True,
-            encoding="utf-8",
             env=env,
             cwd=ROOT,
             check=False,
         )
-        records[name] = {"env": extra, "code": result.returncode, "stdout": normalise(result.stdout), "stderr": result.stderr}
+        # Raw bytes: the line endings are part of what a pipe receives.
+        stdout = result.stdout.decode("utf-8")
+        records[name] = {"env": extra, "code": result.returncode, "stdout": normalise(stdout), "stderr": result.stderr.decode("utf-8")}
         print(f"{name}: exit {result.returncode}")
     REFERENCE.write_text(json.dumps(records, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {REFERENCE}")

@@ -3,7 +3,7 @@
   "code": 0,
   "env": {},
   "stderr": "",
-  "stdout": "  chasm      0.1.0\n  python     <interpreter>\n  platform   windows-amd64 (Windows AMD64)\n  git        git version 2.49.0.windows.1\n  solc       0.8.28 at C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe\n  installed  0.8.39, 0.8.38, 0.8.37, 0.8.36, 0.8.30, 0.8.29, 0.8.28, 0.8.26, 0.8.25, 0.8.24, 0.8.22, 0.8.21, 0.8.20, 0.8.19, 0.8.13, 0.8.8, 0.8.4, 0.8.1, 0.8.0, 0.7.6, 0.7.0, 0.6.12, 0.6.11, 0.6.0, 0.5.16\n  available  103 releases, 0.4.1 .. 0.9.0\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\n  binaries   C:\\Users\\bryan\\.solcx\n  cache      C:\\Users\\bryan/.cache\\chasm"
+  "stdout": "  chasm      0.1.0\r\n  python     <interpreter>\r\n  platform   windows-amd64 (Windows AMD64)\r\n  git        git version 2.49.0.windows.1\r\n  solc       0.8.28 at C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe\r\n  installed  0.8.39, 0.8.38, 0.8.37, 0.8.36, 0.8.30, 0.8.29, 0.8.28, 0.8.26, 0.8.25, 0.8.24, 0.8.22, 0.8.21, 0.8.20, 0.8.19, 0.8.13, 0.8.8, 0.8.4, 0.8.1, 0.8.0, 0.7.6, 0.7.0, 0.6.12, 0.6.11, 0.6.0, 0.5.16\r\n  available  103 releases, 0.4.1 .. 0.9.0\r\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\r\n  binaries   C:\\Users\\bryan\\.solcx\r\n  cache      C:\\Users\\bryan/.cache\\chasm\r\n"
  },
  "override_broken": {
   "code": 1,
@@ -11,7 +11,7 @@
    "CHASM_SOLC": "C:\\Users\\bryan\\Documents\\source_code\\temp\\debugger\\does-not-exist\\solc"
   },
   "stderr": "",
-  "stdout": "  chasm      0.1.0\n  python     <interpreter>\n  platform   windows-amd64 (Windows AMD64)\n  git        git version 2.49.0.windows.1\n! solc       C:\\Users\\bryan\\Documents\\source_code\\temp\\debugger\\does-not-exist\\solc (CHASM_SOLC or --solc-binary), DOES NOT RUN\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\n  binaries   C:\\Users\\bryan\\.solcx\n  cache      C:\\Users\\bryan/.cache\\chasm\n  overrides  CHASM_SOLC=C:\\Users\\bryan\\Documents\\source_code\\temp\\debugger\\does-not-exist\\solc"
+  "stdout": "  chasm      0.1.0\r\n  python     <interpreter>\r\n  platform   windows-amd64 (Windows AMD64)\r\n  git        git version 2.49.0.windows.1\r\n! solc       C:\\Users\\bryan\\Documents\\source_code\\temp\\debugger\\does-not-exist\\solc (CHASM_SOLC or --solc-binary), DOES NOT RUN\r\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\r\n  binaries   C:\\Users\\bryan\\.solcx\r\n  cache      C:\\Users\\bryan/.cache\\chasm\r\n  overrides  CHASM_SOLC=C:\\Users\\bryan\\Documents\\source_code\\temp\\debugger\\does-not-exist\\solc\r\n"
  },
  "override_runs": {
   "code": 0,
@@ -19,7 +19,7 @@
    "CHASM_SOLC": "C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe"
   },
   "stderr": "",
-  "stdout": "  chasm      0.1.0\n  python     <interpreter>\n  platform   windows-amd64 (Windows AMD64)\n  git        git version 2.49.0.windows.1\n  solc       C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe (CHASM_SOLC or --solc-binary), reports 0.8.28\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\n  binaries   C:\\Users\\bryan\\.solcx\n  cache      C:\\Users\\bryan/.cache\\chasm\n  overrides  CHASM_SOLC=C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe"
+  "stdout": "  chasm      0.1.0\r\n  python     <interpreter>\r\n  platform   windows-amd64 (Windows AMD64)\r\n  git        git version 2.49.0.windows.1\r\n  solc       C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe (CHASM_SOLC or --solc-binary), reports 0.8.28\r\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\r\n  binaries   C:\\Users\\bryan\\.solcx\r\n  cache      C:\\Users\\bryan/.cache\\chasm\r\n  overrides  CHASM_SOLC=C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe\r\n"
  },
  "overrides_listed": {
   "code": 0,
@@ -27,6 +27,6 @@
    "CHASM_NO_CACHE": "1"
   },
   "stderr": "",
-  "stdout": "  chasm      0.1.0\n  python     <interpreter>\n  platform   windows-amd64 (Windows AMD64)\n  git        git version 2.49.0.windows.1\n  solc       0.8.28 at C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe\n  installed  0.8.39, 0.8.38, 0.8.37, 0.8.36, 0.8.30, 0.8.29, 0.8.28, 0.8.26, 0.8.25, 0.8.24, 0.8.22, 0.8.21, 0.8.20, 0.8.19, 0.8.13, 0.8.8, 0.8.4, 0.8.1, 0.8.0, 0.7.6, 0.7.0, 0.6.12, 0.6.11, 0.6.0, 0.5.16\n  available  103 releases, 0.4.1 .. 0.9.0\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\n  binaries   C:\\Users\\bryan\\.solcx\n  cache      C:\\Users\\bryan/.cache\\chasm\n  overrides  CHASM_NO_CACHE=1"
+  "stdout": "  chasm      0.1.0\r\n  python     <interpreter>\r\n  platform   windows-amd64 (Windows AMD64)\r\n  git        git version 2.49.0.windows.1\r\n  solc       0.8.28 at C:\\Users\\bryan\\.solcx\\solc-v0.8.28\\solc.exe\r\n  installed  0.8.39, 0.8.38, 0.8.37, 0.8.36, 0.8.30, 0.8.29, 0.8.28, 0.8.26, 0.8.25, 0.8.24, 0.8.22, 0.8.21, 0.8.20, 0.8.19, 0.8.13, 0.8.8, 0.8.4, 0.8.1, 0.8.0, 0.7.6, 0.7.0, 0.6.12, 0.6.11, 0.6.0, 0.5.16\r\n  available  103 releases, 0.4.1 .. 0.9.0\r\n  wasm solc  C:\\Program Files\\nodejs\\node.EXE v22.23.2\r\n  binaries   C:\\Users\\bryan\\.solcx\r\n  cache      C:\\Users\\bryan/.cache\\chasm\r\n  overrides  CHASM_NO_CACHE=1\r\n"
  }
 }

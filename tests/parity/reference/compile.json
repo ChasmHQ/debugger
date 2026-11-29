@@ -1,0 +1,94 @@
+{
+ "cases": [
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/contracts"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.39, optimizer off\r\n  Bank.sol id=0 lines=99\r\n  Locals.sol id=1 lines=103\r\n  Vault.sol id=2 lines=38\r\n  Bank.sol:Bank runtime=5302B source-map=yes state-vars=7 fns=15\r\n  Bank.sol:Callee runtime=468B source-map=yes state-vars=1 fns=2\r\n  Locals.sol:Locals runtime=3105B source-map=yes state-vars=3 fns=12\r\n  Vault.sol:Vault runtime=664B source-map=yes state-vars=2 fns=5\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "--solc",
+    "0.8.28",
+    "tests/contracts"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.28, optimizer off\r\n  Bank.sol id=0 lines=99\r\n  Locals.sol id=1 lines=103\r\n  Vault.sol id=2 lines=38\r\n  Bank.sol:Bank runtime=5285B source-map=yes state-vars=7 fns=15\r\n  Bank.sol:Callee runtime=468B source-map=yes state-vars=1 fns=2\r\n  Locals.sol:Locals runtime=3105B source-map=yes state-vars=3 fns=12\r\n  Vault.sol:Vault runtime=664B source-map=yes state-vars=2 fns=5\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/foundry_project"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.28, optimizer off\r\n  src/Token.sol id=3 lines=16\r\n  test/Token.t.sol id=4 lines=30\r\n  lib/forge-std/src/Test.sol id=0 lines=74\r\n  lib/forge-std/src/Vm.sol id=1 lines=54\r\n  lib/forge-std/src/console.sol id=2 lines=71\r\n  lib/forge-std/src/Test.sol:Test runtime=0B source-map=NO state-vars=0 fns=0\r\n  lib/forge-std/src/Vm.sol:Vm runtime=0B source-map=NO state-vars=0 fns=25\r\n  lib/forge-std/src/console.sol:console runtime=85B source-map=yes state-vars=0 fns=0\r\n  src/Token.sol:Token runtime=1059B source-map=yes state-vars=2 fns=3\r\n  test/Token.t.sol:TokenTest runtime=3045B source-map=yes state-vars=2 fns=3\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/foundry_project/src/Token.sol"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.28, optimizer off\r\n  src/Token.sol id=3 lines=16\r\n  test/Token.t.sol id=4 lines=30\r\n  lib/forge-std/src/Test.sol id=0 lines=74\r\n  lib/forge-std/src/Vm.sol id=1 lines=54\r\n  lib/forge-std/src/console.sol id=2 lines=71\r\n  lib/forge-std/src/Test.sol:Test runtime=0B source-map=NO state-vars=0 fns=0\r\n  lib/forge-std/src/Vm.sol:Vm runtime=0B source-map=NO state-vars=0 fns=25\r\n  lib/forge-std/src/console.sol:console runtime=85B source-map=yes state-vars=0 fns=0\r\n  src/Token.sol:Token runtime=1059B source-map=yes state-vars=2 fns=3\r\n  test/Token.t.sol:TokenTest runtime=3045B source-map=yes state-vars=2 fns=3\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.28, optimizer off\r\n  src/Token.sol id=3 lines=16\r\n  test/Token.t.sol id=4 lines=30\r\n  lib/forge-std/src/Test.sol id=0 lines=74\r\n  lib/forge-std/src/Vm.sol id=1 lines=54\r\n  lib/forge-std/src/console.sol id=2 lines=71\r\n  lib/forge-std/src/Test.sol:Test runtime=0B source-map=NO state-vars=0 fns=0\r\n  lib/forge-std/src/Vm.sol:Vm runtime=0B source-map=NO state-vars=0 fns=25\r\n  lib/forge-std/src/console.sol:console runtime=85B source-map=yes state-vars=0 fns=0\r\n  src/Token.sol:Token runtime=1059B source-map=yes state-vars=2 fns=3\r\n  test/Token.t.sol:TokenTest runtime=3045B source-map=yes state-vars=2 fns=3\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/foundry_solo"
+   ],
+   "code": 1,
+   "stderr": "",
+   "stdout": "compile failed: unresolved import 'forge-std/Test.sol' in AllCheats.t.sol, and chasm was told not \r\nto install it. Run again with -y to let it, or install it yourself:\r\n  forge install <org>/<repo>\r\n  echo 'forge-std/=lib/<repo>/src/' >> remappings.txt\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "tests/fixtures"
+   ],
+   "code": 0,
+   "stderr": "",
+   "stdout": "solc 0.8.39, optimizer off\r\n  forge_std_fake/src/Test.sol id=0 lines=110\r\n  forge_std_fake/src/Vm.sol id=1 lines=59\r\n  forge_std_fake/src/console.sol id=2 lines=71\r\n  forge_std_fake/test/Unlinked.t.sol id=3 lines=17\r\n  forge_std_fake/src/Test.sol:Test runtime=0B source-map=NO state-vars=0 fns=0\r\n  forge_std_fake/src/Vm.sol:Vm runtime=0B source-map=NO state-vars=0 fns=45\r\n  forge_std_fake/src/console.sol:console runtime=85B source-map=yes state-vars=0 fns=0\r\n  forge_std_fake/test/Unlinked.t.sol:Unlinkable runtime=427B source-map=yes state-vars=0 fns=1\r\n  forge_std_fake/test/Unlinked.t.sol:UsesUnlinkable runtime=0B source-map=yes state-vars=0 fns=1\r\n"
+  },
+  {
+   "args": [
+    "compile",
+    "--no-cache",
+    "--no-install",
+    "does/not/exist"
+   ],
+   "code": 1,
+   "stderr": "",
+   "stdout": "no such path: does/not/exist\r\n"
+  }
+ ]
+}

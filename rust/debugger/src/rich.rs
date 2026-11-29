@@ -8,8 +8,29 @@
 use crate::commands::values::plain as strip_markup;
 
 /// The width Rich picks without a terminal: `COLUMNS` when set, else 80.
+///
+/// On Windows, when stdout is not a VT console (a pipe or file), Rich runs in
+/// `legacy_windows` mode and gives up one column to avoid the cursor wrapping.
 pub fn console_width() -> usize {
-    std::env::var("COLUMNS").ok().and_then(|value| value.trim().parse().ok()).filter(|width: &usize| *width > 0).unwrap_or(80)
+    let columns = std::env::var("COLUMNS").ok().filter(|value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit())).and_then(|value| value.parse().ok());
+    let width: usize = columns.filter(|width: &usize| *width > 0).unwrap_or(80);
+    if legacy_windows() { width.saturating_sub(1) } else { width }
+}
+
+/// Rich's `detect_legacy_windows`: Windows without a virtual-terminal console on stdout.
+fn legacy_windows() -> bool {
+    cfg!(windows) && !std::io::IsTerminal::is_terminal(&std::io::stdout())
+}
+
+/// Python's text-mode stdout on Windows turns every newline into CRLF.
+pub fn line_ending() -> &'static str {
+    if cfg!(windows) { "\r\n" } else { "\n" }
+}
+
+/// Write already-rendered text with the platform's text-mode line endings.
+pub fn write_text(text: &str) {
+    let mut out = std::io::stdout().lock();
+    let _ = std::io::Write::write_all(&mut out, text.replace('\n', line_ending()).as_bytes());
 }
 
 /// Rich's markup rendered as plain text and wrapped to `width`, one string per line.
@@ -27,7 +48,7 @@ pub fn render(markup: &str, width: usize) -> String {
 
 /// Print `markup` as Rich does to a pipe.
 pub fn print(markup: &str) {
-    print!("{}", render(markup, console_width()));
+    write_text(&render(markup, console_width()));
 }
 
 /// Tabs to the next multiple of 8, as Rich expands them.

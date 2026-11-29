@@ -6,9 +6,17 @@ use std::process::Command;
 
 use serde_json::Value;
 
+/// The same normalisation as the generator, line endings kept.
 fn normalise(text: &str) -> String {
-    text.lines()
-        .map(|line| if line.get(2..).is_some_and(|rest| rest.starts_with("python ")) { format!("{}python     <interpreter>", &line[..2]) } else { line.to_string() })
+    text.split('\n')
+        .map(|line| {
+            if line.get(2..).is_some_and(|rest| rest.starts_with("python ")) {
+                let ending = if line.ends_with('\r') { "\r" } else { "" };
+                format!("{}python     <interpreter>{ending}", &line[..2])
+            } else {
+                line.to_string()
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
