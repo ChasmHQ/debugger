@@ -10,6 +10,10 @@ license.workspace = true
 name = "chasm_debugger"
 path = "src/lib.rs"
 
+[[bin]]
+name = "chasm-native"
+path = "src/bin/chasm-native.rs"
+
 [dependencies]
 chasm-revm-core.workspace = true
 crossterm = "0.29.0"
