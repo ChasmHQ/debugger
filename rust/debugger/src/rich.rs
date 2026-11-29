@@ -35,7 +35,18 @@ pub fn write_text(text: &str) {
 
 /// Rich's markup rendered as plain text and wrapped to `width`, one string per line.
 pub fn render(markup: &str, width: usize) -> String {
-    let text = strip_markup(markup);
+    render_plain(&strip_markup(markup), width)
+}
+
+/// Rich drops these control characters before it lays text out (BEL, BS, VT, FF, CR).
+/// It matters for sources with CRLF line endings: the `\r` never reaches the output.
+fn strip_control(text: &str) -> String {
+    text.chars().filter(|character| !matches!(character, '\u{07}' | '\u{08}' | '\u{0b}' | '\u{0c}' | '\r')).collect()
+}
+
+/// Already-plain text (markup stripped elsewhere) wrapped as Rich wraps it.
+pub fn render_plain(text: &str, width: usize) -> String {
+    let text = strip_control(text);
     let mut out = String::new();
     for line in text.split('\n') {
         for wrapped in wrap_line(&expand_tabs(line), width) {
