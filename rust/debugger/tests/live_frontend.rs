@@ -138,3 +138,34 @@ fn a_driver_carries_continue_into_the_next_transaction() {
     assert!(matches!(session.run(StepMode::Run, 1, None).unwrap(), SessionEvent::Finished(_)));
     assert!(session.exit_error.is_none());
 }
+
+/// Python's `reset_chain` between tests: the same create lands at the same address on a
+/// fresh chain, and the old contract is gone.
+#[test]
+fn reset_chain_redeploys_at_the_same_address_on_clean_state() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference");
+    let project = load_build_info(&root.join("bank-build-info.json")).expect("build-info");
+    let flow: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("flow.json")).unwrap()).unwrap();
+    let create = hex_decode(flow["scenarios"][3]["setup"][0]["data"].as_str().unwrap());
+    let accounts = || {
+        let mut caller = AccountSpec::new(DEFAULT_CALLER, Bytes::new());
+        caller.balance = U256::MAX;
+        vec![caller]
+    };
+    let mut session = LiveSession::new(project, accounts(), false);
+    session.armed = true;
+    let mut deploy = |session: &mut LiveSession| {
+        session.transact(TransactionRequest::create(DEFAULT_CALLER, create.clone())).unwrap();
+        let SessionEvent::Finished(finished) = session.run(StepMode::Run, 1, None).unwrap() else { panic!("create paused") };
+        finished.created_address.expect("created")
+    };
+    let first = deploy(&mut session);
+    let second = deploy(&mut session);
+    assert_ne!(first, second, "a second create on the same chain moves the nonce");
+    session.reset_chain(accounts()).unwrap();
+    match session.engine().state(StateCommand::ReadCode(first)) {
+        Ok(chasm_revm_core::CommandValue::Bytes(code)) => assert!(code.is_empty(), "the old contract survived the reset"),
+        other => panic!("code read: {other:?}"),
+    }
+    assert_eq!(deploy(&mut session), first, "a fresh chain deploys at the first address again");
+}

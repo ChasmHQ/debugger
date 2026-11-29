@@ -9,6 +9,27 @@ use crate::session::policy::StepMode;
 use super::LiveSession;
 
 impl LiveSession {
+    /// Python's `reset_chain`: a fresh chain under the same session, so each Foundry test
+    /// deploys on clean state at the same addresses. Only valid when no transaction is
+    /// parked (between tests, inside `TransactionDriver::on_finished`). Breakpoints, the
+    /// cheat and condition hooks, the driver and the provenance flag are kept, as Python
+    /// keeps them; a caller that holds cheat state supplies a fresh one itself.
+    pub fn reset_chain(&mut self, accounts: Vec<chasm_revm_core::AccountSpec>) -> Result<(), String> {
+        if self.paused {
+            return Err("cannot reset the chain while a transaction is paused".to_string());
+        }
+        self.engine = chasm_revm_core::DebugEngine::new(chasm_revm_core::ChainConfig { accounts, breakpoints: Vec::new() });
+        self.diverged = false;
+        self.policy.raw_entry_pending = false;
+        self.deployed.clear();
+        self.frames.clear();
+        self.frame_codes.clear();
+        self.last_raw = None;
+        self.raw_snapshot = None;
+        self.last_core = None;
+        Ok(())
+    }
+
     /// Python's `restart` state reset, everything except starting the new target.
     ///
     /// The engine and chain stay (Python only replaces the chain for a fork or a
