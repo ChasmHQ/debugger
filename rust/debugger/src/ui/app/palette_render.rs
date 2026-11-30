@@ -1,0 +1,149 @@
+use super::{paint_scrollbar, put, wrap_content, Buffer, Color, Style, TextContent};
+use crate::ui::app::PaletteState;
+
+fn row(buf: &mut Buffer, y: i32, ch: char, style: &Style) {
+    for x in 0..buf.area.width {
+        put(buf, x.into(), y, ch, style);
+    }
+}
+
+pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
+    let w = i32::from(buf.area.width);
+    let black = Style {
+        fg: Some(Color::Rgb(0, 0, 0)),
+        ..Style::new()
+    };
+    let green = Style {
+        fg: Some(Color::Rgb(0, 255, 0)),
+        ..Style::new()
+    };
+    let plain = Style::new();
+    row(buf, 3, '▔', &black);
+    for y in 4..=6 {
+        row(buf, y, ' ', &green);
+        put(buf, 0, y, ' ', &black);
+        put(buf, w - 1, y, ' ', &black);
+        put(buf, 1, y, ' ', &plain);
+        for x in 2..4 {
+            put(
+                buf,
+                x,
+                y,
+                if x == 2 && y == 5 { '🔎' } else { ' ' },
+                if y == 4 { &plain } else { &black },
+            );
+        }
+    }
+    for x in 5..w - 2 {
+        put(buf, x, 5, ' ', &plain);
+    }
+    let placeholder = palette.query.is_empty();
+    let input = if placeholder {
+        "Search for commands…"
+    } else {
+        &palette.query
+    };
+    let mut x = 5;
+    for (i, ch) in input.chars().chain((!placeholder).then_some(' ')).enumerate() {
+        if x >= w - 2 {
+            break;
+        }
+        let mut style = Style {
+            dim: placeholder,
+            ..Style::new()
+        };
+        if i == palette.cursor {
+            style.fg = Some(Color::Ansi(0));
+            style.bg = Some(Color::Ansi(7));
+        }
+        put(buf, x, 5, ch, &style);
+        x += super::char_cell_width(ch) as i32;
+    }
+    if !palette.list_visible {
+        row(buf, 7, '▁', &black);
+        return;
+    }
+    row(buf, 7, ' ', &green);
+    let max_lines = ((buf.area.height as usize * 7 / 10).saturating_sub(2)).max(1);
+    let wrap = |width: i32| {
+        palette
+            .options
+            .iter()
+            .map(|o| {
+                if o.disabled {
+                    vec![]
+                } else {
+                    wrap_content(&TextContent::from_plain(o.help), width.max(1) as usize)
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut help = wrap(w - 4);
+    let line_count = |help: &[Vec<TextContent>]| help.iter().map(|h| 1 + h.len()).sum::<usize>();
+    let scrollbar = line_count(&help) > max_lines;
+    if scrollbar {
+        help = wrap(w - 6);
+    }
+    let total = line_count(&help);
+    let selected_end: usize = palette.highlighted.map_or(0, |i| line_count(&help[..=i]));
+    let scroll = selected_end.saturating_sub(max_lines);
+    let mut y = 8 - scroll as i32;
+    for (i, (option, help)) in palette.options.iter().zip(help).enumerate() {
+        let selected = palette.highlighted == Some(i);
+        let style = Style {
+            bold: true,
+            fg: selected.then_some(Color::Ansi(0)),
+            bg: selected.then_some(Color::Ansi(7)),
+            ..Style::new()
+        };
+        if y >= 8 && y < 8 + max_lines as i32 {
+            row(buf, y, ' ', &style);
+            if option.disabled {
+                let message = "No matches found";
+                for (i, ch) in message.chars().enumerate() {
+                    put(
+                        buf,
+                        (w - message.len() as i32) / 2 + i as i32,
+                        y,
+                        ch,
+                        &plain,
+                    );
+                }
+            } else {
+                for (j, ch) in option.text.chars().enumerate() {
+                    put(
+                        buf,
+                        2 + j as i32,
+                        y,
+                        ch,
+                        &Style {
+                            underline: option.matches.contains(&j),
+                            ..style.clone()
+                        },
+                    );
+                }
+            }
+        }
+        y += 1;
+        for line in help {
+            if y >= 8 && y < 8 + max_lines as i32 {
+                row(buf, y, ' ', &style);
+                let dim = Style {
+                    dim: true,
+                    bold: false,
+                    ..style.clone()
+                };
+                for (j, ch) in line.plain().trim_end().chars().enumerate() {
+                    put(buf, 2 + j as i32, y, ch, &dim);
+                }
+            }
+            y += 1;
+        }
+    }
+    if scrollbar {
+        for x in w.saturating_sub(2).max(0)..w {
+            paint_scrollbar(buf, x as u32, 8, max_lines, total, max_lines, scroll as f32);
+        }
+    }
+    row(buf, 8 + total.min(max_lines) as i32, '▁', &black);
+}

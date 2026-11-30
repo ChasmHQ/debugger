@@ -17,6 +17,7 @@
 //!   blinking is a driver concern (`terminal.rs`) and is always on for headless tests.
 
 pub mod render;
+pub mod toast;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -551,11 +552,8 @@ pub enum Focus {
     PaletteInput,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PaletteState {
-    pub query: String,
-    pub selected: usize,
-}
+mod palette;
+pub use palette::{PaletteOption, PaletteState};
 
 /// The fullscreen app state.
 pub struct App {
@@ -587,9 +585,12 @@ pub struct App {
     /// Selected ranges per pane index, in the order Textual's `selections` holds them.
     pub selections: Vec<(usize, Selection)>,
     pub cursor_visible: bool,
-    pub notifications: Vec<String>,
+    pub clock: std::time::Duration,
+    toasts: Vec<toast::Toast>,
     /// Queued drag anchor, in content coordinates: `(pane index, line, character)`.
     drag_anchor: Option<(usize, usize, usize)>,
+    /// True while `on_mount` refreshes the panes before Textual has laid them out.
+    prelayout: bool,
 }
 
 impl App {
@@ -629,8 +630,10 @@ impl App {
             palette: None,
             selections: Vec::new(),
             cursor_visible: true,
-            notifications: Vec::new(),
+            clock: std::time::Duration::ZERO,
+            toasts: Vec::new(),
             drag_anchor: None,
+            prelayout: false,
         };
         app.mount(first_event, startup_commands);
         app
@@ -667,7 +670,13 @@ impl App {
         if !self.pending_startup.is_empty() {
             self.dispatch_next_startup();
         } else {
+            // Textual anchors these panes before the first layout, when each pane is
+            // 0x0 and `visible_rows` is 1, so the scroll lands on the anchor line itself.
+            // It is applied after the layout, outside `_anchoring`, and so reads as the
+            // user's own scroll. The panes keep that until the next stop re-anchors them.
+            self.prelayout = true;
             self.refresh_panes();
+            self.prelayout = false;
         }
     }
 
@@ -692,6 +701,10 @@ impl App {
     }
 
     pub fn execute_effects(&mut self) {
+        self.execute_effects_timed(|_| {});
+    }
+
+    pub(super) fn execute_effects_timed(&mut self, mut sync_clock: impl FnMut(&mut Self)) {
         loop {
             let effects = self.take_effects();
             if effects.is_empty() {
@@ -702,6 +715,7 @@ impl App {
                     Effect::RunCommand { line, echo } => {
                         self.pending_echo = Some(echo);
                         let result = self.executor.execute(&line);
+                        sync_clock(self);
                         self.finish_command(result);
                     }
                     Effect::Copy(text) => self.copied.push(text),
@@ -817,7 +831,7 @@ impl App {
             self.write_log(line);
         }
         if let Some(notice) = result.notice {
-            self.notifications.push(notice);
+            self.notify(notice, "", "information", 5);
         }
         if let Some(error) = result.error {
             let line = format!("[bold red]error:[/bold red] {}", escape_markup(&error));
@@ -873,7 +887,16 @@ impl App {
             .collect();
 
         let show_lowlevel = self.show_lowlevel;
-        let metrics = |id: PaneId| pane_metrics(id, regions.rect(id), show_lowlevel);
+        let prelayout = self.prelayout;
+        // Before the first layout every pane is 0x0, so its content is rendered at the
+        // clamped `inner_width` of 12; the viewport itself lays out at the real size.
+        let metrics = |id: PaneId| {
+            let mut geom = pane_metrics(id, regions.rect(id), show_lowlevel);
+            if prelayout {
+                geom.inner_width = 12;
+            }
+            geom
+        };
 
         // source
         let id = PaneId::Source;
@@ -1000,6 +1023,15 @@ impl App {
             pane.anchor_line = anchor;
             let follows = pane_spec(id).follows_pc;
             if anchor.is_none() || (pane.user_scrolled && !follows) {
+                pane.update_marker(pane_spec(id).anchor_hint);
+            } else if self.prelayout {
+                let old = pane.scroll_y;
+                pane.user_scrolled = false;
+                pane.scroll_y = anchor.unwrap_or(0).min(pane.max_scroll_y()) as f32;
+                if pane.scroll_y as i64 != old as i64 {
+                    pane.user_scrolled = pane.scroll_y as usize != pane.anchor_target();
+                }
+                pane.sync_scrollbar_position(old);
                 pane.update_marker(pane_spec(id).anchor_hint);
             } else {
                 pane.scroll_to_anchor(pane_spec(id).anchor_hint);
@@ -1319,42 +1351,29 @@ impl App {
     }
 
     fn handle_palette_key(&mut self, event: KeyEvent) -> bool {
-        if self.palette.is_none() {
-            return false;
-        }
-        if event.code == KeyCode::Escape {
-            self.palette = None;
-            self.focus = Focus::Prompt;
-            return true;
-        }
+        let Some(palette) = self.palette.as_mut() else { return false };
         if event.ctrl && event.code == KeyCode::Char('q') {
             self.quit_requested = true;
             self.effects.push(Effect::Quit);
-            return true;
+        } else if event.code == KeyCode::Escape {
+            self.palette = None;
+            self.focus = Focus::Prompt;
+        } else if event.code == KeyCode::Enter {
+            if let Some(i) = palette.highlighted {
+                let command = palette.options[i].text;
+                self.palette = None;
+                self.focus = Focus::Prompt;
+                if command == "Quit" {
+                    self.quit_requested = true;
+                    self.effects.push(Effect::Quit);
+                } else {
+                    self.notify(format!("{command} is not available in the native frontend"), "Command palette", "warning", 3);
+                }
+            }
+        } else {
+            palette.key(event);
         }
-        if event.ctrl || event.super_key || event.alt {
-            return false;
-        }
-        let palette = self.palette.as_mut().expect("checked above");
-        match event.code {
-            KeyCode::Char(ch) => {
-                palette.query.push(ch);
-                true
-            }
-            KeyCode::Backspace => {
-                palette.query.pop();
-                true
-            }
-            KeyCode::Up => {
-                palette.selected = palette.selected.saturating_sub(1);
-                true
-            }
-            KeyCode::Down => {
-                palette.selected += 1;
-                true
-            }
-            _ => true,
-        }
+        true
     }
 
     fn handle_prompt_key(&mut self, event: KeyEvent) {
@@ -1396,10 +1415,7 @@ impl App {
         if self.palette.is_some() {
             return;
         }
-        self.palette = Some(PaletteState {
-            query: String::new(),
-            selected: 0,
-        });
+        self.palette = Some(PaletteState::new());
         self.focus = Focus::PaletteInput;
     }
 

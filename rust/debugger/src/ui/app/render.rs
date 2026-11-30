@@ -84,7 +84,7 @@ fn to_ratatui_style(style: &Style) -> RStyle {
         .add_modifier(modifier)
 }
 
-fn put(buf: &mut Buffer, x: i32, y: i32, symbol: char, style: &Style) {
+pub(super) fn put(buf: &mut Buffer, x: i32, y: i32, symbol: char, style: &Style) {
     let area = buf.area;
     if x < area.x as i32
         || y < area.y as i32
@@ -152,7 +152,7 @@ fn style_at(content: &TextContent, index: usize, base: &Style) -> Style {
 
 /// Paint one content line, clipped to `[x, x + width)`, optionally overlaying a
 /// selection's character span for this line.
-fn paint_line(
+pub(super) fn paint_line(
     buf: &mut Buffer,
     x: i32,
     y: i32,
@@ -732,6 +732,9 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
     }
 }
 
+#[path = "palette_render.rs"]
+mod palette_render;
+
 /// Paint the whole app into a Ratatui buffer. Pure: reads `App`, writes cells.
 pub fn draw(app: &App, buf: &mut Buffer) {
     buf.reset();
@@ -750,11 +753,15 @@ pub fn draw(app: &App, buf: &mut Buffer) {
     }
     paint_pane(app, buf, PaneId::Log);
     paint_prompt(app, buf, regions.prompt);
+    super::toast::draw(app, buf);
+    if let Some(palette) = &app.palette {
+        palette_render::draw(palette, buf);
+    }
 }
 
 /// `App::draw`: render into a Ratatui frame and place the terminal cursor.
 pub fn draw_frame(app: &App, frame: &mut ratatui::Frame) {
     draw(app, frame.buffer_mut());
-    let (x, y) = app.prompt_screen_cursor();
+    let (x, y) = app.palette.as_ref().map_or_else(|| app.prompt_screen_cursor(), |p| p.screen_cursor());
     frame.set_cursor_position((x, y));
 }

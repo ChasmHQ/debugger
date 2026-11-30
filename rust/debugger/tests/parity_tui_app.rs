@@ -5,13 +5,7 @@
 //! plus per-cell foreground/background/attributes) and the focus/scroll/prompt state.
 //! This test replays the same actions against `chasm_debugger::ui::app::App` with a fake
 //! executor fed the recorded command results, renders into a Ratatui `TestBackend`, and
-//! compares cell by cell.
-//!
-//! One region is recorded as not yet ported: the command palette's own overlay
-//! (`super+p`) is a Textual modal screen whose OptionList/list styling is out of scope
-//! this pass. The steps that open it carry `unsupported_regions`; cells inside those
-//! rects are allowed to differ (and must differ, so the exclusion is not a free pass),
-//! while every other cell and all state still have to match exactly.
+//! compares every cell, including the command palette and notifications.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
@@ -43,8 +37,9 @@ fn reference() -> Value {
     .expect("parse tui_app.json")
 }
 
-fn cases() -> Vec<Value> {
-    reference()["cases"].as_array().expect("cases").clone()
+fn cases() -> &'static [Value] {
+    static ORACLE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    ORACLE.get_or_init(reference)["cases"].as_array().expect("cases")
 }
 
 // ==================================================================
@@ -395,6 +390,7 @@ impl CommandExecutor for ReplayExecutor {
     }
 
     fn detach(&mut self) {
+        assert!(self.outcomes.is_empty(), "recorded commands left unexecuted");
         self.detached = true;
     }
 }
@@ -441,7 +437,7 @@ fn parse_key(name: &str) -> KeyEvent {
         "pageup" => KeyCode::PageUp,
         "pagedown" => KeyCode::PageDown,
         "space" => KeyCode::Char(' '),
-        other if other.starts_with('f') && other[1..].chars().all(|ch| ch.is_ascii_digit()) => {
+        other if other.len() > 1 && other.starts_with('f') && other[1..].chars().all(|ch| ch.is_ascii_digit()) => {
             KeyCode::F(other[1..].parse().expect("function key"))
         }
         other => {
@@ -488,6 +484,10 @@ fn cell_style_key(cell: &ratatui::buffer::Cell) -> String {
         ("italic", Modifier::ITALIC),
         ("underline", Modifier::UNDERLINED),
         ("reverse", Modifier::REVERSED),
+        ("slow_blink", Modifier::SLOW_BLINK),
+        ("rapid_blink", Modifier::RAPID_BLINK),
+        ("hidden", Modifier::HIDDEN),
+        ("crossed_out", Modifier::CROSSED_OUT),
     ] {
         if cell.modifier.contains(flag) {
             parts.push(name.to_string());
@@ -502,7 +502,13 @@ fn cell_style_key(cell: &ratatui::buffer::Cell) -> String {
     if parts.is_empty() { "default".to_string() } else { parts.join(";") }
 }
 
-fn expected_cells(step: &Value) -> (Vec<Vec<(char, String)>>, usize, usize) {
+struct ExpectedCell {
+    symbol: char,
+    style: String,
+    glyph_x: usize,
+}
+
+fn expected_cells(step: &Value) -> (Vec<Vec<ExpectedCell>>, usize, usize) {
     let screen = &step["screen"];
     let width = step["width"].as_u64().unwrap() as usize;
     let styles = screen["styles"].as_array().expect("styles");
@@ -524,7 +530,17 @@ fn expected_cells(step: &Value) -> (Vec<Vec<(char, String)>>, usize, usize) {
                         text.len()
                     )
                 });
-                cells.push((ch, style.clone()));
+                let glyph_x = cells.len();
+                let mut utf8 = [0; 4];
+                let columns = ratatui::text::Span::raw(&*ch.encode_utf8(&mut utf8)).width();
+                assert!(columns > 0, "unexpected zero-width oracle glyph {ch:?}");
+                for column in 0..columns {
+                    cells.push(ExpectedCell {
+                        symbol: if column == 0 { ch } else { ' ' },
+                        style: style.clone(),
+                        glyph_x,
+                    });
+                }
                 offset += 1;
             }
         }
@@ -534,14 +550,7 @@ fn expected_cells(step: &Value) -> (Vec<Vec<(char, String)>>, usize, usize) {
     (rows, width, step["height"].as_u64().unwrap() as usize)
 }
 
-fn in_regions(x: usize, y: usize, regions: &[Vec<u64>]) -> bool {
-    regions.iter().any(|rect| {
-        let (rx, ry, rw, rh) = (rect[0] as usize, rect[1] as usize, rect[2] as usize, rect[3] as usize);
-        x >= rx && x < rx + rw && y >= ry && y < ry + rh
-    })
-}
-
-fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) -> usize {
+fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) {
     let (expected, width, height) = expected_cells(step);
     assert_eq!(
         buffer.area.width as usize, width,
@@ -551,46 +560,22 @@ fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) 
         buffer.area.height as usize, height,
         "{name} step {step_index}: buffer height"
     );
-    let unsupported: Vec<Vec<u64>> = step["state"]["unsupported_regions"]
-        .as_array()
-        .map(|regions| {
-            regions
-                .iter()
-                .map(|rect| {
-                    rect.as_array()
-                        .expect("rect")
-                        .iter()
-                        .map(|value| value.as_u64().expect("coord"))
-                        .collect()
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    assert_eq!(expected.len(), height, "{name} step {step_index}: oracle height");
     let mut diffs: Vec<String> = Vec::new();
-    let mut outside_diffs = 0usize;
-    let mut inside_diffs = 0usize;
-    for y in 0..height {
-        for x in 0..width {
-            let cell = &buffer[(x as u16, y as u16)];
-            let actual_char = cell.symbol();
-            let actual_style = cell_style_key(cell);
-            if in_regions(x, y, &unsupported) {
-                let matches = expected
-                    .get(y)
-                    .and_then(|row| row.get(x))
-                    .map(|(ch, style)| actual_char == ch.to_string() && &actual_style == style)
-                    .unwrap_or(false);
-                if !matches {
-                    inside_diffs += 1;
-                }
-                continue;
-            }
-            let (expected_char, expected_style) = expected[y][x].clone();
-            let same = actual_char == expected_char.to_string() && actual_style == expected_style;
+    let mut diff_count = 0usize;
+    for (y, row) in expected.iter().enumerate() {
+        assert_eq!(row.len(), width, "{name} step {step_index}: oracle row {y} width");
+        for (x, expected_cell) in row.iter().enumerate() {
+            let expected_char = expected_cell.symbol;
+            let expected_style = &expected_cell.style;
+            let actual_char = buffer[(x as u16, y as u16)].symbol();
+            // A terminal paints both columns of a wide glyph with its leading cell's style.
+            let actual_style = cell_style_key(&buffer[(expected_cell.glyph_x as u16, y as u16)]);
+            let same = actual_char == expected_char.to_string() && &actual_style == expected_style;
             if same {
                 continue;
             }
-            outside_diffs += 1;
+            diff_count += 1;
             if diffs.len() < 25 {
                 diffs.push(format!(
                     "  ({x},{y}) ours {actual_char:?} [{actual_style}] python {expected_char:?} [{expected_style}]"
@@ -598,20 +583,10 @@ fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) 
             }
         }
     }
-    if outside_diffs != 0 {
-        panic!(
-            "{name} step {step_index} ({}): {outside_diffs} cells differ outside the recorded unsupported regions\n{}",
-            step["label"].as_str().unwrap_or(""),
-            diffs.join("\n")
-        );
-    }
-    if !unsupported.is_empty() {
-        assert!(
-            inside_diffs > 0,
-            "{name} step {step_index}: the unsupported region is expected to differ (palette overlay), but every cell matched; the exclusion is stale"
-        );
-    }
-    inside_diffs
+    assert_eq!(diff_count, 0,
+        "{name} step {step_index} ({}): {diff_count} cells differ\n{}",
+        step["label"].as_str().unwrap(), diffs.join("\n")
+    );
 }
 
 // ==================================================================
@@ -660,8 +635,8 @@ fn compare_state(name: &str, step_index: usize, app: &App, step: &Value) {
     );
     assert_eq!(app.busy, state["busy"].as_bool().unwrap_or(false), "{label}: busy");
     assert_eq!(
-        app.pending_startup.len(),
-        state["pending_startup"].as_array().map(Vec::len).unwrap_or(0),
+        serde_json::json!(app.pending_startup),
+        state["pending_startup"],
         "{label}: pending startup queue"
     );
     assert_eq!(
@@ -674,6 +649,16 @@ fn compare_state(name: &str, step_index: usize, app: &App, step: &Value) {
         state["prompt"]["cursor"].as_u64().unwrap_or(0),
         "{label}: prompt cursor"
     );
+    assert_eq!(app.prompt_focused, state["prompt"]["focused"].as_bool().unwrap(), "{label}: prompt focus");
+    assert_eq!(app.quit_requested, state["exit_requested"].as_bool().unwrap(), "{label}: exit requested");
+    assert_eq!(1_000_000.0 + app.clock.as_secs_f64(), state["clock"].as_f64().unwrap(), "{label}: clock");
+    let toasts: Vec<_> = app.toast_regions().into_iter().map(|(toast, rect)| {
+        serde_json::json!({
+            "message": toast.message, "title": toast.title, "severity": toast.severity,
+            "timeout": toast.timeout, "region": [rect.x, rect.y, rect.width, rect.height],
+        })
+    }).collect();
+    assert_eq!(serde_json::json!(toasts), state["toasts"], "{label}: visible toasts");
     let expected_cursor = &state["prompt"]["screen_cursor"];
     let (cursor_x, cursor_y) = app.prompt_screen_cursor();
     assert_eq!(
@@ -717,6 +702,8 @@ fn compare_state(name: &str, step_index: usize, app: &App, step: &Value) {
         let pane = app.pane(id);
         let geom = app.pane_geometry(id);
         let region = app.pane_region(id);
+        assert_eq!(pane.user_scrolled, expected["user_scrolled"].as_bool().unwrap(), "{label}: {pane_name} user_scrolled");
+        assert_eq!(chasm_debugger::ui::app::pane_spec(id).follows_pc, expected["follows_pc"].as_bool().unwrap(), "{label}: {pane_name} follows_pc");
         let expected_region = expected["region"].as_array().expect("region");
         assert_eq!(
             [
@@ -777,13 +764,26 @@ fn compare_state(name: &str, step_index: usize, app: &App, step: &Value) {
         palette["open"].as_bool().unwrap_or(false),
         "{label}: palette open"
     );
-    if let Some(palette_state) = &app.palette {
-        assert_eq!(
-            palette_state.query,
-            palette["query"].as_str().unwrap_or(""),
-            "{label}: palette query"
-        );
+    let p = app.palette.as_ref();
+    let mut options = Vec::new();
+    if let Some(p) = p {
+        for option in &p.options {
+            if option.disabled {
+                assert!(option.text.is_empty() && option.score == 0.0, "{label}: disabled hit");
+                options.push(serde_json::json!({"text": null, "id": option.id, "disabled": true}));
+            } else {
+                let score = (option.score * 1_000_000.0).round() / 1_000_000.0;
+                options.push(serde_json::json!({"text": option.text, "score": score}));
+            }
+        }
     }
+    let actual = serde_json::json!({
+        "screen": app.screen_name(), "open": p.is_some(),
+        "query": p.map_or("", |p| p.query.as_str()), "cursor": p.map_or(0, |p| p.cursor),
+        "list_visible": p.is_some_and(|p| p.list_visible),
+        "highlighted": p.and_then(|p| p.highlighted), "options": options,
+    });
+    assert_eq!(&actual, palette, "{label}: palette state");
 }
 
 fn pane_spec_title(id: PaneId) -> String {
@@ -795,13 +795,48 @@ fn pane_spec_title(id: PaneId) -> String {
 // replay
 // ==================================================================
 
-fn run_action(app: &mut App, action: &Value) {
-    match action["kind"].as_str().expect("action kind") {
-        "keys" | "text" => {
+struct FakeClipboard {
+    result: Result<String, String>,
+    copies: Vec<String>,
+}
+
+impl FakeClipboard {
+    fn drain_effects(&mut self, app: &mut App) {
+        app.execute_effects();
+        for text in app.take_copied() {
+            app.clipboard_result(&text, self.result.as_deref().map_err(String::as_str));
+            self.copies.push(text);
+        }
+    }
+}
+
+fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
+    let action = &step["action"];
+    let kind = action["kind"].as_str().expect("action kind");
+    let mut copy_count = 0;
+    match kind {
+        "keys" => {
             for key in action["keys"].as_array().expect("keys") {
-                app.handle_key(parse_key(key.as_str().expect("key name")));
-                app.execute_effects();
+                let name = key.as_str().expect("key name");
+                if matches!(name, "ctrl+c" | "super+c") {
+                    copy_count += 1;
+                }
+                app.handle_key(parse_key(name));
+                clipboard.drain_effects(app);
             }
+        }
+        "text" => {
+            for ch in action["text"].as_str().expect("text").chars() {
+                app.handle_key(KeyEvent::new(KeyCode::Char(ch)));
+                clipboard.drain_effects(app);
+            }
+        }
+        "advance" => app.advance_time(std::time::Duration::from_secs_f64(action["seconds"].as_f64().unwrap())),
+        "clipboard" => {
+            clipboard.result = match action["fail"].as_str() {
+                Some(error) => Err(error.to_owned()),
+                None => Ok(action["tool"].as_str().unwrap_or("pbcopy").to_owned()),
+            };
         }
         "resize" => {
             app.resize(
@@ -825,6 +860,7 @@ fn run_action(app: &mut App, action: &Value) {
             app.mouse_up(x, y);
         }
         "drag" => {
+            copy_count = 1;
             app.mouse_down(
                 action["x1"].as_u64().expect("x1") as u16,
                 action["y1"].as_u64().expect("y1") as u16,
@@ -837,17 +873,42 @@ fn run_action(app: &mut App, action: &Value) {
         "settle" => {}
         other => panic!("unknown action kind {other:?}"),
     }
-    app.execute_effects();
+    clipboard.drain_effects(app);
+    let expected: Vec<_> = (0..copy_count).filter_map(|_| step["state"]["selection"].as_str()).collect();
+    assert_eq!(std::mem::take(&mut clipboard.copies), expected, "{}: clipboard writes", step["label"]);
 }
 
-#[test]
-fn parity_tui_app_screens_and_state() {
-    let cases = cases();
-    assert!(cases.len() >= 5, "reference must carry the scripted cases");
-    let mut compared_steps = 0usize;
-    let mut compared_cells = 0usize;
-    let mut palette_cells = 0usize;
-    for case in &cases {
+mod parity_tui_app_screens_and_state {
+    use super::*;
+
+    macro_rules! recorded_cases {
+        ($($name:ident: $steps:literal),+) => {
+            $(#[test]
+            fn $name() {
+                let name = stringify!($name);
+                let mut matches = cases().iter().filter(|case| case["name"] == name);
+                let case = matches.next().unwrap_or_else(|| panic!("missing case {name}"));
+                assert!(matches.next().is_none(), "duplicate case {name}");
+                assert!(case["steps"].as_array().unwrap().len() >= $steps, "{name}: oracle is truncated");
+                replay(case);
+            })+
+
+            #[test]
+            fn additional_cases() {
+                for case in cases() {
+                    if !matches!(case["name"].as_str().unwrap(), $(stringify!($name))|+) {
+                        replay(case);
+                    }
+                }
+            }
+        };
+    }
+
+    recorded_cases!(main_150x46: 29, main_230x46: 29, mouse_150x46: 13, resize: 8,
+        startup_150x46: 1, palette_150x46: 24, palette_60x16: 4, toast_150x46: 11);
+
+    fn replay(case: &Value) {
+        let mut compared_cells = 0usize;
         let name = case["name"].as_str().expect("case name").to_string();
         let width = case["width"].as_u64().expect("width") as u16;
         let height = case["height"].as_u64().expect("height") as u16;
@@ -869,28 +930,26 @@ fn parity_tui_app_screens_and_state() {
             "{name}: mount left effects queued"
         );
 
+        let mut clipboard = FakeClipboard { result: Ok("pbcopy".into()), copies: Vec::new() };
         for (index, step) in case["steps"].as_array().expect("steps").iter().enumerate() {
-            run_action(&mut app, &step["action"]);
+            run_action(&mut app, &mut clipboard, step);
             assert!(
                 app.take_effects().is_empty(),
                 "{name} step {index}: effects left after the action"
             );
-            if app.width != step["width"].as_u64().unwrap() as u16
-                || app.height != step["height"].as_u64().unwrap() as u16
-            {
-                app.resize(
-                    step["width"].as_u64().unwrap() as u16,
-                    step["height"].as_u64().unwrap() as u16,
-                );
-            }
             let backend = TestBackend::new(app.width, app.height);
             let mut terminal = Terminal::new(backend).expect("terminal");
             terminal
                 .draw(|frame| render::draw_frame(&app, frame))
                 .expect("draw");
             let buffer = terminal.backend().buffer().clone();
-            palette_cells += compare_screen(&name, index, &buffer, step);
-            let expected_cursor = &step["state"]["prompt"]["screen_cursor"];
+            compare_screen(&name, index, &buffer, step);
+            let state = &step["state"];
+            let expected_cursor = if state["palette"]["open"].as_bool().unwrap() {
+                &state["cursor"]
+            } else {
+                &state["prompt"]["screen_cursor"]
+            };
             let position = terminal.backend().cursor_position();
             assert_eq!(
                 (position.x as u64, position.y as u64),
@@ -901,7 +960,6 @@ fn parity_tui_app_screens_and_state() {
                 "{name} step {index}: terminal cursor position"
             );
             compare_state(&name, index, &app, step);
-            compared_steps += 1;
             compared_cells += (app.width as usize) * (app.height as usize);
         }
 
@@ -913,11 +971,8 @@ fn parity_tui_app_screens_and_state() {
             "{name}: final snapshot"
         );
         app.detach();
+        println!("{name}: {} steps, {compared_cells} cells compared", case["steps"].as_array().unwrap().len());
     }
-    println!(
-        "parity_tui_app: {} cases, {compared_steps} steps, {compared_cells} cells compared, {palette_cells} palette-overlay cells excluded",
-        cases.len()
-    );
 }
 
 /// The command F9 builds must be the same one the Python app ran; the replay executor

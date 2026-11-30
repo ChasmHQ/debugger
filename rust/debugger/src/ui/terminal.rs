@@ -4,7 +4,7 @@
 //! A [`TerminalGuard`] restores all three on normal exit and on an error return; a panic
 //! hook restores them before the panic message is printed, so a crash cannot leave the
 //! caller's terminal in raw mode. The loop is event-driven: `crossterm::event::poll`
-//! blocks for an event (with a timeout only for the Input's cursor blink), and every
+//! blocks until input, a toast expiry, or a cursor blink, and every
 //! event redraws the frame.
 //!
 //! Commands run through [`App::execute_effects`] on the driver thread. Python runs them
@@ -14,7 +14,7 @@
 use std::io::{self, Write};
 use std::panic;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossterm::cursor::Show;
 use crossterm::event::{
@@ -32,15 +32,22 @@ use crate::ui::app::{App, KeyCode, KeyEvent};
 
 /// Whether the process is inside the alternate screen / raw mode.
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+static MOUSE_CAPTURE: AtomicBool = AtomicBool::new(false);
 
 /// Restore the terminal without going through the guard, so the panic hook can call it.
 fn restore_terminal() {
     if !ACTIVE.swap(false, Ordering::SeqCst) {
         return;
     }
-    let _ = disable_raw_mode();
     let mut stdout = io::stdout();
-    let _ = execute!(stdout, DisableMouseCapture, LeaveAlternateScreen, Show);
+    // Windows saves the raw input mode when mouse capture is enabled. Unwind in
+    // reverse order, and don't let a failed cleanup skip the remaining steps.
+    if MOUSE_CAPTURE.swap(false, Ordering::SeqCst) {
+        let _ = execute!(stdout, DisableMouseCapture);
+    }
+    let _ = execute!(stdout, LeaveAlternateScreen);
+    let _ = execute!(stdout, Show);
+    let _ = disable_raw_mode();
     let _ = stdout.flush();
 }
 
@@ -75,6 +82,7 @@ impl TerminalGuard {
             return Err(error);
         }
         if mouse {
+            MOUSE_CAPTURE.store(true, Ordering::SeqCst);
             if let Err(error) = execute!(stdout, EnableMouseCapture) {
                 restore_terminal();
                 return Err(error);
@@ -117,8 +125,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// Put `text` on the clipboard through OSC 52. Textual tries the platform's own tool
-/// first and falls back to this; the native CLI has no clipboard dependency yet.
+/// OSC 52 fallback for terminals without a working platform clipboard tool.
 pub fn copy_to_clipboard(text: &str) -> io::Result<()> {
     let mut stdout = io::stdout();
     write!(stdout, "\x1b]52;c;{}\x07", base64(text.as_bytes()))?;
@@ -164,25 +171,38 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
     let backend = CrosstermBackend::new(io::stdout());
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
-    // `on_mount` may have queued `-x` startup commands.
-    app.execute_effects();
-    for text in app.take_copied() {
-        copy_to_clipboard(&text)?;
-    }
+    let mut last_tick = Instant::now();
+    let mut sync_clock = |app: &mut App| {
+        let now = Instant::now();
+        app.advance_time(now - last_tick);
+        last_tick = now;
+    };
 
     let result = (|| -> io::Result<()> {
         loop {
+            sync_clock(app);
+            app.execute_effects_timed(&mut sync_clock);
+            for text in app.take_copied() {
+                let result = crate::clipboard::copy(&text);
+                if result.is_err() {
+                    copy_to_clipboard(&text)?;
+                }
+                sync_clock(app);
+                app.clipboard_result(&text, result.as_ref().copied().map_err(|error| error.0.as_str()));
+            }
             terminal.draw(|frame| crate::ui::app::render::draw_frame(app, frame))?;
             if app.quit_requested {
                 break;
             }
-            // A timeout exists only so the Input's cursor can blink; input itself is
-            // event-driven and never polled with a sleep.
             let blink_in = Duration::from_millis(500);
-            if !event::poll(blink_in)? {
-                app.cursor_visible = !app.cursor_visible;
+            let timeout = app.next_toast_expiry().unwrap_or(blink_in).min(blink_in);
+            if !event::poll(timeout)? {
+                if timeout == blink_in {
+                    app.cursor_visible = !app.cursor_visible;
+                }
                 continue;
             }
+            sync_clock(app);
             match event::read()? {
                 Event::Key(key) => {
                     if let Some(key) = translate_key(key) {
@@ -207,12 +227,6 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                     _ => {}
                 },
                 _ => {}
-            }
-            // Mouse selection copies on release; key commands run here too. The loop's
-            // next draw shows the result.
-            app.execute_effects();
-            for text in app.take_copied() {
-                copy_to_clipboard(&text)?;
             }
         }
         Ok(())

@@ -24,10 +24,16 @@ Two Textual quirks are recorded rather than smoothed over:
   Input's value changes, so the gate compares `prompt.cursor_screen_offset` -- the
   Input's own logical cursor -- which is the meaningful one. Both values are in the
   recording.
-* The command palette (`super+p`) is a Textual modal screen. Its own overlay is listed
-  in each step's `unsupported_regions` (the union of its widget boxes); the Rust port
-  keeps the base screen underneath exact and compares every cell outside that box.
-  The open/close state, active screen name and focus are still compared.
+* The command palette (`super+p`) is Textual's own modal screen with the default
+  `SystemCommandsProvider`; its overlay, list, fuzzy highlights and Enter-to-run are
+  recorded like every other cell. The palette Input's blink is pinned off too.
+
+Time is pinned as well. Notifications are enabled, so `CommandResult.notice` and the
+clipboard path raise real Textual Toasts, but `Notification.raised_at`/`time_left` read
+a fake clock (`CLOCK`) and a Toast's expiry timer is replaced by a deadline on that
+clock. An `advance` action moves the clock and fires `Toast._expire` (Textual's own
+removal path) for every toast whose deadline has passed, in mount order. The clipboard
+tool is a scripted fake (`FakeClipboard`), so a copy never touches the real clipboard.
 """
 
 from __future__ import annotations
@@ -45,6 +51,15 @@ from chasm_debugger.commands import CommandResult
 from chasm_debugger.frames import BacktraceRow, FrameSnapshot, FunctionInfo, StackEntry
 from chasm_debugger.locals.values import LocalValue
 from chasm_debugger.tui.app import ChasmApp
+from chasm_debugger import clipboard as chasm_clipboard
+import textual.app as textual_app
+import textual.notifications as textual_notifications
+from textual.notifications import Notification
+from rich.align import Align
+from rich.text import Text
+from textual.command import CommandList, CommandPalette
+from textual.widgets._toast import Toast
+from textual.widgets.option_list import Option
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE / "reference" / "tui_app.json"
@@ -122,6 +137,105 @@ def record_screen(app) -> dict:
                 runs.append([cell_count, style_id])
         rows.append({"text": "".join(text_parts), "runs": runs})
     return {"rows": rows, "styles": table.styles}
+
+
+# ==================================================================
+# deterministic time and clipboard
+# ==================================================================
+
+
+class FakeClock:
+    """The only clock notifications see; it moves only on an `advance` action."""
+
+    def __init__(self) -> None:
+        self.now = 1_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+CLOCK = FakeClock()
+
+
+def _clocked_notification(*args: Any, **kwargs: Any) -> Notification:
+    kwargs.setdefault("raised_at", CLOCK.now)
+    return Notification(*args, **kwargs)
+
+
+textual_app.Notification = _clocked_notification  # type: ignore[assignment]
+textual_notifications.time = CLOCK  # type: ignore[assignment]
+
+
+def _toast_on_mount(self: Toast, _event: Any) -> None:
+    # Replaces `self.set_timer(self._timeout, self._expire)` with a fake-clock deadline.
+    self._deadline = CLOCK.now + self._timeout
+
+
+Toast._on_mount = _toast_on_mount  # type: ignore[method-assign]
+
+
+def _no_matches_countdown(self: CommandPalette, search_value: str) -> None:
+    # `_start_no_matches_countdown` arms a 0.5 s wall-clock timer; arm it on CLOCK.
+    self._stop_no_matches_countdown()
+    self._fake_no_matches = (CLOCK.now + self._NO_MATCHES_COUNTDOWN, search_value)
+
+
+def _stop_no_matches(self: CommandPalette) -> None:
+    self._fake_no_matches = None
+
+
+def _fire_no_matches(palette: CommandPalette) -> None:
+    """The body of `_start_no_matches_countdown._show_no_matches`, verbatim."""
+    _deadline, search_value = palette._fake_no_matches
+    palette._fake_no_matches = None
+    if search_value:
+        command_list = palette.query_one(CommandList)
+        command_list.add_option(
+            Option(
+                Align.center(Text("No matches found", style="not bold")),
+                disabled=True,
+                id=palette._NO_MATCHES,
+            )
+        )
+        palette._list_visible = True
+    else:
+        palette._list_visible = False
+
+
+CommandPalette._start_no_matches_countdown = _no_matches_countdown  # type: ignore[method-assign]
+CommandPalette._stop_no_matches_countdown = _stop_no_matches  # type: ignore[method-assign]
+# The busy indicator is a 0.5 s wall-clock timer that the fake providers always beat;
+# it never fires in a recording, so it is not armed at all.
+CommandPalette._start_busy_countdown = lambda self: None  # type: ignore[method-assign]
+
+
+def advance_clock(app: Any, seconds: float) -> None:
+    CLOCK.now += seconds
+    screen = app.screen
+    if isinstance(screen, CommandPalette):
+        pending = getattr(screen, "_fake_no_matches", None)
+        if pending is not None and CLOCK.now >= pending[0]:
+            _fire_no_matches(screen)
+    for toast in list(screen.query(Toast)):
+        if CLOCK.now >= getattr(toast, "_deadline", float("inf")):
+            toast._expire()
+
+
+class FakeClipboard:
+    """`chasm_debugger.clipboard.copy` with a scripted tool and failure."""
+
+    def __init__(self) -> None:
+        self.tool = "pbcopy"
+        self.fail: str | None = None
+
+    def copy(self, text: str) -> str:
+        if self.fail is not None:
+            raise chasm_clipboard.ClipboardError(self.fail)
+        return self.tool
+
+
+CLIPBOARD = FakeClipboard()
+chasm_clipboard.copy = CLIPBOARD.copy  # type: ignore[assignment]
 
 
 # ==================================================================
@@ -523,6 +637,13 @@ class FakeCommands:
             )
         elif line == "p balances[who]":
             result.lines.append("2000000000000000000")
+        elif line == "copy p owner":
+            result.notice = "copied 43 characters to the clipboard (pbcopy)"
+        elif line == "copy info storage":
+            result.notice = (
+                "copied 2 lines to the clipboard (pbcopy); this notice is long enough"
+                " that the toast wraps it onto a [bold]second[/bold] line"
+            )
         else:
             result.error = f"Undefined command: {line!r}. Try 'help'."
         return result
@@ -590,22 +711,51 @@ def panes_state(app) -> dict:
     return out
 
 
-def unsupported_regions(app) -> list[list[int]]:
-    """Regions of the active screen the Rust port deliberately does not paint yet."""
-    if app.screen.__class__.__name__ == "Screen":
-        return []
-    x1 = y1 = 10**9
-    x2 = y2 = -1
-    for widget in app.screen.walk_children():
-        region = widget.region
-        if region.width and region.height:
-            x1 = min(x1, region.x)
-            y1 = min(y1, region.y)
-            x2 = max(x2, region.right)
-            y2 = max(y2, region.bottom)
-    if x2 < 0:
-        return []
-    return [[x1, y1, x2 - x1, y2 - y1]]
+def palette_state(app) -> dict:
+    out: dict[str, Any] = {
+        "open": app.screen.__class__.__name__ != "Screen",
+        "screen": app.screen.__class__.__name__,
+        "query": "",
+        "cursor": 0,
+        "list_visible": False,
+        "highlighted": None,
+        "options": [],
+    }
+    if not out["open"]:
+        return out
+    from textual.command import CommandInput, CommandList
+
+    command_input = app.screen.query_one(CommandInput)
+    command_list = app.screen.query_one(CommandList)
+    out["query"] = command_input.value
+    out["cursor"] = command_input.cursor_position
+    out["list_visible"] = bool(app.screen._list_visible)
+    out["highlighted"] = command_list.highlighted
+    out["options"] = [
+        (
+            {"text": option.hit.text, "score": round(option.hit.score, 6)}
+            if hasattr(option, "hit")
+            else {"text": None, "id": option.id, "disabled": option.disabled}
+        )
+        for option in command_list.options
+    ]
+    return out
+
+
+def toasts_state(app) -> list[dict]:
+    out = []
+    for toast in app.screen.query(Toast):
+        notification = toast._notification
+        out.append(
+            {
+                "message": notification.message,
+                "title": notification.title,
+                "severity": notification.severity,
+                "timeout": notification.timeout,
+                "region": list(toast.region),
+            }
+        )
+    return out
 
 
 def state(app) -> dict:
@@ -613,20 +763,12 @@ def state(app) -> dict:
     prompt = base.query_one("#prompt")
     log = base.query_one("#log")
     focused = app.focused
-    palette = {
-        "open": app.screen.__class__.__name__ != "Screen",
-        "screen": app.screen.__class__.__name__,
-        "query": "",
-    }
-    if palette["open"]:
-        for widget in app.screen.walk_children():
-            if widget.__class__.__name__ == "CommandInput":
-                palette["query"] = widget.value
-                break
     return {
         "screen": app.screen.__class__.__name__,
-        "unsupported_regions": unsupported_regions(app),
-        "palette": palette,
+        "palette": palette_state(app),
+        "toasts": toasts_state(app),
+        "clock": CLOCK.now,
+        "exit_requested": app._exit,
         "focused": (
             focused.id
             if focused is not None and focused.id is not None
@@ -653,6 +795,18 @@ def state(app) -> dict:
         "panes": panes_state(base),
         "selection": app.screen.get_selected_text(),
     }
+
+
+async def pin_palette_blink(app, pilot) -> None:
+    """The palette's CommandInput blinks on a wall-clock timer; pin it on like the prompt's."""
+    from textual.command import CommandInput
+
+    if app.screen.__class__.__name__ == "Screen":
+        return
+    for command_input in app.screen.query(CommandInput):
+        if command_input.cursor_blink:
+            command_input.cursor_blink = False
+            await pilot.pause()
 
 
 async def capture(app) -> dict:
@@ -723,7 +877,10 @@ async def build_and_run_case(
         "gathered": gathered_json(app, commands),
     }
 
-    async with app.run_test(size=(width, height), notifications=False) as pilot:
+    CLOCK.now = 1_000_000.0
+    CLIPBOARD.fail = None
+    CLIPBOARD.tool = "pbcopy"
+    async with app.run_test(size=(width, height), notifications=True) as pilot:
         prompt = app.query_one("#prompt")
         prompt.cursor_blink = False
         await settle(app, pilot)
@@ -731,7 +888,9 @@ async def build_and_run_case(
             kind = action["kind"]
             label = action.get("label", "")
             if kind == "keys":
-                await pilot.press(*action["keys"])
+                for key in action["keys"]:
+                    await pilot.press(key)
+                    await pin_palette_blink(app, pilot)
             elif kind == "text":
                 await pilot.press(*action["text"])
             elif kind == "resize":
@@ -745,6 +904,11 @@ async def build_and_run_case(
                 await pilot.mouse_up(None, (action["x2"], action["y2"]))
             elif kind == "settle":
                 pass
+            elif kind == "advance":
+                advance_clock(app, action["seconds"])
+            elif kind == "clipboard":
+                CLIPBOARD.fail = action.get("fail")
+                CLIPBOARD.tool = action.get("tool", "pbcopy")
             else:
                 raise SystemExit(f"unknown action kind {kind!r}")
             await settle(app, pilot)
@@ -959,6 +1123,58 @@ RESIZE_ACTIONS: list[dict] = [
     {"kind": "resize", "width": 150, "height": 46, "label": "back to standard"},
 ]
 
+PALETTE_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["super+p"], "label": "open palette"},
+    {"kind": "keys", "keys": ["down"], "label": "palette down"},
+    {"kind": "keys", "keys": ["down"], "label": "palette down again"},
+    {"kind": "keys", "keys": ["up"], "label": "palette up"},
+    {"kind": "keys", "keys": ["e"], "label": "query e"},
+    {"kind": "keys", "keys": ["e"], "label": "query ee"},
+    {"kind": "keys", "keys": ["down"], "label": "ee down"},
+    {"kind": "keys", "keys": ["backspace"], "label": "back to e"},
+    {"kind": "keys", "keys": ["left"], "label": "palette cursor left"},
+    {"kind": "keys", "keys": ["m"], "label": "query me"},
+    {"kind": "keys", "keys": ["end"], "label": "palette cursor end"},
+    {"kind": "keys", "keys": ["z"], "label": "query mez"},
+    {"kind": "advance", "seconds": 0.5, "label": "no matches found"},
+    {"kind": "keys", "keys": ["down"], "label": "down on no matches"},
+    {"kind": "keys", "keys": ["ctrl+u"], "label": "palette clear query"},
+    {"kind": "keys", "keys": ["escape"], "label": "close palette"},
+    {"kind": "keys", "keys": ["s", "t"], "label": "type into prompt"},
+    {"kind": "keys", "keys": ["super+p"], "label": "reopen palette"},
+    {"kind": "keys", "keys": ["t"], "label": "query t"},
+    {"kind": "keys", "keys": ["down"], "label": "t down"},
+    {"kind": "keys", "keys": ["down"], "label": "t down again"},
+    {"kind": "keys", "keys": ["up"], "label": "t up"},
+    {"kind": "keys", "keys": ["enter"], "label": "enter runs highlighted"},
+]
+
+SMALL_PALETTE_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["super+p"], "label": "open palette"},
+    {"kind": "keys", "keys": ["q", "u"], "label": "query qu"},
+    {"kind": "keys", "keys": ["escape"], "label": "close palette"},
+]
+
+TOAST_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
+    {"kind": "advance", "seconds": 2, "label": "two seconds"},
+    {"kind": "keys", "keys": list("copy info storage") + ["enter"], "label": "second notice stacks"},
+    {"kind": "advance", "seconds": 3, "label": "first expires"},
+    {"kind": "drag", "x1": 3, "y1": 2, "x2": 20, "y2": 4, "label": "copy selection toast"},
+    {
+        "kind": "clipboard",
+        "fail": "xclip exited 1: Error: Can't open display: (null)",
+        "label": "break the clipboard",
+    },
+    {"kind": "keys", "keys": ["ctrl+c"], "label": "clipboard warning toast"},
+    {"kind": "resize", "width": 100, "height": 30, "label": "toasts at half width"},
+    {"kind": "advance", "seconds": 2.5, "label": "copy toast expires"},
+    {"kind": "advance", "seconds": 10, "label": "all expired"},
+]
+
 STARTUP_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "after startup queue"},
 ]
@@ -979,19 +1195,9 @@ def main() -> None:
                 STARTUP_ACTIONS,
             )
         ),
-        asyncio.run(
-            build_and_run_case(
-                "palette_150x46",
-                150,
-                46,
-                [],
-                [
-                    {"kind": "settle", "label": "first stop"},
-                    {"kind": "keys", "keys": ["super+p"], "label": "open palette"},
-                    {"kind": "keys", "keys": ["escape"], "label": "close palette"},
-                ],
-            )
-        ),
+        asyncio.run(build_and_run_case("palette_150x46", 150, 46, [], PALETTE_ACTIONS)),
+        asyncio.run(build_and_run_case("palette_60x16", 60, 16, [], SMALL_PALETTE_ACTIONS)),
+        asyncio.run(build_and_run_case("toast_150x46", 150, 46, [], TOAST_ACTIONS)),
     ]
     document = {
         "version": 1,
@@ -1001,7 +1207,8 @@ def main() -> None:
         "cursor_comparison": "prompt.cursor_screen_offset",
         "notes": [
             "screens are captured after the VM worker and pane gather drain",
-            "palette steps list their overlay in state.unsupported_regions",
+            "notifications are on; their clock is CLOCK, moved only by `advance` actions",
+            "the clipboard tool is FakeClipboard; no step touches the real clipboard",
         ],
         "cases": cases,
     }

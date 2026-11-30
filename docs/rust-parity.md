@@ -48,7 +48,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `cheats.json` | 337 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format, and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
-| `tui_app.json` | 6 cases, 83 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the 60x16 minimum, the `-x` queue and the palette: every styled cell, cursor, focus, prompt/history, pane scroll/anchor/subtitle and selection (673k cells; the palette overlay is an asserted, recorded exclusion) | `tests/parity/gen_tui_app_reference.py` |
+| `tui_app.json` | 8 cases, 119 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the `-x` queue, the command palette at 150x46 and 60x16 (fuzzy search, highlight movement, the no-matches row, Enter-to-run) and toasts (notices, stacking, expiry on a pinned clock, a failing clipboard): every styled cell with no exclusion, the cursor (the palette's own while it is open), focus, prompt/history, pane scroll/anchor/subtitle, selection, palette and toast state, the clock and the exit request (886k cells) | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
@@ -230,6 +230,12 @@ Mutation passes, one per gate, each mutant rebuilt and required to fail:
 - TUI app: a key binding, the pane split, history recall. The evaluator gate pins raw output bytes,
 gas and the compile count, so a cache-key or formatting slip fails it.
 
+TUI palette and toasts: the pre-layout anchor and its 12-column render, the fuzzy
+substring boost, the empty-query sort, the no-matches delay, the palette's opening
+cursor, toast expiry at the deadline, toast width, the clipboard warning's timeout and
+the warning accent; each mutant fails the gate. The ConPTY smoke test fails when the
+mouse release is chained with the screen restore again.
+
 Runner, worker and MCP passes:
 
 - run: deploying with the test breakpoints installed (Python's `deploy` does not sync
@@ -267,12 +273,14 @@ bound on this pass:
   literals and Solidity-rejected text all encode as Python does.
 - **`json_value` bytes:** the driver builds `0x…` strings itself (memory, calldata, logs),
   which the worker gate compares byte for byte; `json_value` never sees raw bytes.
-- **TUI, palette overlay:** open/close, active screen, focus and query are exact and
-  every cell outside the palette widget matches, but the overlay box itself is not
-  painted (it is a recorded, asserted exclusion). Fuzzy filtering, list rendering and
-  Enter-to-run are not ported.
-- **TUI, toasts:** `CommandResult.notice` is stored but no Textual Toast widget is
-  rendered; the reference runs with notifications disabled.
+- **TUI, palette actions:** the palette lists Textual's five system commands and its
+  search, highlight and Enter are exact. Only *Quit* has a native action; Theme, Keys,
+  Maximize and Screenshot close the palette and raise a warning toast instead of a
+  Textual screen (the recorded corpus runs Quit).
+- **TUI, first paint:** Textual anchors the panes in `on_mount`, before the first
+  layout, so each pane renders at the clamped 12-column width and scrolls the anchor
+  row to the top, which reads as a user scroll. The port reproduces that first frame
+  (`App::prelayout`); the next stop re-anchors as usual.
 - **TUI, worker model:** the terminal driver runs commands synchronously. It draws
   `running ...` before a blocking command, but the Textual worker keeps repainting
   during `continue`; state at command boundaries is identical.
@@ -284,13 +292,17 @@ bound on this pass:
   content would misalign (the gated corpus is single-cell).
 - **TUI, cursor:** Textual's `app.cursor_position` is stale until the input value
   changes, so the gate compares `prompt.cursor_screen_offset`; both values are recorded.
-- **TUI, real terminal:** only `TestBackend` and compilation of the Crossterm driver are
-  verified; no ConPTY/PTY smoke test was run in this pass.
+- **TUI, real terminal:** `tests/parity/smoke_conpty.py` runs `chasm-native run` for a
+  Foundry test inside a private Windows ConPTY, with and without mouse capture: the
+  first stop renders, the console resizes, `quit` exits 0, the alternate screen is left
+  and the console input mode is restored. It found a real bug: with `--no-mouse`,
+  Crossterm's Windows `DisableMouseCapture` fails, and chaining it with
+  `LeaveAlternateScreen` skipped the screen restore. No Unix PTY run was made here.
 - **CLI execution:** `doctor`, `compile` and `run <test>.sol --console` are native and
   gated. `run <test>.sol` without `--console` opens the native TUI through
   `ui/live.rs::LiveExecutor`; `tests/live_tui.rs` drives it on a live Bank session (F8,
-  a typed command, F5) and the screen gate stays `parity_tui_app.rs`. No real-terminal
-  smoke test was run for it (see *TUI, real terminal*). Still on Python: `run <script>.py` (a web3.py
+  a typed command, F5), the screen gate stays `parity_tui_app.rs`, and the ConPTY smoke
+  test covers the real console. Still on Python: `run <script>.py` (a web3.py
   driver needs the interpreter by design; the native binary delegates to
   `python -m chasm_debugger`, or `CHASM_PYTHON`), and `replay`/`fork`/`mcp`/`web` as
   `chasm-native` subcommands (exit 2 with a note; MCP and the worker have their own
