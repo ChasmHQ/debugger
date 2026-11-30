@@ -1,4 +1,6 @@
-//! The worker's wire protocol: request validation and the JSONL loop.
+//! The worker's wire protocol: request validation, the JSONL loop and the service.
 
+pub mod json;
 pub mod jsonl;
 pub mod protocol;
+pub mod service;

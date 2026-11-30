@@ -14,6 +14,10 @@ path = "src/lib.rs"
 name = "chasm-native"
 path = "src/bin/chasm-native.rs"
 
+[[bin]]
+name = "chasm-native-worker"
+path = "src/bin/chasm-native-worker.rs"
+
 [dependencies]
 chasm-revm-core.workspace = true
 crossterm = "0.29.0"

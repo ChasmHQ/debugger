@@ -175,7 +175,6 @@ pub struct LiveSession {
     /// stable sort by gas leaves ties in that order.
     pub gas_line_order: Vec<(i64, usize)>,
     pub gas_opcode_order: Vec<String>,
-    last_gas_used: u64,
     /// The engine is paused and waiting for a resume command.
     paused: bool,
     /// Watchpoint number -> value before a pending write, as `_pending_watches`.
@@ -230,7 +229,6 @@ impl LiveSession {
             gas_by_opcode: BTreeMap::new(),
             gas_line_order: Vec::new(),
             gas_opcode_order: Vec::new(),
-            last_gas_used: 0,
             paused: false,
             pending_watches: BTreeMap::new(),
             raw_snapshot: None,
@@ -833,7 +831,6 @@ impl LiveSession {
             },
         };
         let dispatcher = is_dispatcher(&self.functions, location.as_ref());
-        self.last_gas_used = raw.gas_used;
         (view, hits, dispatcher)
     }
 
@@ -843,10 +840,13 @@ impl LiveSession {
         if previous.depth != raw.depth || previous.address != raw.address {
             return;
         }
-        let spent = raw.gas_used.saturating_sub(self.last_gas_used);
-        if spent == 0 {
+        // Python measures against the last raw pause, not the last snapshot: a
+        // resnapshot after a gas write counts the change again, and the port keeps that.
+        let spent = raw.gas_used as i128 - previous.gas_used as i128;
+        if spent <= 0 {
             return;
         }
+        let spent = spent as u64;
         let mnemonic = previous.mnemonic.clone();
         if !self.gas_by_opcode.contains_key(&mnemonic) {
             self.gas_opcode_order.push(mnemonic.clone());
@@ -863,7 +863,6 @@ impl LiveSession {
                 }
             }
         }
-        self.last_gas_used = raw.gas_used;
     }
 
     /// Python's `_record_provenance`: append the previous raw pause's opcode, with the
@@ -972,7 +971,7 @@ impl PauseRecord {
 }
 
 fn raw_step(raw: &CoreSnapshot) -> RawStep {
-    RawStep { pc: raw.pc, depth: raw.depth, address: raw.address, mnemonic: raw.mnemonic.clone(), stack_len: raw.stack.len() }
+    RawStep { pc: raw.pc, depth: raw.depth, address: raw.address, mnemonic: raw.mnemonic.clone(), stack_len: raw.stack.len(), gas_used: raw.gas_used }
 }
 
 fn pause_reason(raw: &CoreSnapshot) -> &'static str {

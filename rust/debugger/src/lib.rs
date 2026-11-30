@@ -20,6 +20,7 @@ pub mod console_log;
 pub mod decode;
 pub mod disasm;
 pub mod doctor;
+pub mod driver;
 pub mod evaluate;
 pub mod foundry;
 pub mod frames;

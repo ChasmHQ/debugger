@@ -234,7 +234,7 @@ pub fn serve<R: BufRead, W: Write, D: Dispatcher>(input: &mut R, output: &mut W,
 
 /// Read one line up to `limit` bytes. `oversized` means it did not fit and was drained
 /// to its newline, as Python drains it.
-fn read_line<R: BufRead>(input: &mut R, limit: usize) -> std::io::Result<Option<(Vec<u8>, bool)>> {
+pub fn read_line<R: BufRead>(input: &mut R, limit: usize) -> std::io::Result<Option<(Vec<u8>, bool)>> {
     let mut line = Vec::new();
     let mut oversized = false;
     loop {

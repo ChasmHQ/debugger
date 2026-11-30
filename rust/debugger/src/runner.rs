@@ -212,7 +212,15 @@ fn run_foundry(parsed: &Parsed, script: &str) -> i32 {
     debug(parsed, project, selected, &stop_functions)
 }
 
-fn python_repr_option(value: Option<&str>) -> String {
+/// Python's `session.set_eval_hook(make_eval_hook(evaluator))`: breakpoint conditions
+/// are evaluated against the paused frame. Without it every condition would hold.
+pub fn install_condition_hook(session: &mut crate::session::evm::LiveSession) {
+    let project = session.project().clone();
+    let evaluator = std::rc::Rc::new(std::cell::RefCell::new(crate::evaluate::evaluator::Evaluator::new(project.clone())));
+    session.set_condition_hook(crate::evaluate::host::condition_hook(evaluator, project));
+}
+
+pub(crate) fn python_repr_option(value: Option<&str>) -> String {
     match value {
         Some(text) => crate::cheatcodes::util::str_repr(text),
         None => "None".to_string(),
@@ -225,6 +233,7 @@ fn debug(parsed: &Parsed, project: crate::artifact::Project, selected: Vec<crate
     use crate::session::evm::{LiveSession, SessionEvent};
     use crate::session::policy::StepMode;
     let mut session = LiveSession::new(project.clone(), runner::tests_driver::chain_accounts(), true);
+    install_condition_hook(&mut session);
     let mut first_contract = None;
     let mut first_function = None;
     for name in stop_functions {

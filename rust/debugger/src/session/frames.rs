@@ -262,6 +262,8 @@ pub struct RawStep {
     pub address: Address,
     pub mnemonic: String,
     pub stack_len: usize,
+    /// Gas used at this pause; `_record_gas` measures the next pause against it.
+    pub gas_used: u64,
 }
 
 /// Advance internal frames across one raw step: allocation slots, then JUMP in/out.

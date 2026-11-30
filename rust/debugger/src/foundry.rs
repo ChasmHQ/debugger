@@ -79,7 +79,7 @@ pub fn read_foundry_config(root: &Path) -> FoundryConfig {
         evm_version: None,
         remappings: Vec::new(),
     };
-    if let Ok(text) = std::fs::read_to_string(root.join("foundry.toml")) {
+    if let Ok(text) = read_text(&root.join("foundry.toml")) {
         if let Ok(parsed) = text.parse::<toml::Table>() {
             let profile = parsed.get("profile").and_then(|value| value.get("default")).cloned();
             if let Some(profile) = profile {
@@ -96,7 +96,7 @@ pub fn read_foundry_config(root: &Path) -> FoundryConfig {
             }
         }
     }
-    if let Ok(text) = std::fs::read_to_string(root.join("remappings.txt")) {
+    if let Ok(text) = read_text(&root.join("remappings.txt")) {
         for line in text.lines() {
             let line = line.trim();
             if !line.is_empty() && !line.starts_with('#') && line.contains('=') {
@@ -147,8 +147,16 @@ fn source_key(full: &Path, root: &Path) -> String {
     }
 }
 
+/// Python's `open(path, encoding="utf-8").read()`: text mode with universal newlines,
+/// so CRLF and a lone CR both read as LF. solc sees the same text Python feeds it,
+/// which keeps source offsets and the metadata hash identical.
+pub fn read_text(path: &Path) -> std::io::Result<String> {
+    let text = std::fs::read_to_string(path)?;
+    Ok(if text.contains('\r') { text.replace("\r\n", "\n").replace('\r', "\n") } else { text })
+}
+
 fn read_source(full: &Path, key: &str) -> Result<SourceFile, CompileError> {
-    let text = std::fs::read_to_string(full).map_err(|error| CompileError::new(format!("cannot read {}: {error}", full.display())))?;
+    let text = read_text(full).map_err(|error| CompileError::new(format!("cannot read {}: {error}", full.display())))?;
     Ok(SourceFile { key: key.to_string(), abs_path: full.to_string_lossy().into_owned(), text, file_id: -1 })
 }
 
@@ -322,7 +330,7 @@ pub fn import_closure(sources: &BTreeMap<String, String>, root: &Path, remapping
             if sources.contains_key(&target) || extra.contains_key(&target) {
                 continue;
             }
-            let target_text = std::fs::read_to_string(root.join(&target)).unwrap_or_default();
+            let target_text = read_text(&root.join(&target)).unwrap_or_default();
             extra.insert(target.clone(), target_text.clone());
             queue.push((target, target_text));
         }

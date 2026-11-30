@@ -76,6 +76,7 @@ fn raw_step(value: &Value) -> RawStep {
         address: address(value["address"].as_str().unwrap()),
         mnemonic: value["mnemonic"].as_str().unwrap().to_string(),
         stack_len: value["stack"].as_array().unwrap().len(),
+        gas_used: value["gas_used"].as_u64().unwrap_or(0),
     }
 }
 
