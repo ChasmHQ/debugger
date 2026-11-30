@@ -51,31 +51,55 @@ impl Json {
     /// `json.dumps(value, separators=(",", ":"), ensure_ascii=True)`.
     pub fn dumps(&self) -> String {
         let mut out = String::new();
-        self.write(&mut out, ",", ":");
+        self.write(&mut out, &Style { item: ",", key: ":", indent: None, ascii: true }, 0);
         out
     }
 
     /// `json.dumps(value)`: Python's default `", "` and `": "` separators.
     pub fn dumps_spaced(&self) -> String {
         let mut out = String::new();
-        self.write(&mut out, ", ", ": ");
+        self.write(&mut out, &Style { item: ", ", key: ": ", indent: None, ascii: true }, 0);
         out
     }
 
-    fn write(&self, out: &mut String, item: &str, key: &str) {
+    /// pydantic's compact `to_json`: UTF-8 kept, only C0 controls escaped.
+    pub fn pydantic(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out, &Style { item: ",", key: ":", indent: None, ascii: false }, 0);
+        out
+    }
+
+    /// pydantic's `to_json(..., indent=2)`: serde's pretty printer, UTF-8 kept.
+    pub fn pydantic_pretty(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out, &Style { item: ",", key: ": ", indent: Some(2), ascii: false }, 0);
+        out
+    }
+
+    fn write(&self, out: &mut String, style: &Style, depth: usize) {
+        let newline = |out: &mut String, depth: usize| {
+            if let Some(width) = style.indent {
+                out.push('\n');
+                out.extend(std::iter::repeat_n(' ', width * depth));
+            }
+        };
         match self {
             Json::Null => out.push_str("null"),
             Json::Bool(true) => out.push_str("true"),
             Json::Bool(false) => out.push_str("false"),
             Json::Int(digits) => out.push_str(digits),
-            Json::Str(text) => write_string(out, text),
+            Json::Str(text) => write_string(out, text, style.ascii),
             Json::Arr(items) => {
                 out.push('[');
                 for (index, child) in items.iter().enumerate() {
                     if index > 0 {
-                        out.push_str(item);
+                        out.push_str(style.item);
                     }
-                    child.write(out, item, key);
+                    newline(out, depth + 1);
+                    child.write(out, style, depth + 1);
+                }
+                if !items.is_empty() {
+                    newline(out, depth);
                 }
                 out.push(']');
             }
@@ -83,11 +107,15 @@ impl Json {
                 out.push('{');
                 for (index, (name, child)) in entries.iter().enumerate() {
                     if index > 0 {
-                        out.push_str(item);
+                        out.push_str(style.item);
                     }
-                    write_string(out, name);
-                    out.push_str(key);
-                    child.write(out, item, key);
+                    newline(out, depth + 1);
+                    write_string(out, name, style.ascii);
+                    out.push_str(style.key);
+                    child.write(out, style, depth + 1);
+                }
+                if !entries.is_empty() {
+                    newline(out, depth);
                 }
                 out.push('}');
             }
@@ -95,7 +123,16 @@ impl Json {
     }
 }
 
-fn write_string(out: &mut String, text: &str) {
+struct Style {
+    item: &'static str,
+    key: &'static str,
+    indent: Option<usize>,
+    /// `ensure_ascii`: escape everything past ASCII (Python's `json`); off, only the C0
+    /// controls are escaped and UTF-8 passes through (serde, which pydantic uses).
+    ascii: bool,
+}
+
+fn write_string(out: &mut String, text: &str, ascii: bool) {
     out.push('"');
     for character in text.chars() {
         match character {
@@ -106,7 +143,7 @@ fn write_string(out: &mut String, text: &str) {
             '\t' => out.push_str("\\t"),
             '\u{08}' => out.push_str("\\b"),
             '\u{0c}' => out.push_str("\\f"),
-            character if (character as u32) < 0x20 || (character as u32) > 0x7e => {
+            character if (character as u32) < 0x20 || (ascii && (character as u32) > 0x7e) => {
                 let mut buffer = [0u16; 2];
                 for unit in character.encode_utf16(&mut buffer) {
                     out.push_str(&format!("\\u{unit:04x}"));
@@ -271,6 +308,27 @@ mod tests {
         let expected = r#"{"k":"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\\/\u007f\u0080\u2028\ud83d\ude00","n":[1,null,true]}"#;
         assert_eq!(value.dumps(), expected);
         assert_eq!(Json::obj([("a", Json::from(1u64)), ("b", Json::Arr(vec![Json::Null, Json::Null]))]).dumps_spaced(), r#"{"a": 1, "b": [null, null]}"#);
+        // pydantic_core.to_json: only C0 controls escaped, the rest passes through.
+        let expected = "{\"k\":\"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f !\\\\/\u{7f}\u{80}\u{2028}\u{1f600}\",\"n\":[1,null,true]}";
+        assert_eq!(value.pydantic(), expected);
+    }
+
+    /// pydantic_core.to_json(..., indent=2), pinned from Python.
+    #[test]
+    fn pretty_prints_like_pydantic() {
+        let value = Json::obj([
+            ("a", Json::Arr(vec![])),
+            ("b", Json::Obj(vec![])),
+            ("c", Json::Arr(vec![Json::from(1u64), Json::obj([("d", Json::Null)])])),
+            ("e", Json::from("é—\n\u{7f}\u{1f600}")),
+            ("g", Json::Int("1000000000000000000000000000000".to_string())),
+            ("h", Json::Bool(true)),
+            ("i", Json::from(-3i64)),
+            ("k", Json::obj([("x", Json::Arr(vec![]))])),
+        ]);
+        let expected = "{\n  \"a\": [],\n  \"b\": {},\n  \"c\": [\n    1,\n    {\n      \"d\": null\n    }\n  ],\n  \"e\": \"é—\\n\u{7f}\u{1f600}\",\n  \"g\": 1000000000000000000000000000000,\n  \"h\": true,\n  \"i\": -3,\n  \"k\": {\n    \"x\": []\n  }\n}";
+        assert_eq!(value.pydantic_pretty(), expected);
+        assert_eq!(Json::Obj(vec![]).pydantic_pretty(), "{}");
     }
 
     #[test]

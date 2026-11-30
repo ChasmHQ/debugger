@@ -51,6 +51,11 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `tui_app.json` | 6 cases, 83 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the 60x16 minimum, the `-x` queue and the palette: every styled cell, cursor, focus, prompt/history, pane scroll/anchor/subtitle and selection (673k cells; the palette overlay is an asserted, recorded exclusion) | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
+| `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
+| `compile.json` | `compile --no-cache --no-install` over 8 targets (directories, single files, a Foundry project and test, a standalone tree, `--solc`, a missing path): exit code, stdout, stderr bytes | `tests/parity/gen_compile_reference.py` |
+| `run.json` | 9 `run --console` sessions on `tests/foundry_project`: two tests in one run, step/finish/info/x/list, `-x` before the banner, `-m`/`--match-contract`, no match, blank-line repeat with EOF, a stray option after the script, a missing script | `tests/parity/gen_run_reference.py` |
+| `worker.json` | 7 `chasm-web-debugger/1` sessions, 102 requests: envelope and parameter validation before a session, stepping, `run_to`, breakpoints/watchpoints, evaluate, every mutation target, the command allowlist, launch breakpoints with `pause_at_entry: false`, a run to the end, EOF; every stdout byte | `tests/parity/gen_worker_reference.py` |
+| `mcp.json` | 4 MCP stdio sessions, 135 messages: the handshake and init gate, `tools/list` (44 schemas), protocol edges (non-JSON, batches, bad ids, unknown methods), pydantic argument coercion and its error text, and a Foundry session through every tool; every response line | `tests/parity/gen_mcp_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
@@ -74,6 +79,11 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_command_transcripts.py
 .venv/Scripts/python.exe tests/parity/gen_provenance_reference.py
 .venv/Scripts/python.exe tests/parity/gen_tui_app_reference.py
+.venv/Scripts/python.exe tests/parity/gen_doctor_reference.py
+.venv/Scripts/python.exe tests/parity/gen_compile_reference.py
+.venv/Scripts/python.exe tests/parity/gen_run_reference.py
+.venv/Scripts/python.exe tests/parity/gen_worker_reference.py
+.venv/Scripts/python.exe tests/parity/gen_mcp_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -100,7 +110,11 @@ the Rust port has to follow or the change needs to be justified.
 | `cheatcodes/` (registry, cheats, assertions, convert, env, wallet, args) | `rust/debugger/src/cheatcodes/` | ported; 229/229 selectors called by `cheats.json`, full state compared after every call |
 | `evaluate/evaluator.py`, `compile/solc.py` | `rust/debugger/src/evaluate/evaluator.rs`, `compile/solc.rs` | compile, probe, cache, decode; gated end to end |
 | `evaluate/` host glue | `rust/debugger/src/evaluate/host.rs` | engine host, local bindings, the breakpoint-condition hook |
-| `web/protocol.py`, `web_service.py` framing | `rust/debugger/src/web/` | validators and the JSONL loop, gated; the driver-backed service is next |
+| `web/protocol.py`, `web_service.py`, `web/service.py` | `rust/debugger/src/web/`, `src/bin/chasm-native-worker.rs` | validators, the JSONL loop and the service; Foundry mode native, `worker.json` gate |
+| `mcp_server/driver.py`, `serialize.py` | `rust/debugger/src/driver.rs` | the shared driver behind the worker and MCP; Foundry targets |
+| `mcp_server/tools.py` + MCP SDK/pydantic surface | `rust/debugger/src/mcp/`, `src/bin/chasm-native-mcp.rs` | handshake, gate, tool table, pydantic coercion and error text; `mcp.json` gate |
+| `doctor.py`, `compile/` (Foundry config, sources, imports, solc resolution) | `rust/debugger/src/doctor.rs`, `foundry.rs`, `rich.rs` | `doctor.json`, `compile.json` gates (never installs, never downloads) |
+| `foundry.py` (`RevmTestsDriver`, discovery, selection) | `rust/debugger/src/runner/tests_driver.rs`, `foundry.rs` | `run.json` gate |
 | `session/snapshots.py` | `rust/debugger/src/session/snapshots.rs` | `build_backtrace`, differential test |
 | `session/framelocals.py` | `rust/debugger/src/session/framelocals.rs` | ported, differential test |
 | `evaluate/injection.py`, `evaluate/bindings.py` | `rust/debugger/src/evaluate/` | ported (compile/run glue pending), differential test |
@@ -109,7 +123,7 @@ the Rust port has to follow or the change needs to be justified.
 | `tui/app.py`, `tui/pane.py` event loop | `rust/debugger/src/ui/app/`, `src/ui/terminal.rs` | app state, keys, prompt/history, palette, rendering and the Crossterm driver; `tui_app.json` cell-by-cell gate |
 | `assembly/` (parser, builtins, execute) | `rust/debugger/src/assembly/` | Yul parser, builtin table and execution against the live frame; `assembly.json` gate |
 | `commands` verb handlers, `console.py` | `rust/debugger/src/commands/{processor,execution,breaking,inspecting,info,symbols,mutation,misc}.rs`, `src/console.rs` | ported; 311-command transcript gate covers 72/72 verbs and aliases |
-| `cli.py` | `rust/debugger/src/cli.rs` | parser, help screens and error lines gated; the subcommand runners are next |
+| `cli.py` | `rust/debugger/src/cli.rs`, `runner.rs`, `src/bin/chasm-native.rs` | parser gated; `doctor`, `compile` and `run <test>.sol --console` run natively and are gated; `run <script>.py` hands the command line to `python -m chasm_debugger` |
 
 The Rust crate uses the existing REVM engine in `rust/core`; it never calls the PyO3
 extension. New crates are members of the root `Cargo.toml` workspace.
@@ -216,6 +230,27 @@ Mutation passes, one per gate, each mutant rebuilt and required to fail:
 - TUI app: a key binding, the pane split, history recall. The evaluator gate pins raw output bytes,
 gas and the compile count, so a cache-key or formatting slip fails it.
 
+Runner, worker and MCP passes:
+
+- run: deploying with the test breakpoints installed (Python's `deploy` does not sync
+  them, so setUp would stop early), `$sp`/small-int values in `x` and `watch` (they come
+  back as `EvalValue::Int`), the `debugging N test(s)` line. The advance-to-first-test
+  loop survives: with deploy no longer pausing, the first stop is already the test body
+  in this corpus.
+- worker: `stack_delta` order, an unknown snapshot field, per-opcode gas measured against
+  the previous raw pause, universal newlines for sources, the JSON `\f` escape (survived
+  until a pinned control-character string was added, which also found `\x7f` must be
+  escaped), `pause_at_entry: false`.
+- MCP: the repr truncation width, pre-parsing for `str` fields, `find_bytes` and
+  `why_stack` key order (all three survived until the corpus called them), `bytes.count`
+  overlap (pinned by a unit test), the bool vocabulary, the latest handshake version,
+  the init gate, CRLF line endings.
+
+Found by these gates and fixed: sources are read with universal newlines (a CRLF test
+file otherwise shifted every offset and changed the bytecode metadata), breakpoint
+conditions were never evaluated in native runs (no condition hook was installed), and a
+resnapshot after a gas write must count the change again as Python's `_record_gas` does.
+
 Mutation pass on the flow gate (watch annotation, SLOAD read watch, deployment record) kills
 each mutant. Two survive and are recorded rather than hidden: dropping the contract filter
 when installing engine breakpoints only adds engine pauses that `_breakpoint_hits` filters
@@ -230,8 +265,8 @@ bound on this pass:
 - **Cheatcodes, arguments:** a cheat argument that is an evaluated *array or bytes*
   expression is refused with a message; evaluated scalars (bool/int/address/text),
   literals and Solidity-rejected text all encode as Python does.
-- **`json_value` bytes:** the Rust port converts byte payloads in the driver layer, so
-  the protocol gate's corpus is JSON-only; the bytes→hex step is the driver's to prove.
+- **`json_value` bytes:** the driver builds `0x…` strings itself (memory, calldata, logs),
+  which the worker gate compares byte for byte; `json_value` never sees raw bytes.
 - **TUI, palette overlay:** open/close, active screen, focus and query are exact and
   every cell outside the palette widget matches, but the overlay box itself is not
   painted (it is a recorded, asserted exclusion). Fuzzy filtering, list rendering and
@@ -251,9 +286,26 @@ bound on this pass:
   changes, so the gate compares `prompt.cursor_screen_offset`; both values are recorded.
 - **TUI, real terminal:** only `TestBackend` and compilation of the Crossterm driver are
   verified; no ConPTY/PTY smoke test was run in this pass.
-- **CLI execution:** parsing, `--help` and the parser's error lines are gated; the
-  subcommand runners (`run`, `compile`, `replay`, `fork`, `mcp`) are not ported yet, so
-  `cli.rs` stops at a parsed command line.
+- **CLI execution:** `doctor`, `compile` and `run <test>.sol --console` are native and
+  gated. Still on Python: `run` without `--console` (the TUI is ported but not wired to
+  the runner; the native binary says so and exits 1), `run <script>.py` (a web3.py
+  driver needs the interpreter by design; the native binary delegates to
+  `python -m chasm_debugger`, or `CHASM_PYTHON`), and `replay`/`fork`/`mcp`/`web` as
+  `chasm-native` subcommands (exit 2 with a note; MCP and the worker have their own
+  binaries).
+- **Fork, replay and offline capture:** the capture/witness layer (`fork/plans.py`,
+  `capture.py`, `execution.py`) is not ported. The worker validates `offline`, `replay`
+  and `fork` requests exactly as Python does and then fails the start with a message
+  naming the Python worker; MCP's `chasm_start_replay`/`chasm_start_fork` return the
+  same refusal, and `export_capture`/`fork_info` report no replay baseline.
+- **MCP concurrency:** the SDK answers requests concurrently and the native server in
+  arrival order; a client that waits for each response (the gate, and every MCP client
+  in practice) sees identical bytes. A `.py` target in `chasm_start_session` is refused
+  natively (Python's driver runs the script).
+- **Native builds never write project caches:** `compile`/`run`/the worker/MCP behave as
+  `--no-install --no-cache` (no `cache/`, no forge-shaped `out/`, no library install), so
+  Python's "cache hit" and "wrote N artifact(s)" notices never appear. The gates run
+  Python the same way (`--no-cache`, `CHASM_NO_CACHE=1`).
 - **Commands, `info frame` estimates:** the estimates counter is fork-only and 0 in every
   driven run, so the estimates line is neither exercised nor printed.
 - **Commands, console errors:** the engine's finished record has no error/traceback, so a

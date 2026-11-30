@@ -28,6 +28,7 @@ pub mod importer;
 pub mod locals;
 pub mod session;
 pub mod mapping;
+pub mod mcp;
 pub mod rich;
 pub mod runner;
 pub mod metadata;

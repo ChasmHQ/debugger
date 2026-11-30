@@ -26,18 +26,58 @@ pub const MAX_FIND_HITS: usize = 200;
 pub const MAX_MEMORY_SCAN: usize = 65536;
 
 /// A tool-level failure with an actionable message.
+///
+/// `class` is the Python exception the reference raises at the same point. The worker
+/// reports only the message (`str(exc)`); the MCP server prefixes anything that is not
+/// a `DriverError` with its class name, as Python's `_call` does.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DriverError(pub String);
+pub struct DriverError {
+    pub class: &'static str,
+    pub message: String,
+}
 
-impl std::fmt::Display for DriverError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.0)
+impl DriverError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self { class: "DriverError", message: message.into() }
+    }
+
+    pub fn raised(class: &'static str, message: impl Into<String>) -> Self {
+        Self { class, message: message.into() }
+    }
+
+    /// A `SessionError` out of the session layer.
+    pub fn session(message: String) -> Self {
+        Self::raised("SessionError", message)
+    }
+
+    /// The class a command-layer error carries in Python.
+    pub fn from_cmd(error: crate::commands::result::CmdError) -> Self {
+        use crate::commands::result::CmdError;
+        match error {
+            CmdError::Session(message) => Self::raised("SessionError", message),
+            CmdError::Eval(message) => Self::raised("EvalError", message),
+            CmdError::Asm(message) => Self::raised("AsmError", message),
+            CmdError::ValueError(message) => Self::raised("ValueError", message),
+            CmdError::Fatal(message) => Self::raised("RuntimeError", message),
+        }
+    }
+
+    /// `{"error": ...}` as the MCP tool wrapper words it.
+    pub fn for_tool(&self) -> String {
+        if self.class == "DriverError" { self.message.clone() } else { format!("{}: {}", self.class, self.message) }
     }
 }
 
+impl std::fmt::Display for DriverError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+/// Errors from the session's own methods are Python's `SessionError`.
 impl From<String> for DriverError {
     fn from(message: String) -> Self {
-        DriverError(message)
+        DriverError::session(message)
     }
 }
 
@@ -173,7 +213,7 @@ pub fn backtrace_rows(snap: &SnapshotView) -> Json {
 /// `int(text, 0)` with Python's `ValueError` text, for `*PC` locations.
 fn int_base0(text: &str) -> Result<usize, DriverError> {
     crate::commands::parsing::python_int(text).ok().and_then(|value| usize::try_from(value).ok()).ok_or_else(|| {
-        DriverError(format!("invalid literal for int() with base 0: {}", crate::commands::parsing::python_repr(text)))
+        DriverError::raised("ValueError", format!("invalid literal for int() with base 0: {}", crate::commands::parsing::python_repr(text)))
     })
 }
 
@@ -182,7 +222,7 @@ fn int_base10(text: &str) -> Result<usize, DriverError> {
     let stripped = crate::commands::parsing::python_strip(text).replace('_', "");
     stripped
         .parse::<usize>()
-        .map_err(|_| DriverError(format!("invalid literal for int() with base 10: {}", crate::commands::parsing::python_repr(text))))
+        .map_err(|_| DriverError::raised("ValueError", format!("invalid literal for int() with base 10: {}", crate::commands::parsing::python_repr(text))))
 }
 
 impl DebugDriver {
@@ -196,7 +236,7 @@ impl DebugDriver {
 
     fn require(&mut self) -> Result<&mut CommandProcessor, DriverError> {
         self.processor.as_mut().ok_or_else(|| {
-            DriverError("no active debug session; call chasm_start_session first (script_path for a web3.py driver or a .t.sol Foundry test)".to_string())
+            DriverError::new("no active debug session; call chasm_start_session first (script_path for a web3.py driver or a .t.sol Foundry test)".to_string())
         })
     }
 
@@ -209,7 +249,7 @@ impl DebugDriver {
         let processor = self.require()?;
         match processor.session.last_snapshot.clone() {
             Some(snapshot) if !Self::finished(processor) => Ok(snapshot),
-            _ => Err(DriverError("not stopped; nothing to inspect".to_string())),
+            _ => Err(DriverError::new("not stopped; nothing to inspect".to_string())),
         }
     }
 
@@ -220,11 +260,11 @@ impl DebugDriver {
         self.stop();
         self.notices.clear();
         if !std::path::Path::new(target).is_file() {
-            return Err(DriverError(format!("no such file: {target}")));
+            return Err(DriverError::new(format!("no such file: {target}")));
         }
         self.target_path = Some(target.to_string());
         if !target.ends_with(".sol") {
-            return Err(DriverError("a .py web3 driver needs the Python package (chasm-debugger); the native build debugs Foundry tests".to_string()));
+            return Err(DriverError::new("a .py web3 driver needs the Python package (chasm-debugger); the native build debugs Foundry tests".to_string()));
         }
         self.target_kind = Some("foundry".to_string());
         let result = self.start_foundry(target, &options);
@@ -243,25 +283,25 @@ impl DebugDriver {
             } else if sol.len() > 6 && sol.get(5..7) == Some(r":\") {
                 sol[4..].to_string()
             } else {
-                return Err(DriverError("unsupported Windows device path for a Foundry target".to_string()));
+                return Err(DriverError::new("unsupported Windows device path for a Foundry target".to_string()));
             };
             let same = std::fs::canonicalize(&sol).ok().zip(std::fs::canonicalize(&normalized).ok()).is_some_and(|(left, right)| left == right);
             if !same {
-                return Err(DriverError("normalized Foundry path does not identify the approved target".to_string()));
+                return Err(DriverError::new("normalized Foundry path does not identify the approved target".to_string()));
             }
             sol = normalized;
         }
         let path = std::path::Path::new(&sol);
         let root = crate::foundry::find_foundry_root(path);
         if options.safe_foundry && root.is_none() {
-            return Err(DriverError("web Foundry mode requires an existing foundry.toml".to_string()));
+            return Err(DriverError::new("web Foundry mode requires an existing foundry.toml".to_string()));
         }
         let mut solc = options.solc.clone();
         let compile_root = if options.safe_foundry {
             let root = root.expect("checked above");
             solc = solc.or_else(|| crate::foundry::read_foundry_config(&root).solc_version);
             if solc.as_deref().is_none_or(|version| crate::compile::solc::find(version).is_none()) {
-                return Err(DriverError("web Foundry mode requires a pinned, installed native solc".to_string()));
+                return Err(DriverError::new("web Foundry mode requires a pinned, installed native solc".to_string()));
             }
             root
         } else {
@@ -269,16 +309,16 @@ impl DebugDriver {
         };
         let target_file = crate::foundry::absolute(path);
         let project = crate::foundry::compile_foundry_project(&compile_root, Some(&target_file), None, solc.as_deref(), false)
-            .map_err(|error| DriverError(format!("compile failed: {}", error.message)))?;
+            .map_err(|error| DriverError::new(format!("compile failed: {}", error.message)))?;
         let config = crate::foundry::read_foundry_config(&compile_root);
         let targets = crate::foundry::discover_tests(&project, &config.libs);
         if targets.is_empty() {
-            return Err(DriverError("no test functions found (no-argument test*/invariant*)".to_string()));
+            return Err(DriverError::new("no test functions found (no-argument test*/invariant*)".to_string()));
         }
         let selected = crate::foundry::select_tests(&targets, options.match_function.as_deref(), options.match_contract.as_deref());
         if selected.is_empty() {
             let available = targets.iter().map(|target| format!("{}.{}", target.contract, target.function)).collect::<Vec<_>>().join(", ");
-            return Err(DriverError(format!(
+            return Err(DriverError::new(format!(
                 "no test matched match={} contract={}; available: {available}",
                 crate::runner::python_repr_option(options.match_function.as_deref()),
                 crate::runner::python_repr_option(options.match_contract.as_deref()),
@@ -334,12 +374,12 @@ impl DebugDriver {
         let session = &mut processor.session;
         let mut driver = crate::runner::tests_driver::TestsDriver::new(project, selected);
         session.armed = true;
-        driver.start(session).map_err(DriverError)?;
+        driver.start(session).map_err(DriverError::session)?;
         session.set_driver(Box::new(driver));
         let mut stop = match session.run(StepMode::Run, 1, None) {
             Ok(SessionEvent::Paused(_)) => Stop::Paused,
             Ok(SessionEvent::Finished(_)) => Stop::Finished,
-            Err(_) => return Err(DriverError("timed out waiting for the target to reach contract code".to_string())),
+            Err(_) => return Err(DriverError::new("timed out waiting for the target to reach contract code".to_string())),
         };
         // Skip constructor stops before the selected test body.
         if let Some((contract, function)) = &first {
@@ -357,7 +397,7 @@ impl DebugDriver {
         }
         if matches!(stop, Stop::Finished) {
             if let Some(error) = session.exit_error.clone() {
-                return Err(DriverError(error));
+                return Err(DriverError::new(error));
             }
         }
         if !pause_at_entry && matches!(stop, Stop::Paused) {
@@ -434,7 +474,7 @@ impl DebugDriver {
 
     pub fn export_capture(&mut self) -> DriverResult {
         self.require()?;
-        Err(DriverError("capture export requires a replay baseline".to_string()))
+        Err(DriverError::new("capture export requires a replay baseline".to_string()))
     }
 
     fn report(&mut self) -> Json {
@@ -480,7 +520,7 @@ impl DebugDriver {
         let prev = processor.session.last_snapshot.clone();
         let result = processor.resume(mode, count, target_pc).unwrap_or_else(crate::commands::result::CmdError::into_result);
         if let Some(error) = result.error {
-            return Err(DriverError(error));
+            return Err(DriverError::new(error));
         }
         self.prev_snapshot = prev;
         Ok(self.report())
@@ -514,14 +554,14 @@ impl DebugDriver {
             if let Some(rest) = location.strip_prefix('*') {
                 int_base0(rest)?
             } else {
-                let snap = processor.require_stop().map_err(|error| DriverError(error.text()))?;
-                let (source_key, line) = processor.parse_location(location, Some(&snap)).map_err(|error| DriverError(error.text()))?;
-                let file_id = processor.session.file_id_for(&source_key).ok_or_else(|| DriverError(format!("no source file matching {}", crate::cheatcodes::util::str_repr(&source_key))))?;
+                let snap = processor.require_stop().map_err(DriverError::from_cmd)?;
+                let (source_key, line) = processor.parse_location(location, Some(&snap)).map_err(DriverError::from_cmd)?;
+                let file_id = processor.session.file_id_for(&source_key).ok_or_else(|| DriverError::new(format!("no source file matching {}", crate::cheatcodes::util::str_repr(&source_key))))?;
                 let (_snapped, pcs) = processor.session.resolve_line(file_id, line);
-                *pcs.iter().min().ok_or_else(|| DriverError(format!("no code at {source_key}:{line}")))?
+                *pcs.iter().min().ok_or_else(|| DriverError::new(format!("no code at {source_key}:{line}")))?
             }
         } else {
-            return Err(DriverError("run_to needs a pc or a location like 'Bank.sol:46'".to_string()));
+            return Err(DriverError::new("run_to needs a pc or a location like 'Bank.sol:46'".to_string()));
         };
         self.navigate(StepMode::Until, 1, Some(target_pc))
     }
@@ -639,7 +679,7 @@ impl DebugDriver {
 
     pub fn get_locals(&mut self) -> DriverResult {
         let processor = self.require()?;
-        let rows = processor.read_locals().map_err(|error| DriverError(error.text()))?;
+        let rows = processor.read_locals().map_err(DriverError::from_cmd)?;
         Ok(Json::obj([(
             "locals",
             Json::Arr(
@@ -725,11 +765,11 @@ impl DebugDriver {
         let snap = processor.session.last_snapshot.clone();
         let source_key = file.map(str::to_string).or_else(|| snap.as_ref().and_then(|snapshot| snapshot.source_key.clone()));
         let Some(source_key) = source_key else {
-            return Err(DriverError("source unavailable for the current raw-bytecode frame".to_string()));
+            return Err(DriverError::new("source unavailable for the current raw-bytecode frame".to_string()));
         };
         let lines = processor.source_lines(Some(&source_key));
         if lines.is_empty() {
-            return Err(DriverError(format!("no source for {source_key}")));
+            return Err(DriverError::new(format!("no source for {source_key}")));
         }
         let centre = around_line.filter(|line| *line > 0).unwrap_or_else(|| snap.as_ref().map(|snapshot| snapshot.line).filter(|line| *line > 0).unwrap_or(1));
         let context = context.clamp(1, MAX_SOURCE_LINES / 2);
@@ -844,13 +884,13 @@ impl DebugDriver {
         let number = if let Some(rest) = spec.strip_prefix('*') {
             processor.session.break_at_pc(int_base0(rest)?, temporary, condition)
         } else if let Some((source_key, line_text)) = spec.rsplit_once(':') {
-            let file_id = processor.session.file_id_for(source_key).ok_or_else(|| DriverError(format!("no source file matching {}", crate::cheatcodes::util::str_repr(source_key))))?;
+            let file_id = processor.session.file_id_for(source_key).ok_or_else(|| DriverError::new(format!("no source file matching {}", crate::cheatcodes::util::str_repr(source_key))))?;
             let (snapped, _) = processor.session.resolve_line(file_id, int_base10(line_text)?);
             processor.session.break_at_line(source_key, snapped, temporary, condition)?.0
         } else if !spec.is_empty() && spec.replace(['.', '_'], "").chars().all(char::is_alphanumeric) && !spec.replace(['.', '_'], "").is_empty() {
             processor.session.break_at_function(spec, temporary, condition)?.0
         } else {
-            return Err(DriverError("location must be '*0xPC', 'File.sol:LINE', or a function name; opcodes go through chasm_set_opcode_breakpoint".to_string()));
+            return Err(DriverError::new("location must be '*0xPC', 'File.sol:LINE', or a function name; opcodes go through chasm_set_opcode_breakpoint".to_string()));
         };
         Ok(Self::breakpoint_row(processor, number))
     }
@@ -884,7 +924,7 @@ impl DebugDriver {
     pub fn delete_breakpoint(&mut self, id: u64) -> DriverResult {
         let processor = self.require()?;
         if !processor.session.breakpoints.remove(id) {
-            return Err(DriverError(format!("no breakpoint {id}")));
+            return Err(DriverError::new(format!("no breakpoint {id}")));
         }
         Ok(Json::obj([("deleted", Json::from(id))]))
     }
@@ -895,18 +935,18 @@ impl DebugDriver {
             "write" => "watch",
             "read" => "rwatch",
             "access" => "awatch",
-            _ => return Err(DriverError("mode must be write, read or access".to_string())),
+            _ => return Err(DriverError::new("mode must be write, read or access".to_string())),
         };
         let result = processor.execute(&format!("{verb} {expression}"));
         if let Some(error) = result.error {
-            return Err(DriverError(error));
+            return Err(DriverError::new(error));
         }
         Ok(Json::obj([("ok", Json::Bool(true)), ("lines", Json::from(result.lines.iter().map(|line| plain(line)).collect::<Vec<_>>()))]))
     }
 
     pub fn evaluate(&mut self, expression: &str, keep: bool) -> DriverResult {
         let processor = self.require()?;
-        let result = processor.evaluate(expression, keep).map_err(|error| DriverError(error.text()))?;
+        let result = processor.evaluate(expression, keep).map_err(DriverError::from_cmd)?;
         if keep {
             processor.session.mark_diverged();
             processor.session.refresh_snapshot()?;
@@ -954,7 +994,7 @@ impl DebugDriver {
         let processor = self.require()?;
         let cleaned = hex_data.to_lowercase();
         let cleaned = cleaned.strip_prefix("0x").unwrap_or(&cleaned);
-        let data = crate::artifact::hex_decode(cleaned).ok().filter(|data| !data.is_empty()).ok_or_else(|| DriverError(format!("not hex data: {}", crate::cheatcodes::util::str_repr(hex_data))))?;
+        let data = crate::artifact::hex_decode(cleaned).ok().filter(|data| !data.is_empty()).ok_or_else(|| DriverError::new(format!("not hex data: {}", crate::cheatcodes::util::str_repr(hex_data))))?;
         let size = data.len();
         processor.session.write_memory_at(offset, data, None)?;
         processor.session.refresh_snapshot()?;
@@ -970,7 +1010,7 @@ impl DebugDriver {
 
     pub fn set_pc(&mut self, pc: usize) -> DriverResult {
         let processor = self.require()?;
-        let result = processor.session.set_pc_at(pc, None).map_err(|error| DriverError(format!("{error} (only JUMPDEST targets are reachable)")))?;
+        let result = processor.session.set_pc_at(pc, None).map_err(|error| DriverError::new(format!("{error} (only JUMPDEST targets are reachable)")))?;
         processor.session.refresh_snapshot()?;
         Ok(Json::obj([("pc", Json::from(result))]))
     }
@@ -984,6 +1024,178 @@ impl DebugDriver {
             ("lines", Json::from(result.lines.iter().map(|line| plain(line).trim_end_matches(crate::commands::parsing::is_python_space).to_string()).collect::<Vec<_>>())),
             ("error", Json::from(result.error)),
             ("notice", Json::from(result.notice)),
+        ]))
+    }
+
+    // -- lifecycle extras, symbols, provenance, parity, search -------------------
+
+    pub fn fork_info(&mut self) -> DriverResult {
+        self.require()?;
+        Err(DriverError::new("the active session is not a fork or replay"))
+    }
+
+    /// A Foundry session has no restart factory, so `restart` fails as Python's does.
+    pub fn restart(&mut self, args: Option<&[String]>) -> DriverResult {
+        self.require()?;
+        if let Some(args) = args.filter(|args| !args.is_empty()) {
+            let joined = args.join(" ");
+            crate::commands::parsing::expand_file_args(args, &joined, |path| std::fs::read_to_string(path)).map_err(DriverError::new)?;
+        }
+        self.prev_snapshot = None;
+        // `except SessionError as exc: raise DriverError(str(exc))`: no class prefix.
+        Err(DriverError::new("no restart target; the session was not started by `chasm run`"))
+    }
+
+    pub fn list_contracts(&mut self) -> DriverResult {
+        let processor = self.require()?;
+        let rows = processor
+            .session
+            .project()
+            .artifacts
+            .iter()
+            .map(|(qualified, artifact)| {
+                Json::obj([("name", Json::from(artifact.name.clone())), ("qualified", Json::from(qualified.clone())), ("runtime_size", Json::from(artifact.deployed_bytecode.len()))])
+            })
+            .collect();
+        Ok(Json::obj([("contracts", Json::Arr(rows))]))
+    }
+
+    pub fn list_functions(&mut self, contract: Option<&str>) -> DriverResult {
+        let processor = self.require()?;
+        let name = contract.map(str::to_string).or_else(|| processor.session.last_snapshot.as_ref().and_then(|snapshot| snapshot.contract_name.clone())).filter(|name| !name.is_empty());
+        let artifact = name.as_deref().and_then(|name| processor.session.project().artifact(name));
+        let Some(artifact) = artifact else {
+            return Err(DriverError::new(format!("no artifact named {}", crate::runner::python_repr_option(name.as_deref()))));
+        };
+        let functions = artifact
+            .method_identifiers
+            .iter()
+            .map(|(signature, selector)| Json::obj([("signature", Json::from(signature.clone())), ("selector", Json::from(format!("0x{selector}")))]))
+            .collect();
+        Ok(Json::obj([("contract", Json::from(artifact.name.clone())), ("functions", Json::Arr(functions))]))
+    }
+
+    pub fn set_provenance(&mut self, enabled: bool) -> DriverResult {
+        let processor = self.require()?;
+        processor.session.provenance.enabled = enabled;
+        Ok(Json::obj([
+            ("enabled", Json::Bool(enabled)),
+            ("records", Json::from(processor.session.provenance.records.len())),
+            ("note", Json::from("why_stack and export_trace read this recording")),
+        ]))
+    }
+
+    pub fn why_stack(&mut self, index_from_top: i64) -> DriverResult {
+        let processor = self.require()?;
+        let provenance_on = processor.session.provenance.enabled || !processor.session.provenance.records.is_empty();
+        let snap = self.require_snapshot()?;
+        if !provenance_on {
+            return Err(DriverError::new("provenance recording is off; call chasm_set_provenance(True) (or start the session with provenance=true) and navigate"));
+        }
+        let processor = self.require()?;
+        let bottom_up: Vec<U256> = snap.stack.iter().rev().copied().collect();
+        let result = crate::session::provenance::why_stack(&processor.session.provenance.records, snap.depth, &bottom_up, index_from_top);
+        let mut out = why_json(&result);
+        out.set("stack_index", Json::from(index_from_top));
+        Ok(out)
+    }
+
+    pub fn export_trace(&mut self, path: Option<&str>, offset: i64, limit: i64) -> DriverResult {
+        let processor = self.require()?;
+        let provenance = &processor.session.provenance;
+        if provenance.records.is_empty() {
+            return Err(DriverError::new("nothing recorded; enable provenance first and navigate"));
+        }
+        if let Some(path) = path.filter(|path| !path.is_empty()) {
+            let full = provenance.structlog(0, provenance.records.len());
+            let written = full["structLogs"].as_array().map_or(0, Vec::len);
+            std::fs::write(path, structlog_json(&full).dumps_spaced()).map_err(|error| DriverError::raised("OSError", error.to_string()))?;
+            return Ok(Json::obj([("path", Json::from(path)), ("total", Json::from(provenance.records.len())), ("written", Json::from(written))]));
+        }
+        Ok(structlog_json(&provenance.structlog(offset.max(0) as usize, limit.clamp(1, 2000) as usize)))
+    }
+
+    pub fn check_parity(&mut self, reference_hex: &str, contract: Option<&str>) -> DriverResult {
+        let snap = self.require_snapshot()?;
+        let processor = self.require()?;
+        let lowered = reference_hex.to_lowercase();
+        let cleaned = lowered.strip_prefix("0x").unwrap_or(&lowered);
+        if cleaned.is_empty() || cleaned.len() % 2 != 0 || !cleaned.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            let head: String = reference_hex.chars().take(24).collect();
+            return Err(DriverError::new(format!("not a hex runtime: {}", crate::cheatcodes::util::str_repr(&head))));
+        }
+        let reference = crate::artifact::hex_decode(cleaned).unwrap_or_default();
+        let name = contract.map(str::to_string).or_else(|| snap.contract_name.clone()).filter(|name| !name.is_empty());
+        let artifact = name.as_deref().and_then(|name| processor.session.project().artifact(name)).filter(|artifact| !artifact.deployed_bytecode.is_empty());
+        let Some(artifact) = artifact else {
+            return Err(DriverError::new(format!("no compiled artifact for {}", crate::runner::python_repr_option(name.as_deref()))));
+        };
+        let verdict = crate::artifact::compare_runtime(artifact, &reference);
+        Ok(Json::obj([
+            ("exact_match", Json::Bool(verdict.exact_match)),
+            ("compiled_code_hash", Json::from(verdict.compiled_code_hash)),
+            ("reference_code_hash", Json::from(verdict.reference_code_hash)),
+            ("comparison", Json::from(verdict.comparison)),
+            ("match", Json::Bool(verdict.matched)),
+            ("difference", Json::from(verdict.difference)),
+            ("compiled_size", Json::from(verdict.compiled_size)),
+            ("reference_size", Json::from(verdict.reference_size)),
+            ("first_diff_offset", Json::from(verdict.first_diff_offset)),
+            ("contract", Json::from(artifact.name.clone())),
+        ]))
+    }
+
+    pub fn find_bytes(&mut self, pattern: &str, scope: &str, limit: i64) -> DriverResult {
+        let snap = self.require_snapshot()?;
+        let processor = self.require()?;
+        let lowered = pattern.to_lowercase();
+        let cleaned = lowered.strip_prefix("0x").unwrap_or(&lowered).to_string();
+        if cleaned.is_empty() || cleaned.len() % 2 != 0 || !cleaned.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(DriverError::new(format!("not a hex pattern: {}", crate::cheatcodes::util::str_repr(pattern))));
+        }
+        let needle = crate::artifact::hex_decode(&cleaned).unwrap_or_default();
+        let limit = limit.clamp(1, MAX_FIND_HITS as i64) as usize;
+        if scope == "code" {
+            let found = processor.session.find_needle(&cleaned, Some(limit), None)?;
+            let hits: Vec<Json> = found
+                .hits
+                .iter()
+                .take(limit)
+                .map(|hit| {
+                    Json::obj([
+                        ("pc", Json::from(hit.pc)),
+                        ("instruction_aligned", Json::Bool(hit.instruction_aligned)),
+                        ("jumpdest", Json::Bool(hit.jumpdest)),
+                        ("nearest_jumpdest", Json::from(hit.nearest_jumpdest)),
+                        ("text", Json::from(hit.text.clone())),
+                        ("line", Json::from(hit.line)),
+                    ])
+                })
+                .collect();
+            return Ok(Json::obj([
+                ("scope", Json::from(scope)),
+                ("pattern", Json::from(cleaned)),
+                ("code_size", Json::from(found.code_size)),
+                ("total", Json::from(found.total)),
+                ("hits", Json::Arr(hits)),
+                ("truncated", Json::Bool(found.total > found.hits.len())),
+            ]));
+        }
+        let data = match scope {
+            "calldata" => snap.calldata.clone(),
+            "memory" => processor.session.read_memory(0, snap.memory_size.min(MAX_MEMORY_SCAN), None)?,
+            _ => return Err(DriverError::new(format!("scope must be code, memory or calldata, not {}", crate::cheatcodes::util::str_repr(scope)))),
+        };
+        let (positions, total) = find_all(&data, &needle);
+        let hits: Vec<Json> = positions.iter().take(limit).map(|offset| Json::obj([("offset", Json::from(*offset))])).collect();
+        let shown = hits.len();
+        Ok(Json::obj([
+            ("scope", Json::from(scope)),
+            ("pattern", Json::from(cleaned)),
+            ("scanned", Json::from(data.len())),
+            ("total", Json::from(total)),
+            ("hits", Json::Arr(hits)),
+            ("truncated", Json::Bool(total > shown)),
         ]))
     }
 
@@ -1060,4 +1272,75 @@ fn stack_delta(prev: Option<&SnapshotView>, snap: &SnapshotView) -> Json {
         delta.set("popped", entries(&prev.stack, new_sp));
     }
     delta
+}
+
+/// `Provenance.structlog`'s dict in Python's key order (`serde_json` sorts keys).
+fn structlog_json(window: &serde_json::Value) -> Json {
+    let rows = window["structLogs"]
+        .as_array()
+        .map(|rows| {
+            rows.iter()
+                .map(|row| {
+                    Json::obj(["pc", "op", "gas", "gasCost", "depth", "stack", "memSize", "step"].map(|key| (key, Json::from(&row[key]))))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Json::obj([
+        ("structLogs", Json::Arr(rows)),
+        ("total", Json::from(&window["total"])),
+        ("offset", Json::from(&window["offset"])),
+        ("truncated", Json::from(&window["truncated"])),
+    ])
+}
+
+/// `why_stack`'s dict in Python's key order (`Origin.as_dict`, then the counters).
+fn why_json(result: &crate::session::provenance::WhyResult) -> Json {
+    use crate::session::provenance::{Origin, WhyResult};
+    let origin = |origin: &Origin| match origin {
+        Origin::Unknown { detail } => Json::obj([("kind", Json::from("unknown")), ("detail", Json::from(detail.clone()))]),
+        Origin::Known { kind, detail, value, via } => Json::obj([
+            ("kind", Json::from(kind.clone())),
+            ("detail", Json::from(detail.clone())),
+            ("value", Json::from(value.clone())),
+            ("via", Json::Arr(via.iter().map(|(pc, op)| Json::obj([("pc", Json::from(*pc)), ("op", Json::from(op.clone()))])).collect())),
+        ]),
+    };
+    match result {
+        WhyResult::Error(error) => Json::obj([("error", Json::from(error.clone()))]),
+        WhyResult::Unknown(detail) => Json::obj([("origins", Json::Arr(vec![origin(&Origin::Unknown { detail: detail.clone() })]))]),
+        WhyResult::Origins { origins, records_examined, truncated } => Json::obj([
+            ("origins", Json::Arr(origins.iter().map(origin).collect())),
+            ("records_examined", Json::from(*records_examined)),
+            ("truncated", Json::Bool(*truncated)),
+        ]),
+    }
+}
+
+/// `bytes.find` walked from each hit plus one (overlapping), and `bytes.count`
+/// (non-overlapping), as `find_bytes` reports them.
+fn find_all(data: &[u8], needle: &[u8]) -> (Vec<usize>, usize) {
+    let positions: Vec<usize> = data.windows(needle.len()).enumerate().filter(|(_, window)| *window == needle).map(|(index, _)| index).collect();
+    let mut total = 0;
+    let mut next = 0;
+    for &position in &positions {
+        if position >= next {
+            total += 1;
+            next = position + needle.len();
+        }
+    }
+    (positions, total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pinned from Python: `b"aaaa".count(b"aa") == 2`, while `find` hits 0, 1 and 2.
+    #[test]
+    fn find_walks_overlaps_and_count_does_not() {
+        assert_eq!(find_all(b"aaaa", b"aa"), (vec![0, 1, 2], 2));
+        assert_eq!(find_all(b"abab", b"ab"), (vec![0, 2], 2));
+        assert_eq!(find_all(b"ab", b"abc"), (vec![], 0));
+    }
 }

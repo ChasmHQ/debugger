@@ -18,6 +18,10 @@ path = "src/bin/chasm-native.rs"
 name = "chasm-native-worker"
 path = "src/bin/chasm-native-worker.rs"
 
+[[bin]]
+name = "chasm-native-mcp"
+path = "src/bin/chasm-native-mcp.rs"
+
 [dependencies]
 chasm-revm-core.workspace = true
 crossterm = "0.29.0"

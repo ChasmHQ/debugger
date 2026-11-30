@@ -41,7 +41,7 @@ impl Default for WebService {
 }
 
 fn failed(error: DriverError) -> WebError {
-    WebError::new("operation_failed", error.0)
+    WebError::new("operation_failed", error.message)
 }
 
 /// `re.sub(r"\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'<>]+", "[endpoint redacted]", message)`.
@@ -231,23 +231,23 @@ impl WebService {
             let target = params["target_path"].as_str().unwrap_or_default().to_string();
             self.driver.start(&target, options).map(|_| ())
         } else {
-            Err(DriverError(format!("{mode} mode needs the capture and witness layer, which the native worker does not include yet; use the Python worker (python -m chasm_debugger.web_service)")))
+            Err(DriverError::new(format!("{mode} mode needs the capture and witness layer, which the native worker does not include yet; use the Python worker (python -m chasm_debugger.web_service)")))
         };
         match started.and_then(|_| {
             self.active = true;
-            self.snapshot(&Map::new()).map_err(|error| DriverError(error.message))
+            self.snapshot(&Map::new()).map_err(|error| DriverError::new(error.message))
         }) {
             Ok(snapshot) => Ok(snapshot),
             Err(error) => {
                 self.active = false;
                 self.driver.stop();
-                Err(WebError::new("start_failed", self.message(&error.0)))
+                Err(WebError::new("start_failed", self.message(&error.message)))
             }
         }
     }
 
     fn pane(&self, outcome: Result<Json, DriverError>) -> Json {
-        match outcome.map_err(|error| error.0).and_then(|value| json_value(&value).map_err(|error| error.message)) {
+        match outcome.map_err(|error| error.message).and_then(|value| json_value(&value).map_err(|error| error.message)) {
             Ok(value) => value,
             Err(message) => Json::obj([("error", Json::obj([("code", Json::from("pane_unavailable")), ("message", Json::from(self.message(&message)))]))]),
         }
@@ -365,7 +365,7 @@ impl WebService {
                 if self.driver.capabilities().map_err(failed)?.get("restart") != Some(&Json::Bool(true)) {
                     return Err(WebError::new("unsupported", "restart is not supported for this target"));
                 }
-                Err(DriverError("restart is not supported for this target".to_string()))
+                Err(DriverError::new("restart is not supported for this target"))
             }
             _ => {
                 let location = text(params, "location", 8192)?;
