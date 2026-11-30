@@ -286,9 +286,19 @@ fn debug(parsed: &Parsed, project: crate::artifact::Project, selected: Vec<crate
         out.flush_rest();
         return if frontend.commands.session.exit_error.is_none() { 0 } else { 1 };
     }
-    let _ = first;
-    crate::rich::print("[yellow]the native TUI is not wired to `run` yet; use --console[/yellow]");
-    1
+    let initial = match first {
+        Some(SessionEvent::Paused(_)) => crate::ui::app::InitialEvent::Paused,
+        Some(SessionEvent::Finished(_)) => crate::ui::app::InitialEvent::Finished,
+        None => crate::ui::app::InitialEvent::None,
+    };
+    let (width, height) = crossterm::terminal::size().unwrap_or((80, 24));
+    let executor = crate::ui::live::LiveExecutor::new(commands);
+    let mut app = crate::ui::app::App::new(Box::new(executor), initial, parsed.list("exec"), width, height);
+    if let Err(error) = crate::ui::terminal::run(&mut app, parsed.flag("no_mouse")) {
+        crate::rich::print(&format!("[bold red]terminal error:[/bold red] {}", crate::commands::values::escape_markup(&error.to_string())));
+        return 1;
+    }
+    if app.exit_error().is_none() { 0 } else { 1 }
 }
 
 /// The console writes markup-free lines; Python's Rich console wraps them at the console

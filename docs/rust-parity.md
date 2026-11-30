@@ -287,8 +287,10 @@ bound on this pass:
 - **TUI, real terminal:** only `TestBackend` and compilation of the Crossterm driver are
   verified; no ConPTY/PTY smoke test was run in this pass.
 - **CLI execution:** `doctor`, `compile` and `run <test>.sol --console` are native and
-  gated. Still on Python: `run` without `--console` (the TUI is ported but not wired to
-  the runner; the native binary says so and exits 1), `run <script>.py` (a web3.py
+  gated. `run <test>.sol` without `--console` opens the native TUI through
+  `ui/live.rs::LiveExecutor`; `tests/live_tui.rs` drives it on a live Bank session (F8,
+  a typed command, F5) and the screen gate stays `parity_tui_app.rs`. No real-terminal
+  smoke test was run for it (see *TUI, real terminal*). Still on Python: `run <script>.py` (a web3.py
   driver needs the interpreter by design; the native binary delegates to
   `python -m chasm_debugger`, or `CHASM_PYTHON`), and `replay`/`fork`/`mcp`/`web` as
   `chasm-native` subcommands (exit 2 with a note; MCP and the worker have their own

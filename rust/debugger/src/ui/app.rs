@@ -93,6 +93,10 @@ pub trait CommandExecutor {
     /// `session.gas_by_line`: `(file_id, line) -> gas spent`.
     fn gas_by_line(&self) -> BTreeMap<(i64, usize), u64>;
     fn detach(&mut self) {}
+    /// `session.exit_error`, which decides `chasm run`'s exit code after the app quits.
+    fn exit_error(&self) -> Option<String> {
+        None
+    }
 }
 
 /// What the app asks the driver to do after a key or command.
@@ -630,6 +634,11 @@ impl App {
         };
         app.mount(first_event, startup_commands);
         app
+    }
+
+    /// `session.exit_error` once the app has quit.
+    pub fn exit_error(&self) -> Option<String> {
+        self.executor.exit_error()
     }
 
     // ---------------------------------------------------------------- mount
