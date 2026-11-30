@@ -68,7 +68,8 @@ impl TestsDriver {
         self.address = None;
         let mut transaction = TransactionRequest::create(DEFAULT_CALLER, bytecode);
         transaction.gas_limit = 30_000_000;
-        session.transact(transaction)
+        // `deploy` does not sync breakpoints; `call` does.
+        session.transact_as_is(transaction)
     }
 
     fn describe(&self) -> String {

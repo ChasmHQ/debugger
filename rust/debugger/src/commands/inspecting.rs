@@ -186,6 +186,7 @@ fn pc_text(pc: i64) -> String {
 fn eval_usize(value: &EvalValue) -> Option<usize> {
     match value {
         EvalValue::Word(word) => usize::try_from(*word).ok(),
+        EvalValue::Int(value) => usize::try_from(*value).ok(),
         EvalValue::Bool(flag) => Some(*flag as usize),
         EvalValue::Text(text) => text.parse::<usize>().ok(),
         _ => None,

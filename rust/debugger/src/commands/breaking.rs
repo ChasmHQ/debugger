@@ -196,27 +196,42 @@ fn slot_of(proc: &mut CommandProcessor, expr: &str, snap: &SnapshotView) -> Resu
     let encoding = decoder.type_encoding(&var.type_id).unwrap_or_else(|| "inplace".to_string());
     if encoding == "mapping" {
         let key = match &key_value {
-            crate::commands::processor::EvalValue::Word(value) => MappingKey::Word(*value),
-            crate::commands::processor::EvalValue::Bool(value) => MappingKey::Word(U256::from(*value as u8)),
             crate::commands::processor::EvalValue::Bytes(bytes) => MappingKey::Bytes(bytes),
             crate::commands::processor::EvalValue::Text(text) => MappingKey::Text(text),
-            crate::commands::processor::EvalValue::None => return Ok(None),
-            _ => return Ok(None),
+            other => match int_word(other) {
+                Some(word) => MappingKey::Word(word),
+                None => return Ok(None),
+            },
         };
         return Ok(Some(mapping_slot(key, var.slot)));
     }
+    // Python adds `int(key)` to the slot; a negative index wraps nowhere sensible, so it
+    // stays unresolved here as Python's `to_bytes` would reject it later.
+    let index = match &key_value {
+        crate::commands::processor::EvalValue::Int(number) if *number < 0 => return Ok(None),
+        crate::commands::processor::EvalValue::Negative(_) => return Ok(None),
+        other => match int_word(other) {
+            Some(word) => word,
+            None => return Ok(None),
+        },
+    };
     if encoding == "dynamic_array" {
-        let index = match key_value {
-            crate::commands::processor::EvalValue::Word(value) => value,
-            _ => return Ok(None),
-        };
         return Ok(Some(dynamic_array_slot(var.slot).wrapping_add(index)));
     }
-    let index = match key_value {
-        crate::commands::processor::EvalValue::Word(value) => value,
-        _ => return Ok(None),
-    };
     Ok(Some(var.slot.wrapping_add(index)))
+}
+
+/// Python's `int(key)` as the 32-byte word `to_bytes(32, "big", signed=key < 0)` writes.
+fn int_word(value: &crate::commands::processor::EvalValue) -> Option<U256> {
+    use crate::commands::processor::EvalValue;
+    match value {
+        EvalValue::Word(word) => Some(*word),
+        EvalValue::Bool(flag) => Some(U256::from(*flag as u8)),
+        EvalValue::Int(number) if *number >= 0 => Some(U256::from(*number as u128)),
+        EvalValue::Int(number) => Some(U256::ZERO.wrapping_sub(U256::from(number.unsigned_abs()))),
+        EvalValue::Negative(magnitude) => Some(U256::ZERO.wrapping_sub(*magnitude)),
+        _ => None,
+    }
 }
 
 pub type Verb = (&'static str, fn(&mut CommandProcessor, &[String], &str) -> CmdResult);

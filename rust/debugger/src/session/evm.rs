@@ -311,11 +311,17 @@ impl LiveSession {
     /// Run a transaction on the engine. Breakpoints for the opening stop are installed
     /// first, because the engine starts executing as soon as the transaction is queued.
     pub fn transact(&mut self, transaction: chasm_revm_core::TransactionRequest) -> Result<(), String> {
+        self.sync_engine_breakpoints()?;
+        self.transact_as_is(transaction)
+    }
+
+    /// Python's `deploy`: the transaction runs on whatever breakpoints the engine already
+    /// has, which right after `reset_chain` is none, so a test's deployment never pauses.
+    pub fn transact_as_is(&mut self, transaction: chasm_revm_core::TransactionRequest) -> Result<(), String> {
         self.policy.raw_entry_pending = false;
         self.paused = false;
         self.armed = true;
         self.policy.armed = true;
-        self.sync_engine_breakpoints()?;
         // REVM starts a fresh call stack for every transaction; a prior call's internal
         // frames must not be reused for this transaction's pc (`_drive_transaction`).
         self.frames.clear();

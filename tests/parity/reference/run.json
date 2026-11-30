@@ -1,0 +1,144 @@
+{
+ "cases": [
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "continue across two tests",
+   "stderr": "",
+   "stdin": "bt\ninfo locals\nnext\np bob\ncontinue\nbt\ncontinue\nquit\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) -> #0 TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n   #1 TokenTest at pc 0x-1 \r\n(chasm) no locals in TokenTest.testMintAsOwner()\r\n(chasm) TokenTest.testMintAsOwner() at test/Token.t.sol:19\r\n  19          assertEq(token.balanceOf(bob), 100);\r\npc 0x03b6  PUSH2   sp 2  gas 29,946,082  step 684\r\n(chasm) $1 = 0x0000000000000000000000000000000000000b0b  (address)\r\n(chasm) Breakpoint 2, TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:24\r\n  24          vm.prank(bob);\r\npc 0x00dd  PUSH20  sp 2->3  gas 29,978,799  step 196\r\n(chasm) -> #0 TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:24\r\n   #1 TokenTest at pc 0x-1 \r\n(chasm) Stopped on error: reverted: \"not owner\"\r\n  Token.mint(address, uint256) at src/Token.sol:13\r\n  13          require(msg.sender == owner, \"not owner\");\r\npc 0x013b  REVERT  sp 6  gas 29,496,838  step 783\r\n(chasm) "
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "step, finish and info",
+   "stderr": "",
+   "stdin": "step\nstep\nbt\nfinish\ninfo frame\ninfo breakpoints\nx/4x $sp\nlist\nquit\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) Token.mint(address, uint256) at src/Token.sol:12\r\n  12      function mint(address to, uint256 amount) external {\r\npc 0x0043  JUMPDEST sp 1  gas 29,502,880  step 411\r\n(chasm) Token.mint(address, uint256) at src/Token.sol:13\r\n  13          require(msg.sender == owner, \"not owner\");\r\npc 0x00ae  PUSH1   sp 1->4  gas 29,502,392  step 562\r\n(chasm) -> #0 Token.mint(address, uint256) at src/Token.sol:13\r\n   #1 Token at pc 0x-1 \r\n   #2 TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n   #3 TokenTest at pc 0x-1 \r\n(chasm) TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x03a3  ISZERO  sp 6  gas 29,946,113  step 674\r\n(chasm) depth          0\r\nkind           call\r\nartifact       TokenTest\r\nis_static      False\r\ngas_remaining  29946113\r\naddress        0x092cac6db1de08ae9590c7528a5e050fea367552\r\ncode_address   0x092cac6db1de08ae9590c7528a5e050fea367552\r\nsender         0x2000000000000000000000000000000000000002\r\nvalue          0\r\ncalldata       0xd883ba03\r\ninternal       TokenTest.testMintAsOwner()\r\n(chasm) Num Type     What\r\n1   function TokenTest.testMintAsOwner hits 1\r\n2   function TokenTest.testMintPrankRevertsForNonOwner\r\n(chasm) 0x0006: 0000000000000000 0000000000000000 0000000000000000 0000000000000000  scratch space\r\n(chasm) test/Token.t.sol\r\n .   13          token = new Token();\r\n     14      }\r\n     15  \r\n .   16      function testMintAsOwner() public {\r\n     17          // this test contract deployed the token, so it is owner\r\n->   18          token.mint(bob, 100);\r\n .   19          assertEq(token.balanceOf(bob), 100);\r\n     20      }\r\n     21  \r\n .   22      function testMintPrankRevertsForNonOwner() public {\r\n     23          // prank as bob (not owner): mint must revert\r\n(chasm) "
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "-x",
+    "info breakpoints",
+    "-x",
+    "p 1 + 2",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "exec commands run before the banner",
+   "stderr": "",
+   "stdin": "next\nquit\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nNum Type     What\r\n1   function TokenTest.testMintAsOwner hits 1\r\n2   function TokenTest.testMintPrankRevertsForNonOwner\r\n$1 = 3  (uint256)\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) TokenTest.testMintAsOwner() at test/Token.t.sol:19\r\n  19          assertEq(token.balanceOf(bob), 100);\r\npc 0x03b6  PUSH2   sp 2  gas 29,946,082  step 684\r\n(chasm) "
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "-m",
+    "Prank",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "match one test",
+   "stderr": "",
+   "stdin": "next\nnext\nnext\ncontinue\nquit\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 1 test(s): TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:24\r\n  24          vm.prank(bob);\r\npc 0x00dd  PUSH20  sp 3  gas 29,978,799  step 196\r\n(chasm) TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:25\r\n  25          try token.mint(bob, 1) {\r\npc 0x0163  PUSH0   sp 3->2  gas 29,973,630  step 312\r\n(chasm) Stopped on error: reverted: \"not owner\"\r\n  Token.mint(address, uint256) at src/Token.sol:13\r\n  13          require(msg.sender == owner, \"not owner\");\r\npc 0x013b  REVERT  sp 6  gas 29,496,838  step 783\r\n(chasm) TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:25\r\n  25          try token.mint(bob, 1) {\r\npc 0x01fa  SWAP3   sp 6  gas 29,965,090  step 784\r\n(chasm) program finished\r\n(chasm) "
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "--match-contract",
+    "Token",
+    "-m",
+    "Owner",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "match contract",
+   "stderr": "",
+   "stdin": "continue\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) Breakpoint 2, TokenTest.testMintPrankRevertsForNonOwner() at test/Token.t.sol:24\r\n  24          vm.prank(bob);\r\npc 0x00dd  PUSH20  sp 2->3  gas 29,978,799  step 196\r\n(chasm) \r\n"
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "-m",
+    "nope",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 1,
+   "name": "no test matched",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\nno test matched match='nope' contract=None. Available: TokenTest.testMintAsOwner, \r\nTokenTest.testMintPrankRevertsForNonOwner\r\n"
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "tests/foundry_project/test/Token.t.sol"
+   ],
+   "code": 0,
+   "name": "blank line repeats and eof quits",
+   "stderr": "",
+   "stdin": "next\n\n\n",
+   "stdout": "foundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) TokenTest.testMintAsOwner() at test/Token.t.sol:19\r\n  19          assertEq(token.balanceOf(bob), 100);\r\npc 0x03b6  PUSH2   sp 2  gas 29,946,082  step 684\r\n(chasm) TokenTest.testMintAsOwner() at test/Token.t.sol:16\r\n  16      function testMintAsOwner() public {\r\npc 0x0479  JUMP    sp 2  gas 29,944,271  step 1107\r\n(chasm) TokenTest.setUp() at test/Token.t.sol:12\r\n  12      function setUp() public {\r\npc 0x004a  JUMP    sp 2->3  gas 29,978,833  step 66\r\n(chasm) \r\n"
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "tests/foundry_project/test/Token.t.sol",
+    "--console"
+   ],
+   "code": 0,
+   "name": "stray option after the script",
+   "stderr": "",
+   "stdin": "quit\n",
+   "stdout": "note: --console came after the script, so it was passed to the script rather than to chasm. Options\r\ngo before it:\r\n  chasm run --console tests/foundry_project/test/Token.t.sol\r\nfoundry project at <ROOT>; \r\ncompiling ...\r\ndebugging 2 test(s): TokenTest.testMintAsOwner, TokenTest.testMintPrankRevertsForNonOwner\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nBreakpoint 1, TokenTest.testMintAsOwner() at test/Token.t.sol:18\r\n  18          token.mint(bob, 100);\r\npc 0x030c  PUSH0   sp 2  gas 29,978,780  step 200\r\n(chasm) "
+  },
+  {
+   "args": [
+    "run",
+    "--console",
+    "--no-install",
+    "--no-cache",
+    "tests/foundry_project/test/Nope.t.sol"
+   ],
+   "code": 1,
+   "name": "missing script",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "no such script: tests/foundry_project/test/Nope.t.sol\r\n"
+  }
+ ],
+ "project": "<ROOT>"
+}
