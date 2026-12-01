@@ -866,6 +866,7 @@ dependencies = [
  "k256",
  "num-bigint",
  "ratatui",
+ "reqwest",
  "revm",
  "serde",
  "serde_json",

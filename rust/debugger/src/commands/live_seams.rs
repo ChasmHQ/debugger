@@ -143,6 +143,20 @@ impl RestartFactory for StateRestart {
     }
 }
 
+/// The fork/replay restart: a fresh chain from the plan, the target again
+/// (`RevmDebugSession.restart` with a `fork_anchor`).
+pub struct ForkRestart;
+
+impl RestartFactory for ForkRestart {
+    fn restart(&mut self, session: &mut LiveSession, argv: Option<Vec<String>>) -> Result<SessionEvent, String> {
+        if argv.is_some_and(|argv| !argv.is_empty()) {
+            return Err("fork/replay restart does not accept script arguments".to_string());
+        }
+        session.restart_fork(true)?;
+        session.run(StepMode::Stepi, 1, None)
+    }
+}
+
 /// Install the live adapters on a processor: the real evaluator, the cheat table, inline
 /// assembly, the system clipboard and a state-replaying restart. A frontend that owns a
 /// script target still supplies its own `RestartFactory`.

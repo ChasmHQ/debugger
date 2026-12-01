@@ -27,6 +27,7 @@ use crate::session::policy::{PolicySnapshot, StepMode, StopPolicy};
 use crate::session::provenance::Provenance;
 
 mod extra;
+pub mod fork;
 mod inspect;
 pub use inspect::{DisassemblyRow, FindHit, FindResult, FrameInfo, LocalRow};
 
@@ -200,6 +201,8 @@ pub struct LiveSession {
     pub provenance: Provenance,
     /// The previous raw pause's opcode state, as `_last_raw` for `_record_provenance`.
     provenance_last: Option<PauseRecord>,
+    /// Set for a session on a pinned mainnet fork (`from_fork_plan`).
+    fork: Option<Box<fork::ForkState>>,
 }
 
 impl LiveSession {
@@ -244,6 +247,7 @@ impl LiveSession {
             deployed: BTreeMap::new(),
             provenance: Provenance::new(),
             provenance_last: None,
+            fork: None,
         }
     }
 
@@ -418,7 +422,7 @@ impl LiveSession {
             }
         }
         // Discover raw callees before resuming past their first opcode.
-        if self.policy.raw_entry_pending {
+        if self.policy.raw_entry_pending || self.fork.is_some() {
             points.insert(0);
         }
         let breakpoints: Vec<crate::breakpoints::Breakpoint> = self.breakpoints.breakpoints().values().filter(|breakpoint| breakpoint.enabled).cloned().collect();
@@ -567,6 +571,7 @@ impl LiveSession {
                 }
                 DebugEvent::Finished(finished) => {
                     self.paused = false;
+                    self.record_fork_finished(&finished);
                     self.pending_watches.clear();
                     self.finished = Some(finished.clone());
                     // A driven target queues its next transaction in the same resume.

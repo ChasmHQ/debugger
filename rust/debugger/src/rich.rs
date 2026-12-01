@@ -146,9 +146,152 @@ fn wrap_line(line: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// One node of Rich's repr tree (`rich.pretty.Node`) for a JSON-shaped value.
+struct Node {
+    key_repr: String,
+    value_repr: String,
+    open_brace: &'static str,
+    close_brace: &'static str,
+    empty: &'static str,
+    last: bool,
+    children: Option<Vec<Node>>,
+}
+
+impl Node {
+    fn tokens(&self, out: &mut String) {
+        if !self.key_repr.is_empty() {
+            out.push_str(&self.key_repr);
+            out.push_str(": ");
+        }
+        if !self.value_repr.is_empty() {
+            out.push_str(&self.value_repr);
+        } else if let Some(children) = &self.children {
+            if children.is_empty() {
+                out.push_str(self.empty);
+            } else {
+                out.push_str(self.open_brace);
+                for child in children {
+                    child.tokens(out);
+                    if !child.last {
+                        out.push_str(", ");
+                    }
+                }
+                out.push_str(self.close_brace);
+            }
+        }
+    }
+
+    fn text(&self) -> String {
+        let mut out = String::new();
+        self.tokens(&mut out);
+        out
+    }
+}
+
+/// Python's `repr()` of a JSON value, as `rich.pretty.traverse` sees it.
+fn traverse(value: &crate::web::json::Json, key: Option<&str>, last: bool) -> Node {
+    use crate::web::json::Json;
+    let key_repr = key.map(crate::cheatcodes::util::str_repr).unwrap_or_default();
+    let mut node = Node { key_repr, value_repr: String::new(), open_brace: "", close_brace: "", empty: "", last, children: None };
+    match value {
+        Json::Null => node.value_repr = "None".to_string(),
+        Json::Bool(true) => node.value_repr = "True".to_string(),
+        Json::Bool(false) => node.value_repr = "False".to_string(),
+        Json::Int(digits) => node.value_repr = digits.clone(),
+        Json::Str(text) => node.value_repr = crate::cheatcodes::util::str_repr(text),
+        Json::Arr(items) => {
+            node.open_brace = "[";
+            node.close_brace = "]";
+            node.empty = "[]";
+            let count = items.len();
+            node.children = Some(items.iter().enumerate().map(|(index, item)| traverse(item, None, index + 1 == count)).collect());
+        }
+        Json::Obj(entries) => {
+            node.open_brace = "{";
+            node.close_brace = "}";
+            node.empty = "{}";
+            let count = entries.len();
+            node.children = Some(entries.iter().enumerate().map(|(index, (name, item))| traverse(item, Some(name), index + 1 == count)).collect());
+        }
+    }
+    node
+}
+
+/// `rich.pretty.pretty_repr(value, max_width=width, indent_size=4)`.
+pub fn pretty_repr(value: &crate::web::json::Json, max_width: usize) -> String {
+    struct Line {
+        node: Option<Node>,
+        text: String,
+        suffix: String,
+        whitespace: String,
+        last: bool,
+    }
+    let root = traverse(value, None, true);
+    let mut lines = vec![Line { node: Some(root), text: String::new(), suffix: String::new(), whitespace: String::new(), last: false }];
+    let mut index = 0;
+    while index < lines.len() {
+        let expandable = lines[index].node.as_ref().is_some_and(|node| node.children.as_ref().is_some_and(|children| !children.is_empty()));
+        let fits = {
+            let line = &lines[index];
+            let start = line.whitespace.chars().count() + line.text.chars().count() + line.suffix.chars().count();
+            line.node.as_ref().is_none_or(|node| start + node.text().chars().count() <= max_width)
+        };
+        if expandable && !fits {
+            let line = lines.remove(index);
+            let node = line.node.expect("expandable");
+            let opener = if node.key_repr.is_empty() { node.open_brace.to_string() } else { format!("{}: {}", node.key_repr, node.open_brace) };
+            let mut expanded = vec![Line { node: None, text: opener, suffix: String::new(), whitespace: line.whitespace.clone(), last: false }];
+            let child_whitespace = format!("{}    ", line.whitespace);
+            let children = node.children.expect("expandable");
+            let count = children.len();
+            for (position, child) in children.into_iter().enumerate() {
+                expanded.push(Line { node: Some(child), text: String::new(), suffix: ", ".to_string(), whitespace: child_whitespace.clone(), last: position + 1 == count });
+            }
+            expanded.push(Line { node: None, text: node.close_brace.to_string(), suffix: line.suffix.clone(), whitespace: line.whitespace, last: line.last });
+            lines.splice(index..index, expanded);
+        }
+        index += 1;
+    }
+    lines
+        .iter()
+        .map(|line| {
+            let body = line.node.as_ref().map(Node::text).unwrap_or_default();
+            if line.last { format!("{}{}{}", line.whitespace, line.text, body) } else { format!("{}{}{}{}", line.whitespace, line.text, body, line.suffix.trim_end()) }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// `Console.print(value, markup=False)` for a dict or list: Rich pretty-prints it at the
+/// console width, then wraps it like any other text.
+pub fn print_pretty(value: &crate::web::json::Json) {
+    let width = console_width();
+    write_text(&render_plain(&pretty_repr(value, width), width));
+}
+
+/// `Console.print(text, markup=False)`: wrapped, markup left alone.
+pub fn print_plain(text: &str) {
+    write_text(&render_plain(text, console_width()));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Pinned from `rich.console.Console().print(value)` at COLUMNS=100 and 60 on a pipe
+    /// (Windows legacy width, so 99 and 59).
+    #[test]
+    fn pretty_prints_like_rich() {
+        let value = crate::web::json::Json::parse(r#"{"a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "b": [1, 2, {"c": null, "d": true, "e": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}], "f": {}, "g": []}"#).unwrap();
+        assert_eq!(
+            render_plain(&pretty_repr(&value, 99), 99),
+            "{\n    'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',\n    'b': [\n        1,\n        2,\n        {'c': None, 'd': True, 'e': 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy'}\n    ],\n    'f': {},\n    'g': []\n}\n"
+        );
+        assert_eq!(
+            render_plain(&pretty_repr(&value, 59), 59),
+            "{\n    'a': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',\n    'b': [\n        1,\n        2,\n        {\n            'c': None,\n            'd': True,\n            'e': \n'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy'\n        }\n    ],\n    'f': {},\n    'g': []\n}\n"
+        );
+    }
 
     #[test]
     fn wraps_like_rich_to_a_pipe() {

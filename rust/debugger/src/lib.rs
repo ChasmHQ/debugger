@@ -22,6 +22,7 @@ pub mod disasm;
 pub mod doctor;
 pub mod driver;
 pub mod evaluate;
+pub mod fork;
 pub mod foundry;
 pub mod frames;
 pub mod importer;

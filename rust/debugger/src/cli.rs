@@ -487,6 +487,10 @@ pub fn parse(argv: &[String]) -> Result<ParsedLine, CliError> {
                     (value.clone(), 2)
                 }
             };
+            // argparse converts with the option's `type=` before storing it.
+            if let Some(message) = typed_value_error(spec.name, option, &value) {
+                return Err(CliError { usage: command_usage(spec), message, exit: 2 });
+            }
             parsed.values.entry(option.dest.to_string()).or_default().push(value);
             index += advance;
             continue;
@@ -542,6 +546,55 @@ pub fn parse(argv: &[String]) -> Result<ParsedLine, CliError> {
         });
     }
     Ok(ParsedLine::Run(parsed))
+}
+
+/// The options declared with `type=float` or `type=_quantity` in Python.
+const FLOAT_OPTIONS: [&str; 1] = ["timeout"];
+const QUANTITY_OPTIONS: [&str; 5] = ["block", "value", "gas", "gas_price", "nonce"];
+
+/// argparse's conversion failure for a typed option, or `None` when the value converts.
+fn typed_value_error(command: &str, option: &OptionSpec, value: &str) -> Option<String> {
+    let name = option.long;
+    if FLOAT_OPTIONS.contains(&option.dest) {
+        if python_float(value).is_none() {
+            return Some(format!("chasm {command}: error: argument {name}: invalid float value: {}", crate::cheatcodes::util::str_repr(value)));
+        }
+    } else if QUANTITY_OPTIONS.contains(&option.dest) && command == "fork" {
+        // `_quantity`: `int(text, 16 if text.lower().startswith("0x") else 10)`.
+        let base = if value.to_lowercase().starts_with("0x") { 16 } else { 10 };
+        match crate::cheatcodes::util::int_base(value, base) {
+            Err(_) => return Some(format!("chasm {command}: error: argument {name}: expected a decimal or hex integer")),
+            Ok(number) if number.sign() == num_bigint::Sign::Minus => return Some(format!("chasm {command}: error: argument {name}: expected a non-negative integer")),
+            Ok(_) => {}
+        }
+    }
+    None
+}
+
+/// Python's `float(text)`: surrounding whitespace, underscores between digits, `inf`,
+/// `nan`, exponents; not hex.
+pub fn python_float(text: &str) -> Option<f64> {
+    let trimmed = crate::commands::parsing::python_strip(text);
+    let digits: String = trimmed.chars().map(|character| character.to_digit(10).map_or(character, |digit| char::from_digit(digit, 10).unwrap_or(character))).collect();
+    let lowered = digits.to_lowercase();
+    let unsigned = lowered.trim_start_matches(['+', '-']);
+    if matches!(unsigned, "inf" | "infinity" | "nan") {
+        return Some(if unsigned == "nan" { f64::NAN } else { f64::INFINITY });
+    }
+    let bytes: Vec<char> = lowered.chars().collect();
+    for (index, character) in bytes.iter().enumerate() {
+        if *character == '_' {
+            let around = |offset: isize| bytes.get((index as isize + offset) as usize).is_some_and(char::is_ascii_digit);
+            if index == 0 || !around(-1) || !around(1) {
+                return None;
+            }
+        }
+    }
+    let cleaned: String = lowered.chars().filter(|character| *character != '_').collect();
+    if cleaned.is_empty() || !cleaned.chars().all(|character| character.is_ascii_digit() || matches!(character, '.' | 'e' | '+' | '-')) {
+        return None;
+    }
+    cleaned.parse::<f64>().ok()
 }
 
 fn match_option<'a>(spec: &'a CommandSpec, argument: &str) -> Option<&'a OptionSpec> {

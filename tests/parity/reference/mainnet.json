@@ -1,0 +1,358 @@
+{
+ "cases": [
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "examples/mainnet/synthetic-replay.json"
+   ],
+   "code": 0,
+   "name": "raw offline replay",
+   "stderr": "",
+   "stdin": "bt\nstepi\ninfo frame\ncontinue\nquit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'transaction_index': 1\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3',\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'number': 199\r\n    },\r\n    'block': {\r\n        'base_fee': '0x1',\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'excess_blob_gas': 0,\r\n        'gas_limit': 100000,\r\n        'number': 200,\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'timestamp': 1710338159\r\n    },\r\n    'prefix_count': 1,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_hash': \r\n'0x0101010101010101010101010101010101010101010101010101010101010101',\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 0, 'gas_used': 21004, 'logs': [], 'contract_address': None}\r\n        },\r\n        {\r\n            'identity': {\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'transaction_index': 1\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n        }\r\n    ],\r\n    'execution': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n}\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\n? at pc 0x0000\r\npc 0x0000  STOP    sp 0  gas 19,000  step 4  (no source)\r\n(chasm) -> #0 0x23232323 at pc 0x0 \r\n(chasm) program finished\r\n(chasm) error: not stopped; nothing to inspect\r\n(chasm) error: the program has finished\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "examples/web-debugger/source-replay.json",
+    "-c",
+    "examples/web-debugger/build-info.json"
+   ],
+   "code": 0,
+   "name": "source-mapped offline replay",
+   "stderr": "",
+   "stdin": "bt\nnext\nnext\ninfo locals\np amount\nstep\nbt\nfinish\ninfo frame\nx/4x 0x40\ninfo storage\ncontinue\nreset\nbt\nrun 1\nquit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'transaction_index': 0\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3',\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'number': 199\r\n    },\r\n    'block': {\r\n        'base_fee': '0x1',\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'excess_blob_gas': 0,\r\n        'gas_limit': 30000000,\r\n        'number': 200,\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'timestamp': 1710338159\r\n    },\r\n    'prefix_count': 0,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {\r\n                'status': 1,\r\n                'gas_used': 37168,\r\n                'logs': [\r\n                    {\r\n                        'address': '0x2222222222222222222222222222222222222222',\r\n                        'topics': [\r\n                            '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                            '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                        ],\r\n                        'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n                    }\r\n                ],\r\n                'contract_address': None\r\n            }\r\n        }\r\n    ],\r\n    'execution': {\r\n        'status': 1,\r\n        'gas_used': 37168,\r\n        'logs': [\r\n            {\r\n                'address': '0x2222222222222222222222222222222222222222',\r\n                'topics': [\r\n                    '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                    '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                ],\r\n                'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n            }\r\n        ],\r\n        'contract_address': None\r\n    }\r\n}\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nWorkshopVault at WorkshopVault.sol:4\r\n   4  contract WorkshopVault {\r\npc 0x0000  PUSH1   sp 0  gas 278,784  step 1\r\n(chasm) -> #0 WorkshopVault at WorkshopVault.sol:4 \r\n(chasm) program finished\r\n(chasm) error: the program has finished\r\n(chasm) error: the program is not running\r\n(chasm) error: the program is not running\r\n(chasm) error: the program has finished\r\n(chasm) error: the program is not running\r\n(chasm) error: the program has finished\r\n(chasm) error: not stopped; nothing to inspect\r\n(chasm) error: the program is not running\r\n(chasm) error: the program is not running\r\n(chasm) error: the program has finished\r\n(chasm) WorkshopVault at WorkshopVault.sol:4\r\n   4  contract WorkshopVault {\r\npc 0x0000  PUSH1   sp 0  gas 278,784  step 1\r\n(chasm) -> #0 WorkshopVault at WorkshopVault.sol:4 \r\n(chasm) error: fork/replay restart does not accept script arguments\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "examples/web-debugger/source-replay.json",
+    "-c",
+    "examples/web-debugger/build-info.json"
+   ],
+   "code": 0,
+   "name": "mutation and divergence",
+   "stderr": "",
+   "stdin": "break WorkshopVault.sol:13\ncontinue\ninfo locals\nset var amount = 5\ninfo locals\nset $gas = 100000\nvm.warp(1)\ninfo frame\np total\nrwatch total\ncontinue\nreset\ncontinue\nquit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'transaction_index': 0\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3',\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'number': 199\r\n    },\r\n    'block': {\r\n        'base_fee': '0x1',\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'excess_blob_gas': 0,\r\n        'gas_limit': 30000000,\r\n        'number': 200,\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'timestamp': 1710338159\r\n    },\r\n    'prefix_count': 0,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {\r\n                'status': 1,\r\n                'gas_used': 37168,\r\n                'logs': [\r\n                    {\r\n                        'address': '0x2222222222222222222222222222222222222222',\r\n                        'topics': [\r\n                            '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                            '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                        ],\r\n                        'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n                    }\r\n                ],\r\n                'contract_address': None\r\n            }\r\n        }\r\n    ],\r\n    'execution': {\r\n        'status': 1,\r\n        'gas_used': 37168,\r\n        'logs': [\r\n            {\r\n                'address': '0x2222222222222222222222222222222222222222',\r\n                'topics': [\r\n                    '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                    '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                ],\r\n                'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n            }\r\n        ],\r\n        'contract_address': None\r\n    }\r\n}\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nWorkshopVault at WorkshopVault.sol:4\r\n   4  contract WorkshopVault {\r\npc 0x0000  PUSH1   sp 0  gas 278,784  step 1\r\n(chasm) Breakpoint 1 at WorkshopVault.sol:13\r\n(chasm) Breakpoint 1, WorkshopVault._fee(uint256) at WorkshopVault.sol:13\r\n  13          return amount * feeBps / 10000;\r\npc 0x02b3  PUSH2   sp 0->7  gas 276,115  step 156\r\n(chasm)   amount         uint256            = 1000 (param)\r\n(chasm) amount = 5\r\n(chasm)   amount         uint256            = 5 (param)\r\n(chasm) $gas = 100,000\r\n(chasm) vm.warp -> ok\r\n(chasm) depth          0\r\nkind           call\r\nartifact       WorkshopVault\r\nis_static      False\r\ngas_remaining  100000\r\naddress        0x2222222222222222222222222222222222222222\r\ncode_address   0x2222222222222222222222222222222222222222\r\nsender         0x1111111111111111111111111111111111111111\r\nvalue          0\r\ncalldata       0x2e1a7d4d00000000000000000000000000000000000000000000000000000000000003e8\r\ninternal       WorkshopVault._fee(uint256) <- WorkshopVault.withdraw(uint256)\r\n(chasm) $1 = 10000  (uint256)\r\n(chasm) Read watchpoint 2: total (slot 0x2 of 0x2222..2222)\r\n(chasm) Watchpoint 2 total: read 0x2710\r\n  WorkshopVault.withdraw(uint256) at WorkshopVault.sol:20\r\n  20          total -= amount - fee;\r\npc 0x0228  SLOAD   sp 7->9  gas 93,856  step 460\r\n(chasm) WorkshopVault at WorkshopVault.sol:4\r\n   4  contract WorkshopVault {\r\npc 0x0000  PUSH1   sp 0  gas 278,784  step 1\r\n(chasm) Breakpoint 1, WorkshopVault._fee(uint256) at WorkshopVault.sol:13\r\n  13          return amount * feeBps / 10000;\r\npc 0x02b3  PUSH2   sp 0->7  gas 276,115  step 156\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "examples/mainnet/synthetic-replay.json",
+    "0x0202020202020202020202020202020202020202020202020202020202020202"
+   ],
+   "code": 1,
+   "name": "offline with a hash",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: --offline cannot be combined with a transaction hash or --rpc-env\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "does/not/exist.json"
+   ],
+   "code": 1,
+   "name": "missing capture",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: [Errno 2] No such file or directory: 'does\\\\not\\\\exist.json'\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "tests/foundry_project/foundry.toml"
+   ],
+   "code": 1,
+   "name": "not a capture",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: invalid capture JSON\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console"
+   ],
+   "code": 1,
+   "name": "replay without a hash",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: replay needs a transaction hash or --offline BUNDLE\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "0x0202020202020202020202020202020202020202020202020202020202020202"
+   ],
+   "code": 1,
+   "name": "replay without rpc env",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: supply --rpc-env with the name of an RPC environment variable\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_UNSET",
+    "0x0202020202020202020202020202020202020202020202020202020202020202"
+   ],
+   "code": 1,
+   "name": "replay with an unset env",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: the RPC environment variable is not set or is empty\r\n"
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--block",
+    "199"
+   ],
+   "code": 1,
+   "name": "fork without a driver",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "fork failed: fork needs a driver transaction: supply --to and --from\r\n"
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--block",
+    "199",
+    "--to",
+    "0x1",
+    "--from",
+    "0x2"
+   ],
+   "code": 1,
+   "name": "fork with a bad address",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "fork failed: supply --nonce and --gas-price for the fork driver; neither is guessed\r\n"
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--block",
+    "199",
+    "--to",
+    "0x2323232323232323232323232323232323232323",
+    "--from",
+    "0x1111111111111111111111111111111111111111"
+   ],
+   "code": 1,
+   "name": "fork without a price",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "fork failed: supply --nonce and --gas-price for the fork driver; neither is guessed\r\n"
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--block",
+    "199",
+    "--to",
+    "0x2323232323232323232323232323232323232323",
+    "--from",
+    "0x1111111111111111111111111111111111111111",
+    "--nonce",
+    "0",
+    "--gas-price",
+    "1",
+    "--data",
+    "0xabc"
+   ],
+   "code": 1,
+   "name": "fork with bad data",
+   "stderr": "",
+   "stdin": "",
+   "stdout": "fork failed: driver data must be 0x-prefixed even-length hex\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "0x0202020202020202020202020202020202020202020202020202020202020202"
+   ],
+   "code": 0,
+   "name": "online replay",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "stepi\ninfo frame\ncontinue\nquit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_index': 1\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'number': 199,\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3'\r\n    },\r\n    'block': {\r\n        'number': 200,\r\n        'timestamp': 1710338159,\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'gas_limit': 100000,\r\n        'base_fee': '0x1',\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'excess_blob_gas': 0\r\n    },\r\n    'prefix_count': 1,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'transaction_hash': \r\n'0x0101010101010101010101010101010101010101010101010101010101010101',\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 0, 'gas_used': 21004, 'logs': [], 'contract_address': None}\r\n        },\r\n        {\r\n            'identity': {\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_index': 1\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n        }\r\n    ],\r\n    'execution': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n}\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\n? at pc 0x0000\r\npc 0x0000  STOP    sp 0  gas 19,000  step 4  (no source)\r\n(chasm) program finished\r\n(chasm) error: not stopped; nothing to inspect\r\n(chasm) error: the program has finished\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "0x0202020202020202020202020202020202020202020202020202020202020202",
+    "--capture",
+    "{tmp}/capture.json"
+   ],
+   "capture": "capture.json",
+   "capture_bytes": "{\"baseline\":{\"anchor\":{\"chain_id\":1,\"genesis_hash\":\"0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3\",\"hash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"number\":199},\"block\":{\"base_fee\":\"0x1\",\"beneficiary\":\"0x3333333333333333333333333333333333333333\",\"excess_blob_gas\":0,\"gas_limit\":100000,\"number\":200,\"prevrandao\":\"0x4444444444444444444444444444444444444444444444444444444444444444\",\"timestamp\":1710338159},\"context\":\"historical parent state plus EIP-4788 and ordered transaction prefix\",\"execution\":{\"contract_address\":null,\"gas_used\":21000,\"logs\":[],\"status\":1},\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0202020202020202020202020202020202020202020202020202020202020202\",\"transaction_index\":1},\"kind\":\"replay\",\"prefix_count\":1,\"sandbox\":false,\"scope\":\"receipt comparison only; provider metadata is not a consensus proof\",\"state_validation\":false,\"transactions\":[{\"actual\":{\"contract_address\":null,\"gas_used\":21004,\"logs\":[],\"status\":0},\"differences\":{},\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0101010101010101010101010101010101010101010101010101010101010101\",\"transaction_index\":0},\"matched\":true},{\"actual\":{\"contract_address\":null,\"gas_used\":21000,\"logs\":[],\"status\":1},\"differences\":{},\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0202020202020202020202020202020202020202020202020202020202020202\",\"transaction_index\":1},\"matched\":true}],\"validated\":true,\"validation\":\"matched_receipts\"},\"format\":\"chasm-fork-capture\",\"plan\":{\"anchor\":{\"chain_id\":1,\"genesis_hash\":\"0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3\",\"hash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"number\":199},\"beacon_root\":\"0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"block\":{\"base_fee\":\"0x1\",\"beneficiary\":\"0x3333333333333333333333333333333333333333\",\"excess_blob_gas\":0,\"gas_limit\":100000,\"number\":200,\"prevrandao\":\"0x4444444444444444444444444444444444444444444444444444444444444444\",\"timestamp\":1710338159},\"kind\":\"replay\",\"parent_header\":{\"hash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"number\":199,\"parent_hash\":\"0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"timestamp\":1710338147},\"prefix\":[{\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0101010101010101010101010101010101010101010101010101010101010101\",\"transaction_index\":0},\"receipt\":{\"contract_address\":null,\"cumulative_gas_used\":21004,\"gas_used\":21004,\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0101010101010101010101010101010101010101010101010101010101010101\",\"transaction_index\":0},\"logs\":[],\"status\":0},\"request\":{\"access_list\":[],\"blob_hashes\":[],\"caller\":\"0x1111111111111111111111111111111111111111\",\"chain_id\":1,\"commit\":true,\"data\":\"0x\",\"gas_limit\":40000,\"gas_price\":\"0x2\",\"max_fee_per_blob_gas\":null,\"max_priority_fee_per_gas\":\"0x1\",\"nonce\":0,\"to\":\"0x2222222222222222222222222222222222222222\",\"tx_type\":2,\"value\":\"0x0\"}}],\"target_header\":{\"beacon_root\":\"0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"blob_gas_used\":0,\"context\":{\"base_fee\":\"0x1\",\"beneficiary\":\"0x3333333333333333333333333333333333333333\",\"excess_blob_gas\":0,\"gas_limit\":100000,\"number\":200,\"prevrandao\":\"0x4444444444444444444444444444444444444444444444444444444444444444\",\"timestamp\":1710338159},\"gas_used\":42004,\"hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"number\":200,\"parent_hash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"timestamp\":1710338159,\"transaction_count\":2},\"target_record\":{\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0202020202020202020202020202020202020202020202020202020202020202\",\"transaction_index\":1},\"receipt\":{\"contract_address\":null,\"cumulative_gas_used\":42004,\"gas_used\":21000,\"identity\":{\"block_hash\":\"0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"block_number\":200,\"transaction_hash\":\"0x0202020202020202020202020202020202020202020202020202020202020202\",\"transaction_index\":1},\"logs\":[],\"status\":1},\"request\":{\"access_list\":[],\"blob_hashes\":[],\"caller\":\"0x1111111111111111111111111111111111111111\",\"chain_id\":1,\"commit\":true,\"data\":\"0x\",\"gas_limit\":40000,\"gas_price\":\"0x2\",\"max_fee_per_blob_gas\":null,\"max_priority_fee_per_gas\":\"0x1\",\"nonce\":1,\"to\":\"0x2323232323232323232323232323232323232323\",\"tx_type\":2,\"value\":\"0x0\"}}},\"version\":1,\"witness\":{\"accounts\":{\"0x000f3df6d732807ef1319fb7b8bb8522d0beac02\":{\"balance\":\"0x0\",\"code\":\"0x5f355f5500\",\"nonce\":1},\"0x1111111111111111111111111111111111111111\":{\"balance\":\"0xde0b6b3a7640000\",\"code\":\"0x\",\"nonce\":0},\"0x2222222222222222222222222222222222222222\":{\"balance\":\"0x0\",\"code\":\"0x5f5ffd\",\"nonce\":1},\"0x2323232323232323232323232323232323232323\":{\"balance\":\"0x0\",\"code\":\"0x00\",\"nonce\":1},\"0x3333333333333333333333333333333333333333\":{\"balance\":\"0x0\",\"code\":\"0x\",\"nonce\":0}},\"anchor\":{\"chain_id\":1,\"genesis_hash\":\"0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3\",\"hash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"number\":199},\"block_hashes\":{\"199\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"headers\":{},\"storage\":{\"0x000f3df6d732807ef1319fb7b8bb8522d0beac02\":{\"0x0\":\"0x0\"}},\"version\":1}}\n",
+   "code": 0,
+   "name": "online replay with capture",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "quit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_index': 1\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'number': 199,\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3'\r\n    },\r\n    'block': {\r\n        'number': 200,\r\n        'timestamp': 1710338159,\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'gas_limit': 100000,\r\n        'base_fee': '0x1',\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'excess_blob_gas': 0\r\n    },\r\n    'prefix_count': 1,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'transaction_hash': \r\n'0x0101010101010101010101010101010101010101010101010101010101010101',\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 0, 'gas_used': 21004, 'logs': [], 'contract_address': None}\r\n        },\r\n        {\r\n            'identity': {\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_index': 1\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n        }\r\n    ],\r\n    'execution': {'status': 1, 'gas_used': 21000, 'logs': [], 'contract_address': None}\r\n}\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\n? at pc 0x0000\r\npc 0x0000  STOP    sp 0  gas 19,000  step 4  (no source)\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "0x0202020202020202020202020202020202020202020202020202020202020202",
+    "--capture",
+    "{tmp}/exists.json"
+   ],
+   "code": 1,
+   "existing": "exists.json",
+   "name": "capture already exists",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "quit\n",
+   "stdout": "replay failed: [Errno 17] File exists: 'target\\\\mainnet-gate\\\\exists.json'\r\n"
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "--block",
+    "0xc7",
+    "--to",
+    "0x000f3df6d732807ef1319fb7b8bb8522d0beac02",
+    "--from",
+    "0x1111111111111111111111111111111111111111",
+    "--nonce",
+    "0",
+    "--gas-price",
+    "2",
+    "--gas",
+    "50000",
+    "--data",
+    "0xabababababababababababababababababababababababababababababababab"
+   ],
+   "code": 0,
+   "name": "online fork",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "bt\nasm timestamp()\nasm number()\nasm basefee()\nasm coinbase()\nasm chainid()\nstepi\nstepi\ninfo frame\nx/1x 0\ncontinue\nquit\n",
+   "stdout": "Chasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\n? at pc 0x0000\r\npc 0x0000  PUSH0   sp 0  gas 28,488  step 1  (no source)\r\n(chasm) -> #0 0x000f3df6 at pc 0x0 \r\n(chasm) timestamp() -> $1 = 0x65f1b06f (1,710,338,159)  (gas 2)\r\n(chasm) number() -> $2 = 0xc8 (200)  (gas 2)\r\n(chasm) basefee() -> $3 = 0x1 (1)  (gas 2)\r\n(chasm) coinbase() -> $4 = 0x3333333333333333333333333333333333333333  (gas 2)\r\n(chasm) chainid() -> $5 = 0x1 (1)  (gas 2)\r\n(chasm) ? at pc 0x0001\r\npc 0x0001  CALLDATALOAD sp 0->1  gas 28,486  step 2  (no source)\r\n(chasm) ? at pc 0x0002\r\npc 0x0002  PUSH0   sp 1  gas 28,483  step 3  (no source)\r\n(chasm) depth          0\r\nkind           call\r\nartifact       None\r\nis_static      False\r\ngas_remaining  28483\r\naddress        0x000f3df6d732807ef1319fb7b8bb8522d0beac02\r\ncode_address   0x000f3df6d732807ef1319fb7b8bb8522d0beac02\r\nsender         0x1111111111111111111111111111111111111111\r\nvalue          0\r\ncalldata       0xabababababababababababababababababababababababababababababababab\r\n(chasm) 0x0000: 0000000000000000  beyond memory\r\n(memory is 0 bytes; the rest reads as zero)\r\n(chasm) program finished\r\n(chasm) "
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "--block",
+    "0xc7",
+    "--to",
+    "0x4545454545454545454545454545454545454545",
+    "--from",
+    "0x1111111111111111111111111111111111111111",
+    "--nonce",
+    "0",
+    "--gas-price",
+    "2",
+    "--gas",
+    "60000"
+   ],
+   "code": 0,
+   "name": "fork with a nested call",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "break *0x1c\ncontinue\ninfo gas\nbt\nfinish\nreset\nstepi 7\nbt\nnext\ninfo gas\ncontinue\nquit\n",
+   "stdout": "Chasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\n? at pc 0x0000\r\npc 0x0000  PUSH0   sp 0  gas 39,000  step 1  (no source)\r\n(chasm) Breakpoint 1 at pc 0x1c\r\n(chasm) Breakpoint 1, ? at pc 0x001c\r\npc 0x001c  STOP    sp 0->1  gas 36,385  step 10  (no source)\r\n(chasm) limit        39,000\r\nused         2,615\r\nremaining    36,385\r\nrefund       0\r\n(chasm) -> #0 0x45454545 at pc 0x1c \r\n(chasm) program finished\r\n(chasm) ? at pc 0x0000\r\npc 0x0000  PUSH0   sp 0  gas 39,000  step 1  (no source)\r\n(chasm) ? at pc 0x001b\r\npc 0x001b  CALL    sp 0->7  gas 38,985  step 8  (no source)\r\n(chasm) -> #0 0x45454545 at pc 0x1b \r\n(chasm) Breakpoint 1, ? at pc 0x001c\r\npc 0x001c  STOP    sp 7->1  gas 36,385  step 10  (no source)\r\n(chasm) limit        39,000\r\nused         2,615\r\nremaining    36,385\r\nrefund       0\r\n\r\ngas by opcode\r\n         10 PUSH0\r\n          3 PUSH20\r\n          2 GAS\r\n(chasm) program finished\r\n(chasm) "
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--offline",
+    "examples/web-debugger/source-replay.json",
+    "-c",
+    "examples/web-debugger/build-info.json",
+    "-x",
+    "break WorkshopVault.sol:13",
+    "-x",
+    "break *0x2b3"
+   ],
+   "code": 0,
+   "name": "entry stop with breakpoints set",
+   "stderr": "",
+   "stdin": "bt\ncontinue\ncontinue\ninfo breakpoints\nquit\n",
+   "stdout": "Baseline replay report\r\n{\r\n    'kind': 'replay',\r\n    'identity': {\r\n        'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n        'block_number': 200,\r\n        'transaction_hash': '0x0202020202020202020202020202020202020202020202020202020202020202',\r\n        'transaction_index': 0\r\n    },\r\n    'anchor': {\r\n        'chain_id': 1,\r\n        'genesis_hash': '0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3',\r\n        'hash': '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\r\n        'number': 199\r\n    },\r\n    'block': {\r\n        'base_fee': '0x1',\r\n        'beneficiary': '0x3333333333333333333333333333333333333333',\r\n        'excess_blob_gas': 0,\r\n        'gas_limit': 30000000,\r\n        'number': 200,\r\n        'prevrandao': '0x4444444444444444444444444444444444444444444444444444444444444444',\r\n        'timestamp': 1710338159\r\n    },\r\n    'prefix_count': 0,\r\n    'sandbox': False,\r\n    'state_validation': False,\r\n    'validated': True,\r\n    'scope': 'receipt comparison only; provider metadata is not a consensus proof',\r\n    'context': 'historical parent state plus EIP-4788 and ordered transaction prefix',\r\n    'validation': 'matched_receipts',\r\n    'transactions': [\r\n        {\r\n            'identity': {\r\n                'block_hash': '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\r\n                'block_number': 200,\r\n                'transaction_hash': \r\n'0x0202020202020202020202020202020202020202020202020202020202020202',\r\n                'transaction_index': 0\r\n            },\r\n            'matched': True,\r\n            'differences': {},\r\n            'actual': {\r\n                'status': 1,\r\n                'gas_used': 37168,\r\n                'logs': [\r\n                    {\r\n                        'address': '0x2222222222222222222222222222222222222222',\r\n                        'topics': [\r\n                            '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                            '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                        ],\r\n                        'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n                    }\r\n                ],\r\n                'contract_address': None\r\n            }\r\n        }\r\n    ],\r\n    'execution': {\r\n        'status': 1,\r\n        'gas_used': 37168,\r\n        'logs': [\r\n            {\r\n                'address': '0x2222222222222222222222222222222222222222',\r\n                'topics': [\r\n                    '0xdf273cb619d95419a9cd0ec88123a0538c85064229baa6363788f743fff90deb',\r\n                    '0x0000000000000000000000001111111111111111111111111111111111111111'\r\n                ],\r\n                'data': \r\n'0x00000000000000000000000000000000000000000000000000000000000003e800000000000000000000000000000000\r\n00000000000000000000000000000002'\r\n            }\r\n        ],\r\n        'contract_address': None\r\n    }\r\n}\r\nBreakpoint 1 at WorkshopVault.sol:13\r\nBreakpoint 2 at pc 0x2b3\r\nChasm - Solidity/EVM debugger. gdb commands; `help` for the list.\r\nWorkshopVault at WorkshopVault.sol:4\r\n   4  contract WorkshopVault {\r\npc 0x0000  PUSH1   sp 0  gas 278,784  step 1\r\n(chasm) -> #0 WorkshopVault at WorkshopVault.sol:4 \r\n(chasm) Breakpoint 1, 2, WorkshopVault._fee(uint256) at WorkshopVault.sol:13\r\n  13          return amount * feeBps / 10000;\r\npc 0x02b3  PUSH2   sp 0->7  gas 276,115  step 156\r\n(chasm) program finished\r\n(chasm) Num Type     What\r\n1   line     WorkshopVault.sol:13 hits 1\r\n2   pc       *0x2b3 hits 1\r\n(chasm) "
+  },
+  {
+   "args": [
+    "fork",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "--block",
+    "5",
+    "--to",
+    "0x2323232323232323232323232323232323232323",
+    "--from",
+    "0x1111111111111111111111111111111111111111",
+    "--nonce",
+    "0",
+    "--gas-price",
+    "2"
+   ],
+   "code": 1,
+   "name": "fork on a missing block",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "",
+   "stdout": "fork failed: metadata RPC eth_getBlockByNumber failed (provider details redacted)\r\n"
+  },
+  {
+   "args": [
+    "replay",
+    "--console",
+    "--rpc-env",
+    "CHASM_TEST_RPC",
+    "0x0909090909090909090909090909090909090909090909090909090909090909"
+   ],
+   "code": 1,
+   "name": "replay of an unknown hash",
+   "rpc": true,
+   "stderr": "",
+   "stdin": "",
+   "stdout": "replay failed: metadata RPC eth_getTransactionByHash failed (provider details redacted)\r\n"
+  }
+ ]
+}
