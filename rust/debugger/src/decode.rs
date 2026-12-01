@@ -495,21 +495,10 @@ fn decode_primitive(label: &str, word: &[u8; 32], offset: i64, num_bytes: usize)
     DecodedValue::new(label, DecodeAtom::Word(value), value.to_string())
 }
 
-/// Two's-complement interpretation of a packed `intN` chunk.
-fn signed_word(chunk: &[u8]) -> i128 {
-    if chunk.is_empty() {
-        return 0;
-    }
-    let negative = chunk[0] & 0x80 != 0;
-    let mut bytes = [0u8; 16];
-    let tail = &chunk[chunk.len().saturating_sub(16)..];
-    bytes[16 - tail.len()..].copy_from_slice(tail);
-    let mut value = i128::from_be_bytes(bytes);
-    if negative && chunk.len() < 16 {
-        let bits = chunk.len() as u32 * 8;
-        value -= 1i128 << bits;
-    }
-    value
+/// Two's-complement interpretation of a packed `intN` chunk of any width.
+fn signed_word(chunk: &[u8]) -> num_bigint::BigInt {
+    let raw = num_bigint::BigInt::from_bytes_be(num_bigint::Sign::Plus, chunk);
+    if chunk.first().is_some_and(|byte| byte & 0x80 != 0) { raw - (num_bigint::BigInt::from(1u8) << (chunk.len() * 8)) } else { raw }
 }
 
 /// The key shapes a Solidity mapping element can carry.
@@ -590,6 +579,22 @@ pub enum ArgValue {
     Text(String),
     Bytes(Vec<u8>),
     Address(Vec<u8>),
+    /// Anything else eth_abi returns, already as Python's `str()`: wide ints, tuples,
+    /// arrays.
+    Shown(String),
+}
+
+impl ArgValue {
+    pub fn from_abi(value: crate::abi_decode::AbiValue) -> Self {
+        use crate::abi_decode::AbiValue;
+        match value {
+            AbiValue::Bool(flag) => ArgValue::Bool(flag),
+            AbiValue::Text(text) => ArgValue::Text(text),
+            AbiValue::Bytes(bytes) => ArgValue::Bytes(bytes),
+            AbiValue::Address(text) => ArgValue::Text(text),
+            other => ArgValue::Shown(other.shown()),
+        }
+    }
 }
 
 impl ArgValue {
@@ -603,6 +608,7 @@ impl ArgValue {
             ArgValue::Text(text) => text.clone(),
             ArgValue::Bytes(bytes) => python_bytes_repr(bytes),
             ArgValue::Address(bytes) => format!("0x{}", crate::artifact::hex_lower(bytes)),
+            ArgValue::Shown(text) => text.clone(),
         }
     }
 }
@@ -628,7 +634,7 @@ pub fn decode_calldata(abi: &[Value], calldata: &[u8]) -> Option<(String, Vec<(S
         if types.is_empty() {
             return Some((signature, Vec::new()));
         }
-        let Some(values) = decode_abi_values(&types, &calldata[4..]) else {
+        let Some(values) = crate::abi_decode::decode_values(&types, &calldata[4..]) else {
             return Some((signature, Vec::new()));
         };
         return Some((
@@ -637,107 +643,9 @@ pub fn decode_calldata(abi: &[Value], calldata: &[u8]) -> Option<(String, Vec<(S
                 .into_iter()
                 .zip(inputs.iter())
                 .zip(values)
-                .map(|((kind, input), value)| (kind, input.get("name").and_then(Value::as_str).unwrap_or("").to_string(), value))
+                .map(|((kind, input), value)| (kind, input.get("name").and_then(Value::as_str).unwrap_or("").to_string(), ArgValue::from_abi(value)))
                 .collect(),
         ));
-    }
-    None
-}
-
-/// ABI-decode a tuple of values; `None` when a type is unsupported or the payload short.
-fn decode_abi_values(types: &[String], payload: &[u8]) -> Option<Vec<ArgValue>> {
-    let mut values = Vec::with_capacity(types.len());
-    let mut head_offset = 0usize;
-    for kind in types {
-        let words = head_words(kind)?;
-        if head_offset + words * 32 > payload.len() {
-            return None;
-        }
-        values.push(decode_abi_value(kind, payload, head_offset)?);
-        head_offset += words * 32;
-    }
-    Some(values)
-}
-
-/// Words a type occupies in the head of an ABI tuple.
-fn head_words(kind: &str) -> Option<usize> {
-    if kind.ends_with("[]") || kind == "string" || kind == "bytes" || kind.starts_with("tuple") {
-        Some(1)
-    } else if kind.starts_with("uint") || kind.starts_with("int") || kind == "address" || kind == "bool" || kind.starts_with("bytes") {
-        Some(1)
-    } else {
-        None
-    }
-}
-
-fn decode_abi_value(kind: &str, payload: &[u8], head: usize) -> Option<ArgValue> {
-    let word = || -> Option<U256> { payload.get(head..head + 32).map(U256::from_be_slice) };
-    if kind == "string" || kind == "bytes" {
-        let offset = usize::try_from(word()?).ok()?;
-        let length = usize::try_from(U256::from_be_slice(payload.get(offset..offset + 32)?)).ok()?;
-        let start = offset + 32;
-        let bytes = payload.get(start..start + length)?.to_vec();
-        if kind == "string" {
-            return Some(ArgValue::Text(String::from_utf8(bytes).ok()?));
-        }
-        return Some(ArgValue::Bytes(bytes));
-    }
-    if kind.ends_with("[]") {
-        let offset = usize::try_from(word()?).ok()?;
-        let count = usize::try_from(U256::from_be_slice(payload.get(offset..offset + 32)?)).ok()?;
-        let base = &kind[..kind.len() - 2];
-        let mut values = Vec::new();
-        for index in 0..count {
-            let at = offset + 32 + index * 32;
-            values.push(decode_abi_value(base, payload, at)?);
-        }
-        return Some(ArgValue::Text(format!("[{}]", values.iter().map(ArgValue::shown).collect::<Vec<_>>().join(", "))));
-    }
-    let value = word()?;
-    if kind == "address" {
-        let bytes = value.to_be_bytes::<32>();
-        if bytes[..12].iter().any(|byte| *byte != 0) {
-            return None;
-        }
-        return Some(ArgValue::Address(bytes[12..].to_vec()));
-    }
-    if kind == "bool" {
-        return match u8::try_from(value).ok()? {
-            0 => Some(ArgValue::Bool(false)),
-            1 => Some(ArgValue::Bool(true)),
-            _ => None,
-        };
-    }
-    if let Some(width) = kind.strip_prefix("uint") {
-        let bits: usize = if width.is_empty() { 256 } else { width.parse().ok()? };
-        if bits < 256 && value >> bits != U256::ZERO {
-            return None;
-        }
-        return Some(ArgValue::Word(value));
-    }
-    if let Some(width) = kind.strip_prefix("int") {
-        let bits: usize = if width.is_empty() { 256 } else { width.parse().ok()? };
-        let bytes = value.to_be_bytes::<32>();
-        let negative = bytes[0] & 0x80 != 0;
-        if negative {
-            let magnitude = (!value).wrapping_add(U256::from(1u8));
-            if bits < 256 && magnitude > (U256::from(1u8) << (bits - 1)) {
-                return None;
-            }
-            return Some(ArgValue::Signed(-(i128::try_from(magnitude).ok()?)));
-        }
-        if bits < 256 && value >> (bits - 1) != U256::ZERO {
-            return None;
-        }
-        return Some(ArgValue::Signed(i128::try_from(value).ok()?));
-    }
-    if let Some(width) = kind.strip_prefix("bytes") {
-        let size: usize = width.parse().ok()?;
-        let bytes = value.to_be_bytes::<32>();
-        if bytes[size..].iter().any(|byte| *byte != 0) {
-            return None;
-        }
-        return Some(ArgValue::Bytes(bytes[..size].to_vec()));
     }
     None
 }
@@ -767,4 +675,25 @@ pub fn python_bytes_repr(bytes: &[u8]) -> String {
 /// A Solidity address, as Python's `_addr` prints it (lowercase, no checksum).
 pub fn format_address(raw: &[u8]) -> String {
     format!("0x{}", crate::artifact::hex_lower(&raw[raw.len().saturating_sub(20)..]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `int.from_bytes(chunk, "big", signed=True)` for packed `intN` wider than 128 bits.
+    #[test]
+    fn wide_signed_storage_matches_python() {
+        let mut word = [0u8; 32];
+        word[0] = 0x80;
+        assert_eq!(decode_primitive("int256", &word, 0, 32).display, "-57896044618658097711785492504343953926634992332820282019728792003956564819968");
+        assert_eq!(decode_primitive("int256", &[0xff; 32], 0, 32).display, "-1");
+        let mut word = [0u8; 32];
+        word[..17].fill(0xff);
+        word[17] = 0x7f;
+        assert_eq!(decode_primitive("int256", &word, 0, 32).display, "-669806294750992764080434026469392384");
+        let mut word = [0u8; 32];
+        word[7] = 0x80;
+        assert_eq!(decode_primitive("int200", &word, 0, 25).display, "-803469022129495137770981046170581301261101496891396417650688");
+    }
 }

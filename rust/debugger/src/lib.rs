@@ -6,6 +6,7 @@
 //! Modules: source maps and line indexes (`mapping`), disassembly (`disasm`).
 
 pub mod abi;
+pub mod abi_decode;
 pub mod artifact;
 pub mod assembly;
 pub mod commands;
