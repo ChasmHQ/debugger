@@ -45,7 +45,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `protocol.json` | every `web/protocol.py` validator over valid and invalid inputs (81 cases, including character-vs-byte text bounds and 2**256-1 words), bounded `json_value` conversion (truncation, big integers, depth), and the JSONL loop of `web_service.serve`: duplicate keys, NaN/Infinity, an empty line, oversize-line draining and shutdown | `tests/parity/gen_protocol_reference.py` |
 | `inventory.json` | CLI subcommands and top-level options, 72 command verbs in 7 groups, 19 keybindings, 14 help topics, TUI geometry | `tests/parity/gen_inventory.py` |
 | `help/*.txt` | the `--help` screen of every subcommand | `tests/parity/gen_inventory.py` |
-| `cheats.json` | 337 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format, and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
+| `cheats.json` | 367 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format (48 typed arguments as `_cheat_arg` builds them: evaluated arrays, `bytes`/`bytesN`, void calls, out-of-range ints, notes), and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
 | `tui_app.json` | 8 cases, 119 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the `-x` queue, the command palette at 150x46 and 60x16 (fuzzy search, highlight movement, the no-matches row, Enter-to-run) and toasts (notices, stacking, expiry on a pinned clock, a failing clipboard): every styled cell with no exclusion, the cursor (the palette's own while it is open), focus, prompt/history, pane scroll/anchor/subtitle, selection, palette and toast state, the clock and the exit request (886k cells) | `tests/parity/gen_tui_app_reference.py` |
@@ -54,8 +54,10 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
 | `compile.json` | `compile --no-cache --no-install` over 8 targets (directories, single files, a Foundry project and test, a standalone tree, `--solc`, a missing path): exit code, stdout, stderr bytes | `tests/parity/gen_compile_reference.py` |
 | `run.json` | 9 `run --console` sessions on `tests/foundry_project`: two tests in one run, step/finish/info/x/list, `-x` before the banner, `-m`/`--match-contract`, no match, blank-line repeat with EOF, a stray option after the script, a missing script | `tests/parity/gen_run_reference.py` |
-| `worker.json` | 7 `chasm-web-debugger/1` sessions, 102 requests: envelope and parameter validation before a session, stepping, `run_to`, breakpoints/watchpoints, evaluate, every mutation target, the command allowlist, launch breakpoints with `pause_at_entry: false`, a run to the end, EOF; every stdout byte | `tests/parity/gen_worker_reference.py` |
-| `mcp.json` | 4 MCP stdio sessions, 135 messages: the handshake and init gate, `tools/list` (44 schemas), protocol edges (non-JSON, batches, bad ids, unknown methods), pydantic argument coercion and its error text, and a Foundry session through every tool; every response line | `tests/parity/gen_mcp_reference.py` |
+| `worker.json` | 10 `chasm-web-debugger/1` sessions, 132 requests: envelope and parameter validation before a session, stepping, `run_to`, breakpoints/watchpoints, evaluate, every mutation target, the command allowlist, launch breakpoints with `pause_at_entry: false`, a run to the end, EOF, offline captures (raw bytecode and source-mapped with build-info: report, `export_capture`, `fork_info`, restart) and their refusals; every stdout byte | `tests/parity/gen_worker_reference.py` |
+| `mcp.json` | 5 MCP stdio sessions, 163 messages: the handshake and init gate, `tools/list` (44 schemas), protocol edges (non-JSON, batches, bad ids, unknown methods), pydantic argument coercion and its error text, a Foundry session through every tool, and offline replay/fork sessions with their refusals; every response line |
+| `mainnet.json` | 21 `chasm replay`/`chasm fork` invocations: offline captures, `--capture` round trips (the file's bytes), receipt mismatches, strict Cancun validation, and online cases against `fork_fixture.py` (a synthetic RPC on 127.0.0.1 port 0, URL passed only through `CHASM_TEST_RPC`); stdout, stderr, exit code | `tests/parity/gen_mainnet_reference.py` |
+| `abi.json` | 156 `eth_abi.decode` outcomes: nested tuples, sized and dynamic arrays, wide ints, bytes and strings, plus seeded corruptions, bad pointers, invalid UTF-8 and a three-word static head; `repr()` and `str()` of each value | `tests/parity/gen_abi_reference.py` | `tests/parity/gen_mcp_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
 Regenerate with the debugger virtualenv:
@@ -84,6 +86,8 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_run_reference.py
 .venv/Scripts/python.exe tests/parity/gen_worker_reference.py
 .venv/Scripts/python.exe tests/parity/gen_mcp_reference.py
+.venv/Scripts/python.exe tests/parity/gen_mainnet_reference.py
+.venv/Scripts/python.exe tests/parity/gen_abi_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -123,6 +127,8 @@ the Rust port has to follow or the change needs to be justified.
 | `tui/app.py`, `tui/pane.py` event loop | `rust/debugger/src/ui/app/`, `src/ui/terminal.rs` | app state, keys, prompt/history, palette, rendering and the Crossterm driver; `tui_app.json` cell-by-cell gate |
 | `assembly/` (parser, builtins, execute) | `rust/debugger/src/assembly/` | Yul parser, builtin table and execution against the live frame; `assembly.json` gate |
 | `commands` verb handlers, `console.py` | `rust/debugger/src/commands/{processor,execution,breaking,inspecting,info,symbols,mutation,misc}.rs`, `src/console.rs` | ported; 311-command transcript gate covers 72/72 verbs and aliases |
+| `fork/` (validation, metadata RPC, headers, plans, execution), `capture.py` | `rust/debugger/src/fork/`, `session/evm/fork.rs` | replay, fork and offline capture for the CLI, worker and MCP; `mainnet.json`, `worker.json`, `mcp.json` gates |
+| `decode.py` (calldata via `eth_abi.decode`) | `rust/debugger/src/abi_decode.rs`, `decode.rs` | strict decoder; `abi.json` gate |
 | `cli.py` | `rust/debugger/src/cli.rs`, `runner.rs`, `src/bin/chasm-native.rs` | parser gated; `doctor`, `compile` and `run <test>.sol --console` run natively and are gated; `run <script>.py` hands the command line to `python -m chasm_debugger` |
 
 The Rust crate uses the existing REVM engine in `rust/core`; it never calls the PyO3
@@ -236,6 +242,20 @@ cursor, toast expiry at the deadline, toast width, the clipboard warning's timeo
 the warning accent; each mutant fails the gate. The ConPTY smoke test fails when the
 mouse release is chained with the screen restore again.
 
+Cheat arguments: right-aligned `bytes32` padding, the `bytesN` length bound, the int256
+range (survived until `assertEq(2**255, 0)` was added: it must fall through to the
+`uint256` overload), bool-as-int, the `bytes` family, `bytes(list)`, the address
+pass-through for evaluated bytes, CPython's whitespace strip in `int(bytes)`. Two
+survive: a 20-byte bound on binary addresses (no evaluated value reaches `address` as
+bytes of another length before `bytes32` takes it) and the exact-type rank 0 vs 1 (no
+overload set separates them).
+
+ABI decoder: bytes padding, both pointer bounds, the signed-padding byte, the one-tuple
+comma, address padding, the bool word, array pointer validation and the static head of a
+sized array (the last two survived until hand-built cases were added), UTF-8 strictness.
+One survives: the pointer's upper bound, because any pointer past the payload also fails
+the later read.
+
 Runner, worker and MCP passes:
 
 - run: deploying with the test breakpoints installed (Python's `deploy` does not sync
@@ -268,9 +288,6 @@ exercised because Bank has no MSTORE8.
 Recorded rather than hidden. Each is either outside the recorded corpus or a deliberate
 bound on this pass:
 
-- **Cheatcodes, arguments:** a cheat argument that is an evaluated *array or bytes*
-  expression is refused with a message; evaluated scalars (bool/int/address/text),
-  literals and Solidity-rejected text all encode as Python does.
 - **`json_value` bytes:** the driver builds `0x…` strings itself (memory, calldata, logs),
   which the worker gate compares byte for byte; `json_value` never sees raw bytes.
 - **TUI, palette actions:** the palette lists Textual's five system commands and its
@@ -304,14 +321,9 @@ bound on this pass:
   a typed command, F5), the screen gate stays `parity_tui_app.rs`, and the ConPTY smoke
   test covers the real console. Still on Python: `run <script>.py` (a web3.py
   driver needs the interpreter by design; the native binary delegates to
-  `python -m chasm_debugger`, or `CHASM_PYTHON`), and `replay`/`fork`/`mcp`/`web` as
-  `chasm-native` subcommands (exit 2 with a note; MCP and the worker have their own
-  binaries).
-- **Fork, replay and offline capture:** the capture/witness layer (`fork/plans.py`,
-  `capture.py`, `execution.py`) is not ported. The worker validates `offline`, `replay`
-  and `fork` requests exactly as Python does and then fails the start with a message
-  naming the Python worker; MCP's `chasm_start_replay`/`chasm_start_fork` return the
-  same refusal, and `export_capture`/`fork_info` report no replay baseline.
+  `python -m chasm_debugger`, or `CHASM_PYTHON`). `replay`, `fork` and `mcp` are native;
+  the worker is `python -m chasm_debugger.web_service` in Python and
+  `chasm-native-worker` here, and neither CLI has a `web` subcommand.
 - **MCP concurrency:** the SDK answers requests concurrently and the native server in
   arrival order; a client that waits for each response (the gate, and every MCP client
   in practice) sees identical bytes. A `.py` target in `chasm_start_session` is refused

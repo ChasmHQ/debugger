@@ -170,6 +170,7 @@ fn fmt_cheat_names_and_args_match_python() {
             ArgValue::Bool(flag) => ("bool", json!(flag)),
             ArgValue::Int(number) => ("int", json!(number.to_string())),
             ArgValue::Text(text) => ("text", json!(text)),
+            other => panic!("a literal parsed as {other:?}"),
         };
         assert_eq!(kind, case["kind"].as_str().unwrap(), "parse kind of {text:?}");
         assert_eq!(value, case["value"], "parse value of {text:?}");
@@ -200,6 +201,40 @@ fn fmt_cheat_names_and_args_match_python() {
                 assert_eq!(error.to_string(), expected, "encode error for {name}");
             }
         }
+    }
+
+    fn typed_value(value: &Value) -> ArgValue {
+        match value["kind"].as_str().unwrap() {
+            "none" => ArgValue::None,
+            "bool" => ArgValue::Bool(value["value"].as_bool().unwrap()),
+            "int" => ArgValue::Int(value["value"].as_str().unwrap().parse::<BigInt>().unwrap()),
+            "bytes" => ArgValue::Bytes(hex_decode(value["value"].as_str().unwrap())),
+            "list" => ArgValue::List(value["value"].as_array().unwrap().iter().map(typed_value).collect()),
+            "text" => ArgValue::Text(value["value"].as_str().unwrap().to_string()),
+            other => panic!("unknown value kind {other}"),
+        }
+    }
+    let typed = reference["args_typed"].as_array().unwrap();
+    assert!(typed.len() >= 45, "typed corpus shrank");
+    for case in typed {
+        let values: Vec<CheatArg> = case["args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|arg| CheatArg {
+                value: typed_value(&arg["value"]),
+                abi_type: arg["abi_type"].as_str().map(str::to_string),
+                text: arg["text"].as_str().unwrap().to_string(),
+                note: arg["note"].as_str().unwrap().to_string(),
+            })
+            .collect();
+        let name = case["name"].as_str().unwrap();
+        let outcome = encode_cheat_call(name, &values).map(|calldata| hex_lower(&calldata)).map_err(|error| error.to_string());
+        let expected = match case["error"].as_str() {
+            None => Ok(case["calldata"].as_str().unwrap().to_string()),
+            Some(error) => Err(error.to_string()),
+        };
+        assert_eq!(outcome, expected, "typed encode {name} {}", case["args"]);
     }
 
     for case in reference["args_format"].as_array().unwrap() {

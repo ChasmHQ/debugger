@@ -26,22 +26,25 @@ const ETHER_UNITS: [(&str, u64); 5] = [
 /// Rank for a declared type that does not match solc's type for the argument at all.
 const MISMATCH: u32 = 50;
 
-/// One literal, in the shapes `args.py` passes around as plain Python values.
+/// One argument value, in the shapes `args.py` passes around as plain Python values: a
+/// literal is a bool, int or str; an evaluated expression may also be `bytes`, a tuple
+/// (an array) or `None` (a void call).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ArgValue {
     Bool(bool),
     Int(BigInt),
     Text(String),
+    Bytes(Vec<u8>),
+    List(Vec<ArgValue>),
+    None,
 }
 
 impl ArgValue {
-    /// Python's `repr(value)`, used in coercion error messages.
+    /// Python's `repr(value)`.
     fn repr(&self) -> String {
         match self {
-            ArgValue::Bool(true) => "True".to_string(),
-            ArgValue::Bool(false) => "False".to_string(),
-            ArgValue::Int(value) => value.to_string(),
             ArgValue::Text(text) => str_repr(text),
+            other => other.render(),
         }
     }
 
@@ -52,6 +55,19 @@ impl ArgValue {
             ArgValue::Bool(false) => "False".to_string(),
             ArgValue::Int(value) => value.to_string(),
             ArgValue::Text(text) => text.clone(),
+            ArgValue::Bytes(bytes) => bytes_repr(bytes),
+            ArgValue::List(items) if items.len() == 1 => format!("({},)", items[0].repr()),
+            ArgValue::List(items) => format!("({})", items.iter().map(ArgValue::repr).collect::<Vec<_>>().join(", ")),
+            ArgValue::None => "None".to_string(),
+        }
+    }
+
+    /// `isinstance(value, int)`, which a bool also is.
+    fn as_int(&self) -> Option<BigInt> {
+        match self {
+            ArgValue::Int(number) => Some(number.clone()),
+            ArgValue::Bool(flag) => Some(BigInt::from(u8::from(*flag))),
+            _ => None,
         }
     }
 }
@@ -64,7 +80,8 @@ impl ArgValue {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CheatArg {
     pub value: ArgValue,
-    pub abi_type: Option<AbiType>,
+    /// solc's ABI type text, as the evaluator reports it (`""` for a void call).
+    pub abi_type: Option<String>,
     pub text: String,
     pub note: String,
 }
@@ -74,8 +91,13 @@ impl CheatArg {
         Self { value, abi_type: None, text: String::new(), note: String::new() }
     }
 
-    pub fn typed(value: ArgValue, abi_type: AbiType, text: impl Into<String>, note: impl Into<String>) -> Self {
-        Self { value, abi_type: Some(abi_type), text: text.into(), note: note.into() }
+    /// A literal as `_cheat_arg` builds it: the typed text kept for the error message.
+    pub fn literal(value: ArgValue, text: impl Into<String>, note: impl Into<String>) -> Self {
+        Self { value, abi_type: None, text: text.into(), note: note.into() }
+    }
+
+    pub fn typed(value: ArgValue, abi_type: impl Into<String>, text: impl Into<String>, note: impl Into<String>) -> Self {
+        Self { value, abi_type: Some(abi_type.into()), text: text.into(), note: note.into() }
     }
 
     pub fn shown(&self) -> String {
@@ -135,75 +157,134 @@ fn as_address(text: &str) -> String {
     }
 }
 
-fn coerce(abi_type: &AbiType, value: &ArgValue) -> Result<AbiValue, String> {
-    match abi_type {
-        AbiType::Uint(bits) | AbiType::Int(bits) => {
-            let number = match value {
-                ArgValue::Text(text) => {
-                    int_base(text, if text.to_lowercase().starts_with("0x") { 16 } else { 10 })?
-                }
-                ArgValue::Int(number) => number.clone(),
-                ArgValue::Bool(flag) => BigInt::from(u8::from(*flag)),
-            };
-            if matches!(abi_type, AbiType::Uint(_)) {
-                if number.sign() == Sign::Minus || number.magnitude().bits() > *bits as u64 {
-                    return Err(format!("{} is not a uint{bits}", value.repr()));
-                }
-                Ok(AbiValue::Uint(U256::from_be_slice(&number.magnitude().to_bytes_be())))
-            } else {
-                Ok(AbiValue::Int(word_from_bigint(&number), *bits))
+/// `bytes.fromhex` after an optional `0x`.
+fn hex_payload(text: &str) -> Result<Vec<u8>, String> {
+    fromhex(if text.to_lowercase().starts_with("0x") { &text[2..] } else { text })
+}
+
+/// `int(value)` for a non-str value: a bool is an int, `bytes` parse as ASCII decimal.
+fn python_int(value: &ArgValue) -> Result<BigInt, String> {
+    match value {
+        ArgValue::Bytes(bytes) => {
+            // CPython strips ASCII whitespace from bytes, then reads a base-10 literal.
+            let text = std::str::from_utf8(bytes).ok().filter(|text| text.is_ascii()).ok_or("invalid literal for int()")?;
+            let trimmed = text.trim_matches([' ', '\t', '\n', '\x0b', '\x0c', '\r']);
+            if !trimmed.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'_' | b'+' | b'-')) {
+                return Err("invalid literal for int()".to_string());
             }
+            int_base(trimmed, 10)
         }
-        AbiType::Bool => match value {
-            ArgValue::Bool(flag) => Ok(AbiValue::Bool(*flag)),
-            ArgValue::Int(number) if *number == BigInt::from(0) => Ok(AbiValue::Bool(false)),
-            ArgValue::Int(number) if *number == BigInt::from(1) => Ok(AbiValue::Bool(true)),
+        other => other.as_int().ok_or_else(|| format!("int() argument must not be {}", other.repr())),
+    }
+}
+
+/// `bytes(value)` for a non-str value.
+fn python_bytes(value: &ArgValue) -> Result<Vec<u8>, String> {
+    match value {
+        ArgValue::Bytes(bytes) => Ok(bytes.clone()),
+        // `bytes(n)` is n zero bytes; Python's allocation fails long before 2**32.
+        ArgValue::Int(_) | ArgValue::Bool(_) => {
+            let count = value.as_int().and_then(|number| u32::try_from(number).ok()).ok_or("negative or oversized count")?;
+            Ok(vec![0u8; count as usize])
+        }
+        ArgValue::List(items) => items.iter().map(|item| item.as_int().and_then(|number| u8::try_from(number).ok()).ok_or_else(|| "bytes must be in range(0, 256)".to_string())).collect(),
+        _ => Err(format!("cannot convert {} to bytes", value.repr())),
+    }
+}
+
+/// `_coerce`: the Python value the declared type turns the argument into. Types it does
+/// not know (arrays, `uint32`'s siblings aside) pass the value through for eth_abi.
+fn coerce(abi_type: &str, value: &ArgValue) -> Result<ArgValue, String> {
+    if abi_type.starts_with("uint") || abi_type.starts_with("int") {
+        return match value {
+            ArgValue::Text(text) => int_base(text, if text.to_lowercase().starts_with("0x") { 16 } else { 10 }).map(ArgValue::Int),
+            other => python_int(other).map(ArgValue::Int),
+        };
+    }
+    match abi_type {
+        // Not `bool(value)`: a mistyped name must not become `true`.
+        "bool" => match value {
+            ArgValue::Bool(flag) => Ok(ArgValue::Bool(*flag)),
+            ArgValue::Int(number) if *number == BigInt::from(0) => Ok(ArgValue::Bool(false)),
+            ArgValue::Int(number) if *number == BigInt::from(1) => Ok(ArgValue::Bool(true)),
             _ => Err(format!("{} is not a bool", value.repr())),
         },
-        AbiType::Address => match value {
-            ArgValue::Text(text) => {
-                let address = canonical_address(&as_address(text))?;
-                Ok(AbiValue::Address(address_array(address)))
-            }
-            _ => Err(format!("{} is not an address", value.repr())),
+        "address" => match value {
+            ArgValue::Text(text) => Ok(ArgValue::Bytes(address_array(canonical_address(&as_address(text))?).to_vec())),
+            other => Ok(other.clone()),
         },
-        AbiType::FixedBytes(32) => match value {
-            ArgValue::Int(number) => {
+        "bytes32" => match value {
+            ArgValue::Int(_) | ArgValue::Bool(_) => {
+                let number = value.as_int().unwrap_or_default();
                 if number.sign() == Sign::Minus || number.magnitude().bits() > 256 {
-                    return Err(format!("{} is not a bytes32", value.repr()));
+                    return Err("int too big to convert".to_string());
                 }
-                let mut bytes = vec![0u8; 32];
                 let raw = number.magnitude().to_bytes_be();
-                bytes[32 - raw.len()..].copy_from_slice(&raw);
-                Ok(AbiValue::FixedBytes(bytes))
-            }
-            ArgValue::Text(text) => {
-                let digits = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
-                let mut bytes = fromhex(digits)?;
-                if bytes.len() > 32 {
-                    return Err(format!("{} is not a bytes32", value.repr()));
+                let mut bytes = vec![0u8; 32];
+                if number.sign() != Sign::NoSign {
+                    bytes[32 - raw.len()..].copy_from_slice(&raw);
                 }
-                bytes.resize(32, 0);
-                Ok(AbiValue::FixedBytes(bytes))
+                Ok(ArgValue::Bytes(bytes))
             }
-            ArgValue::Bool(_) => Err(format!("{} is not a bytes32", value.repr())),
+            ArgValue::Text(text) => hex_payload(text).map(ArgValue::Bytes),
+            // `bytes(value).rjust(32, b"\x00")`: short values are right-aligned.
+            other => {
+                let bytes = python_bytes(other)?;
+                let mut padded = vec![0u8; 32usize.saturating_sub(bytes.len())];
+                padded.extend(bytes);
+                Ok(ArgValue::Bytes(padded))
+            }
         },
-        AbiType::Bytes => match value {
-            ArgValue::Text(text) => {
-                let digits = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")).unwrap_or(text);
-                Ok(AbiValue::Bytes(fromhex(digits)?))
-            }
-            ArgValue::Int(number) => {
-                let count = usize::try_from(number).map_err(|_| format!("{} is not bytes", value.repr()))?;
-                Ok(AbiValue::Bytes(vec![0u8; count]))
-            }
-            ArgValue::Bool(_) => Ok(AbiValue::Bytes(vec![0u8])),
+        "bytes" => match value {
+            ArgValue::Text(text) => hex_payload(text).map(ArgValue::Bytes),
+            other => python_bytes(other).map(ArgValue::Bytes),
         },
-        AbiType::String => match value {
-            ArgValue::Text(text) => Ok(AbiValue::Text(text.clone())),
+        "string" => match value {
+            ArgValue::Text(text) => Ok(ArgValue::Text(text.clone())),
             _ => Err(format!("{} is not a string", value.repr())),
         },
-        _ => Err(format!("{} does not fit {}", value.repr(), abi_name(abi_type))),
+        _ => Ok(value.clone()),
+    }
+}
+
+/// eth_abi's `validate_value` for one coerced value, giving the value it encodes.
+fn encodable(abi_type: &AbiType, value: &ArgValue) -> Result<AbiValue, ()> {
+    match (abi_type, value) {
+        (AbiType::Uint(bits), ArgValue::Int(number)) => {
+            if number.sign() == Sign::Minus || number.magnitude().bits() > *bits as u64 {
+                return Err(());
+            }
+            Ok(AbiValue::Uint(U256::from_be_slice(&number.magnitude().to_bytes_be())))
+        }
+        (AbiType::Int(bits), ArgValue::Int(number)) => {
+            let limit = BigInt::from(1u8) << (bits - 1);
+            if *number < -limit.clone() || *number >= limit {
+                return Err(());
+            }
+            Ok(AbiValue::Int(word_from_bigint(number), *bits))
+        }
+        (AbiType::Bool, ArgValue::Bool(flag)) => Ok(AbiValue::Bool(*flag)),
+        (AbiType::Address, ArgValue::Bytes(bytes)) if bytes.len() == 20 => Ok(AbiValue::Address(bytes.as_slice().try_into().map_err(|_| ())?)),
+        // `is_hex_address`: `(0x)?[0-9a-f]{40}`, case-insensitive.
+        (AbiType::Address, ArgValue::Text(text)) => {
+            let digits = if text.to_lowercase().starts_with("0x") { &text[2..] } else { text.as_str() };
+            if digits.len() != 40 || !digits.chars().all(|character| character.is_ascii_hexdigit()) {
+                return Err(());
+            }
+            canonical_address(digits).map(|address| AbiValue::Address(address_array(address))).map_err(|_| ())
+        }
+        (AbiType::FixedBytes(size), ArgValue::Bytes(bytes)) if bytes.len() <= *size => {
+            let mut padded = bytes.clone();
+            padded.resize(*size, 0);
+            Ok(AbiValue::FixedBytes(padded))
+        }
+        (AbiType::Bytes, ArgValue::Bytes(bytes)) => Ok(AbiValue::Bytes(bytes.clone())),
+        (AbiType::String, ArgValue::Text(text)) => Ok(AbiValue::Text(text.clone())),
+        (AbiType::Array(inner), ArgValue::List(items)) => items.iter().map(|item| encodable(inner, item)).collect::<Result<_, _>>().map(AbiValue::Array),
+        (AbiType::FixedArray(inner, length), ArgValue::List(items)) if items.len() == *length => {
+            items.iter().map(|item| encodable(inner, item)).collect::<Result<_, _>>().map(AbiValue::Array)
+        }
+        _ => Err(()),
     }
 }
 
@@ -223,25 +304,32 @@ fn abi_name(abi_type: &AbiType) -> String {
 }
 
 /// Types that differ only in width, so `uint8` still fits a `uint256` parameter.
-fn abi_family(abi_type: &AbiType) -> String {
-    match abi_type {
-        AbiType::Array(inner) => format!("{}[]", abi_family(inner)),
-        AbiType::Uint(_) => "uint".to_string(),
-        AbiType::Int(_) => "int".to_string(),
-        AbiType::FixedBytes(_) => "bytes32".to_string(),
-        other => abi_name(other),
+fn abi_family(abi_type: &str) -> String {
+    if let Some(inner) = abi_type.strip_suffix("[]") {
+        return format!("{}[]", abi_family(inner));
+    }
+    if abi_type.starts_with("uint") {
+        "uint".to_string()
+    } else if abi_type.starts_with("int") {
+        "int".to_string()
+    } else if abi_type == "bytes" {
+        "bytes".to_string()
+    } else if abi_type.starts_with("bytes") {
+        "bytes32".to_string()
+    } else {
+        abi_type.to_string()
     }
 }
 
 /// How well a declared parameter type suits one argument; lower is better.
 fn type_rank(abi_type: &AbiType, arg: &CheatArg) -> u32 {
+    let name = abi_name(abi_type);
     if let Some(typed) = &arg.abi_type {
-        if abi_type == typed {
+        if name == *typed {
             return 0;
         }
-        return if abi_family(abi_type) == abi_family(typed) { 1 } else { MISMATCH };
+        return if abi_family(&name) == abi_family(typed) { 1 } else { MISMATCH };
     }
-    let name = abi_name(abi_type);
     let order: Vec<&str> = match &arg.value {
         ArgValue::Bool(_) => vec!["bool", "uint256", "int256", "bytes32", "string"],
         ArgValue::Int(number) => {
@@ -255,7 +343,7 @@ fn type_rank(abi_type: &AbiType, arg: &CheatArg) -> u32 {
                 vec!["bytes32", "bytes", "uint256", "address", "string"]
             }
         }
-        ArgValue::Text(_) => vec!["string", "bytes"],
+        _ => vec!["string", "bytes"],
     };
     match order.iter().position(|candidate| *candidate == name.as_str()) {
         Some(index) => index as u32,
@@ -271,10 +359,10 @@ struct Rejection {
     abi_type: String,
 }
 
-fn coerce_all(spec: &'static CheatSpec, args: &[CheatArg]) -> Result<Vec<AbiValue>, (usize, String)> {
+fn coerce_all(spec: &'static CheatSpec, args: &[CheatArg]) -> Result<Vec<ArgValue>, (usize, String)> {
     let mut coerced = Vec::with_capacity(args.len());
     for (index, (abi_type, arg)) in spec.arg_types.iter().zip(args).enumerate() {
-        match coerce(abi_type, &arg.value) {
+        match coerce(&abi_name(abi_type), &arg.value) {
             Ok(value) => coerced.push(value),
             Err(_) => return Err((index, abi_name(abi_type))),
         }
@@ -314,9 +402,11 @@ fn select_overload(name: &str, args: &[CheatArg]) -> Result<(&'static CheatSpec,
     let mut rejections: Vec<Rejection> = Vec::new();
     for spec in fitting {
         let outcome = match coerce_all(spec, args) {
-            Ok(coerced) => match crate::abi::encode(&spec.arg_types, &coerced) {
-                Ok(_) => Ok(coerced),
-                Err(_) => Err((0usize, abi_name(&spec.arg_types[0]))),
+            // Coerced but not encodable (out of range, a wrong shape inside an array):
+            // Python blames the first argument.
+            Ok(coerced) => match spec.arg_types.iter().zip(&coerced).map(|(abi_type, value)| encodable(abi_type, value)).collect::<Result<Vec<_>, _>>() {
+                Ok(values) if crate::abi::encode(&spec.arg_types, &values).is_ok() => Ok(values),
+                _ => Err((0usize, abi_name(&spec.arg_types[0]))),
             },
             Err(failure) => Err(failure),
         };

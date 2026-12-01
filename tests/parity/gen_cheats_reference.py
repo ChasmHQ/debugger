@@ -664,6 +664,90 @@ def main() -> None:
                 calldata_hex = None
             args_encode.append({"name": name, "args": [arg(value) for value in values], "calldata": calldata_hex, "error": error})
 
+        # Arguments as `_cheat_arg` builds them: a literal keeps its text, a Solidity
+        # fallback its note, and an evaluated expression carries solc's ABI type and the
+        # decoded Python value (bytes, tuples for arrays, None for a void call).
+        def typed_value(value) -> dict:
+            if value is None:
+                return {"kind": "none"}
+            if isinstance(value, bool):
+                return {"kind": "bool", "value": value}
+            if isinstance(value, int):
+                return {"kind": "int", "value": str(value)}
+            if isinstance(value, bytes):
+                return {"kind": "bytes", "value": value.hex()}
+            if isinstance(value, tuple):
+                return {"kind": "list", "value": [typed_value(item) for item in value]}
+            return {"kind": "text", "value": value}
+
+        addr = "0x" + "ab" * 20
+        typed_cases = [
+            ("assertEq", [CheatArg((1, 2), "uint256[]", "xs"), CheatArg((1, 2), "uint256[]", "ys")]),
+            ("assertEq", [CheatArg((1, -2), "int256[]", "xs"), CheatArg((1,), "uint256[]", "ys")]),
+            ("assertEq", [CheatArg((-1, 2**255 - 1), "int256[]", "xs"), CheatArg((), "int256[]", "ys")]),
+            ("assertEq", [CheatArg((addr,), "address[]", "xs"), CheatArg((), "address[]", "ys")]),
+            ("assertEq", [CheatArg((True, False), "bool[]", "xs"), CheatArg((True,), "bool[]", "ys")]),
+            ("assertEq", [CheatArg((b"\x01" * 32,), "bytes32[]", "xs"), CheatArg((b"\x02" * 32,), "bytes32[]", "ys")]),
+            ("assertEq", [CheatArg((b"a", b""), "bytes[]", "xs"), CheatArg((b"\xff",), "bytes[]", "ys")]),
+            ("assertEq", [CheatArg(("a", "\u00e9"), "string[]", "xs"), CheatArg(("b",), "string[]", "ys")]),
+            ("assertEq", [CheatArg((b"a",), "bytes[]", "p"), CheatArg((b"a" * 40,), "bytes32[]", "q")]),
+            ("assertEq", [CheatArg((b"ab",), "bytes2[]", "p"), CheatArg((b"cd",), "bytes2[]", "q")]),
+            ("assertEq", [CheatArg((1, 2), "uint8[2]", "p"), CheatArg((1, 2), "uint256[]", "q")]),
+            ("assertEq", [CheatArg(b"ab", "bytes", "p"), "0x6162"]),
+            ("assertEq", [CheatArg(b"ab", "bytes", "p"), CheatArg(b"", "bytes", "q")]),
+            ("assertNotEq", [CheatArg(b"\x00\xff", "bytes", "p"), CheatArg(b"\x00", "bytes", "q", "a note")]),
+            ("etch", [ADDRESS_A, CheatArg(b"\x60\x00", "bytes", "code")]),
+            ("etch", [CheatArg(bytes.fromhex(ADDRESS_A[2:]), "bytes20", "raw"), CheatArg(b"", "bytes", "code")]),
+            ("toString", [CheatArg(b"\x01" * 20, "bytes20", "b20")]),
+            ("toString", [CheatArg(b"12", "bytes2", "b2")]),
+            ("toString", [CheatArg(b"\x01\x02", "bytes", "b")]),
+            ("toString", [CheatArg(addr, "address", "who")]),
+            ("toBase64", [CheatArg(b"hello", "bytes", "msg")]),
+            ("label", [CheatArg(b"\x11" * 20, "bytes20", "b"), "x"]),
+            ("label", [ADDRESS_A, CheatArg(None, "", "f()")]),
+            ("warp", [CheatArg(b"12", "bytes2", "b")]),
+            ("warp", [CheatArg(b" 1_2 ", "bytes5", "b")]),
+            ("warp", [CheatArg(b"\x01", "bytes1", "b")]),
+            ("warp", [CheatArg(None, "", "f()")]),
+            ("warp", [CheatArg((1,), "uint256[]", "xs")]),
+            ("warp", [CheatArg(True, "bool", "flag")]),
+            ("warp", [CheatArg(2**256, "uint256", "big")]),
+            # An int256 out of range does not encode, so the next overload is tried.
+            ("assertEq", [CheatArg(2**255, "int256", "x"), CheatArg(0, "int256", "y")]),
+            ("assertGe", [CheatArg(-(2**255) - 1, "int256", "x"), CheatArg(0, "int256", "y")]),
+            ("deal", [CheatArg(b"\x11" * 19, "bytes19", "b"), 1]),
+            ("deal", [ADDRESS_A, -1]),
+            ("deal", [CheatArg(addr, "address", "who"), CheatArg(10**18, "uint256", "1 ether")]),
+            ("deal", [CheatArg("bad", text="bad", note="solc says no"), 1]),
+            ("prank", [CheatArg("zz", text="zz", note="boom")]),
+            ("store", [ADDRESS_A, CheatArg(b"\x05", "bytes1", "k"), CheatArg(7, "uint8", "v")]),
+            ("store", [ADDRESS_A, CheatArg(b"a" * 33, "bytes", "k"), 1]),
+            ("store", [ADDRESS_A, CheatArg((1, 2, 300), "uint256[]", "k"), 1]),
+            ("store", [ADDRESS_A, CheatArg((1, 2), "uint256[]", "k"), 1]),
+            ("store", [ADDRESS_A, True, False]),
+            ("toString", [False]),
+            ("envOr", ["NAME", CheatArg(b"\x01", "bytes", "fallback")]),
+            ("envOr", ["NAME", ",", CheatArg((1, 2), "uint256[]", "fallback")]),
+            ("envOr", ["NAME", ",", CheatArg((addr, "0x" + "AB" * 20), "address[]", "fallback")]),
+            ("envOr", ["NAME", ",", CheatArg(("0x12",), "address[]", "fallback")]),
+            ("envOr", ["NAME", ",", CheatArg((b"x",), "string[]", "fallback")]),
+        ]
+        args_typed = []
+        for name, values in typed_cases:
+            arguments = [value if isinstance(value, CheatArg) else CheatArg(value=value) for value in values]
+            try:
+                calldata_hex, error = encode_cheat_call(name, arguments).hex(), None
+            except CheatError as exc:
+                calldata_hex, error = None, str(exc)
+            args_typed.append(
+                {
+                    "name": name,
+                    "args": [{"value": typed_value(arg.value), "abi_type": arg.abi_type, "text": arg.text, "note": arg.note} for arg in arguments],
+                    "calldata": calldata_hex,
+                    "error": error,
+                }
+            )
+
         args_format = []
         for name, output in [
             ("load", b"\x00" * 31 + b"\x05"),
@@ -707,6 +791,7 @@ def main() -> None:
             "cheat_name_cases": cheat_names,
             "args_parse": args_parse,
             "args_encode": args_encode,
+            "args_typed": args_typed,
             "args_format": args_format,
         }
 

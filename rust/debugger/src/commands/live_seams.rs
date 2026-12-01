@@ -9,7 +9,7 @@ use num_bigint::{BigInt, Sign};
 use revm::primitives::Address;
 
 use super::processor::{CheatArgument, CheatArgumentKind, CheatExecutor, Clipboard, RestartFactory};
-use crate::abi::AbiType;
+
 use crate::cheatcodes::{ArgValue, CheatArg, CheatState, EngineHost, apply_cheat, cheat_name, encode_cheat_call, format_cheat_result, is_cheat_literal, parse_cheat_arg, sync_prank};
 use crate::session::evm::{CheatHandler, HostReply, LiveSession, SessionEvent, error_payload};
 use crate::session::policy::StepMode;
@@ -48,23 +48,10 @@ impl CheatExecutor for LiveCheats {
         let mut built = Vec::with_capacity(args.len());
         for argument in args {
             match &argument.kind {
-                CheatArgumentKind::Literal => built.push(CheatArg::plain(parse_cheat_arg(&argument.text))),
+                CheatArgumentKind::Literal => built.push(CheatArg::literal(parse_cheat_arg(&argument.text), argument.text.clone(), "")),
                 // Solidity rejected the text; it still reaches a `string` parameter.
-                CheatArgumentKind::Fallback { .. } => built.push(CheatArg::plain(ArgValue::Text(argument.text.clone()))),
-                CheatArgumentKind::Evaluated(outcome) => {
-                    let value = match &outcome.value {
-                        super::processor::EvalValue::Bool(flag) => ArgValue::Bool(*flag),
-                        super::processor::EvalValue::Int(number) => ArgValue::Int(BigInt::from(*number)),
-                        super::processor::EvalValue::Word(word) => ArgValue::Int(BigInt::from_biguint(Sign::Plus, num_bigint::BigUint::from_bytes_be(&word.to_be_bytes::<32>()))),
-                        super::processor::EvalValue::Negative(magnitude) => ArgValue::Int(BigInt::from_biguint(Sign::Minus, num_bigint::BigUint::from_bytes_be(&magnitude.to_be_bytes::<32>()))),
-                        super::processor::EvalValue::Text(text) => ArgValue::Text(text.clone()),
-                        // Arrays and bytes arguments are the documented gap: the cheat
-                        // table's own value type carries only scalars.
-                        _ => return Err(format!("`{}` is not a scalar cheat argument", argument.text)),
-                    };
-                    let abi_type = AbiType::parse(&outcome.abi_type).map_err(|error| error)?;
-                    built.push(CheatArg::typed(value, abi_type, argument.text.clone(), ""));
-                }
+                CheatArgumentKind::Fallback { note } => built.push(CheatArg::literal(ArgValue::Text(argument.text.clone()), argument.text.clone(), note.clone())),
+                CheatArgumentKind::Evaluated(outcome) => built.push(CheatArg::typed(cheat_value(&outcome.value), outcome.abi_type.clone(), argument.text.clone(), "")),
             }
         }
         encode_cheat_call(name, &built).map_err(|error| error.to_string())
@@ -85,6 +72,22 @@ impl CheatExecutor for LiveCheats {
             sync_prank(&self.state, engine).map_err(|error| error.to_string())?;
         }
         Ok(output)
+    }
+}
+
+/// The evaluator's decoded value as the Python object `CheatArg.value` holds.
+fn cheat_value(value: &super::processor::EvalValue) -> ArgValue {
+    use super::processor::EvalValue;
+    let word = |word: &revm::primitives::U256| num_bigint::BigUint::from_bytes_be(&word.to_be_bytes::<32>());
+    match value {
+        EvalValue::None => ArgValue::None,
+        EvalValue::Bool(flag) => ArgValue::Bool(*flag),
+        EvalValue::Int(number) => ArgValue::Int(BigInt::from(*number)),
+        EvalValue::Word(value) => ArgValue::Int(BigInt::from_biguint(Sign::Plus, word(value))),
+        EvalValue::Negative(magnitude) => ArgValue::Int(BigInt::from_biguint(Sign::Minus, word(magnitude))),
+        EvalValue::Text(text) => ArgValue::Text(text.clone()),
+        EvalValue::Bytes(bytes) => ArgValue::Bytes(bytes.clone()),
+        EvalValue::List(items) => ArgValue::List(items.iter().map(cheat_value).collect()),
     }
 }
 
