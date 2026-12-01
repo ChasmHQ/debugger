@@ -107,6 +107,9 @@ pub struct DebugDriver {
     target_kind: Option<String>,
     prev_snapshot: Option<SnapshotView>,
     pub notices: Vec<String>,
+    /// `_fork_plan` / `_fork_baseline`: what `export_capture` bundles.
+    fork_plan: Option<crate::fork::ForkPlan>,
+    fork_baseline: Option<crate::fork::BaselineResult>,
 }
 
 impl Default for DebugDriver {
@@ -227,7 +230,7 @@ fn int_base10(text: &str) -> Result<usize, DriverError> {
 
 impl DebugDriver {
     pub fn new() -> Self {
-        Self { processor: None, target_path: None, target_kind: None, prev_snapshot: None, notices: Vec::new() }
+        Self { processor: None, target_path: None, target_kind: None, prev_snapshot: None, notices: Vec::new(), fork_plan: None, fork_baseline: None }
     }
 
     fn notice(&mut self, message: impl Into<String>) {
@@ -431,6 +434,8 @@ impl DebugDriver {
         self.target_path = None;
         self.target_kind = None;
         self.prev_snapshot = None;
+        self.fork_plan = None;
+        self.fork_baseline = None;
         match processor {
             None => Json::obj([("stopped_session", Json::Bool(false))]),
             Some(mut processor) => {
@@ -474,7 +479,88 @@ impl DebugDriver {
 
     pub fn export_capture(&mut self) -> DriverResult {
         self.require()?;
-        Err(DriverError::new("capture export requires a replay baseline".to_string()))
+        let (Some(plan), Some(baseline)) = (self.fork_plan.as_ref(), self.fork_baseline.as_ref()) else {
+            return Err(DriverError::new("capture export requires a replay baseline".to_string()));
+        };
+        let engine = self.processor.as_ref().expect("required above").session.engine();
+        let exported = crate::fork::execution::export_witness(engine).map_err(|error| DriverError::raised("ForkError", error.0))?;
+        let witness = merge(&baseline.witness, &exported);
+        crate::fork::capture::capture_bundle(plan, baseline, Some(&witness)).map_err(|error| DriverError::raised("ForkError", error.0))
+    }
+
+    /// `start_replay`: a mined transaction or an offline capture.
+    pub fn start_replay(&mut self, tx_hash: Option<&str>, rpc_env: Option<&str>, contracts: Option<&str>, offline: Option<&str>, capture: Option<&str>) -> DriverResult {
+        self.start_mainnet("replay", tx_hash, rpc_env, None, contracts, offline, capture, None)
+    }
+
+    /// `start_fork`: a driver transaction on a pinned fork of `block_number`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_fork(
+        &mut self,
+        block_number: u64,
+        rpc_env: &str,
+        to: &str,
+        caller: &str,
+        data: &str,
+        value: U256,
+        gas: U256,
+        gas_price: Option<U256>,
+        nonce: Option<U256>,
+        contracts: Option<&str>,
+    ) -> DriverResult {
+        let target = crate::runner::fork_transaction(Some(to), Some(caller), data, value, gas, gas_price, nonce).map_err(DriverError::new)?;
+        self.start_mainnet("fork", None, Some(rpc_env), Some(block_number), contracts, None, None, Some(target))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn start_mainnet(
+        &mut self,
+        kind: &str,
+        tx_hash: Option<&str>,
+        rpc_env: Option<&str>,
+        block: Option<u64>,
+        contracts: Option<&str>,
+        offline: Option<&str>,
+        capture: Option<&str>,
+        target: Option<Json>,
+    ) -> DriverResult {
+        self.stop();
+        self.notices.clear();
+        let outcome = (|| -> Result<Json, String> {
+            let project = crate::runner::mainnet_project(contracts)?;
+            let (plan, baseline) = crate::runner::prepare_mainnet(kind, rpc_env, tx_hash, block, offline, capture)?;
+            let baseline_report = baseline.as_ref().map(|baseline| baseline.report.clone());
+            let mut session = LiveSession::from_fork_plan(project, plan.clone(), target, baseline_report)?;
+            crate::runner::install_condition_hook(&mut session);
+            session.set_cheats(Box::new(crate::commands::live_seams::SessionCheats::default()));
+            self.target_kind = Some(kind.to_string());
+            self.target_path = if kind == "replay" { tx_hash.map(str::to_string) } else { Some(format!("block {}", block.unwrap_or_default())) };
+            session.start_fork_target()?;
+            let first = session.run(StepMode::Stepi, 1, None);
+            let mut processor = CommandProcessor::new(session);
+            crate::commands::live_seams::install(&mut processor);
+            processor.restart = Some(Box::new(crate::commands::live_seams::ForkRestart));
+            self.processor = Some(processor);
+            self.prev_snapshot = None;
+            if first.is_err() {
+                return Err("timed out waiting for the target to reach contract code".to_string());
+            }
+            self.fork_plan = Some(plan);
+            self.fork_baseline = baseline;
+            Ok(self.report())
+        })();
+        match outcome {
+            Ok(report) => Ok(report),
+            Err(message) => {
+                self.stop();
+                let endpoint = rpc_env.and_then(|name| std::env::var(name).ok()).filter(|endpoint| !endpoint.is_empty());
+                let message = match endpoint {
+                    Some(endpoint) => message.replace(&endpoint, "[RPC endpoint redacted]"),
+                    None => message,
+                };
+                Err(DriverError::new(message))
+            }
+        }
     }
 
     fn report(&mut self) -> Json {
@@ -484,6 +570,11 @@ impl DebugDriver {
             report.set("notices", Json::from(tail));
         }
         let Some(processor) = self.processor.as_ref() else { return report };
+        if let Some(fork) = processor.session.fork_state() {
+            report.set("fork", processor.session.fork_info().unwrap_or(Json::Null));
+            report.set("baseline", fork.baseline_report.clone().unwrap_or(Json::Null));
+            report.set("diverged", Json::Bool(processor.session.diverged));
+        }
         if Self::finished(processor) {
             let session = &processor.session;
             let exit_error = session.exit_error.clone();
@@ -494,7 +585,10 @@ impl DebugDriver {
             // The engine's finished record carries no Python traceback.
             report.set("exit_traceback", Json::Null);
             report.set("last_revert", Json::from(session.last_revert.clone()));
-            report.set("execution", Json::Null);
+            let execution = session.fork_state().and_then(|fork| fork.experiment_result.as_ref()).map(|outcome| {
+                Json::obj(["success", "gas_used", "output", "error"].map(|key| (key, outcome.get(key).cloned().unwrap_or(Json::Null))))
+            });
+            report.set("execution", execution.unwrap_or(Json::Null));
             return report;
         }
         let Some(snap) = processor.session.last_snapshot.clone() else {
@@ -1030,20 +1124,31 @@ impl DebugDriver {
     // -- lifecycle extras, symbols, provenance, parity, search -------------------
 
     pub fn fork_info(&mut self) -> DriverResult {
-        self.require()?;
-        Err(DriverError::new("the active session is not a fork or replay"))
+        let processor = self.require()?;
+        processor.session.fork_info().ok_or_else(|| DriverError::new("the active session is not a fork or replay"))
     }
 
-    /// A Foundry session has no restart factory, so `restart` fails as Python's does.
+    /// `restart`: a fork re-runs its target on a fresh chain; a Foundry session has no
+    /// restart factory, so it fails as Python's does.
     pub fn restart(&mut self, args: Option<&[String]>) -> DriverResult {
         self.require()?;
+        let mut argv = None;
         if let Some(args) = args.filter(|args| !args.is_empty()) {
             let joined = args.join(" ");
-            crate::commands::parsing::expand_file_args(args, &joined, |path| std::fs::read_to_string(path)).map_err(DriverError::new)?;
+            argv = Some(crate::commands::parsing::expand_file_args(args, &joined, |path| std::fs::read_to_string(path)).map_err(DriverError::new)?);
         }
         self.prev_snapshot = None;
-        // `except SessionError as exc: raise DriverError(str(exc))`: no class prefix.
-        Err(DriverError::new("no restart target; the session was not started by `chasm run`"))
+        let processor = self.processor.as_mut().expect("required above");
+        if processor.session.fork_state().is_none() {
+            // `except SessionError as exc: raise DriverError(str(exc))`: no class prefix.
+            return Err(DriverError::new("no restart target; the session was not started by `chasm run`"));
+        }
+        if argv.is_some() {
+            return Err(DriverError::new("fork/replay restart does not accept script arguments"));
+        }
+        processor.session.restart_fork(true).map_err(DriverError::new)?;
+        processor.session.run(StepMode::Stepi, 1, None).map_err(DriverError::new)?;
+        Ok(self.report())
     }
 
     pub fn list_contracts(&mut self) -> DriverResult {
@@ -1343,4 +1448,19 @@ mod tests {
         assert_eq!(find_all(b"abab", b"ab"), (vec![0, 2], 2));
         assert_eq!(find_all(b"ab", b"abc"), (vec![], 0));
     }
+}
+
+/// `export_capture`'s `merge`: the baseline witness overlaid with what this session read.
+fn merge(base: &Json, extra: &Json) -> Json {
+    let mut combined = base.clone();
+    if let Json::Obj(entries) = extra {
+        for (key, value) in entries {
+            let merged = match (combined.get(key), value) {
+                (Some(previous @ Json::Obj(_)), Json::Obj(_)) => merge(previous, value),
+                _ => value.clone(),
+            };
+            combined.set(key, merged);
+        }
+    }
+    combined
 }

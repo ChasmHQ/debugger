@@ -1499,7 +1499,8 @@ fn finished_event(
     result: &revm::context::result::ExecutionResult,
     state: &revm::state::EvmState,
 ) -> Finished {
-    let storage = state
+    // REVM's state is a hash map; sort so every frontend reports the same order.
+    let mut storage: Vec<StorageSlot> = state
         .iter()
         .flat_map(|(address, account)| {
             account.storage.iter().map(|(key, value)| StorageSlot {
@@ -1509,6 +1510,7 @@ fn finished_event(
             })
         })
         .collect();
+    storage.sort_by(|left, right| (left.address, left.key).cmp(&(right.address, right.key)));
     Finished {
         success: result.is_success(),
         gas_used: result.tx_gas_used(),

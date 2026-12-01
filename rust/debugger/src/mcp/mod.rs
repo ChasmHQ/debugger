@@ -426,10 +426,37 @@ fn call_tool(driver: &mut DebugDriver, name: &str, args: &[Arg]) -> DriverResult
             }
             Ok(report)
         }
-        "chasm_start_replay" | "chasm_start_fork" => Err(DriverError::raised(
-            "DriverError",
-            "replay and fork sessions need the capture and witness layer, which the native server does not include yet; use the Python server (python -m chasm_debugger mcp)",
-        )),
+        "chasm_start_replay" => driver.start_replay(text(0).as_deref(), text(1).as_deref(), text(2).as_deref(), text(3).as_deref(), text(4).as_deref()),
+        "chasm_start_fork" => {
+            let optional_word = |index: usize| match &args[index] {
+                Arg::Int(value) if *value >= 0 => Some(word_arg(*value)),
+                Arg::Int(value) => Some(word_arg(*value)),
+                _ => None,
+            };
+            // `_fork_transaction` refuses negative quantities with its own text.
+            for index in [5, 6, 7, 8] {
+                if let Arg::Int(value) = &args[index] {
+                    if *value < 0 {
+                        return Err(DriverError::new("driver quantities must be non-negative and gas must be positive"));
+                    }
+                }
+            }
+            if int(6) <= 0 {
+                return Err(DriverError::new("driver quantities must be non-negative and gas must be positive"));
+            }
+            driver.start_fork(
+                u64::try_from(int(0)).map_err(|_| DriverError::raised("ForkError", "invalid block_number: expected unsigned integer"))?,
+                &text(1).unwrap_or_default(),
+                &text(2).unwrap_or_default(),
+                &text(3).unwrap_or_default(),
+                &text(4).unwrap_or_default(),
+                word_arg(int(5)),
+                word_arg(int(6)),
+                optional_word(7),
+                optional_word(8),
+                text(9).as_deref(),
+            )
+        }
         "chasm_fork_info" => driver.fork_info(),
         "chasm_stop_session" => Ok(driver.stop()),
         "chasm_restart_session" => match &args[0] {

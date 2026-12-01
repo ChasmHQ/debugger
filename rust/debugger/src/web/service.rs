@@ -230,8 +230,30 @@ impl WebService {
             };
             let target = params["target_path"].as_str().unwrap_or_default().to_string();
             self.driver.start(&target, options).map(|_| ())
+        } else if mode == "fork" {
+            let text_of = |key: &str| params.get(key).and_then(Value::as_str).map(str::to_string);
+            let value = word(params.get("value").unwrap_or(&Value::String("0".to_string())), "value")?;
+            let gas_price = word(&params["gas_price"], "gas_price")?;
+            let gas = params.get("gas").and_then(Value::as_u64).unwrap_or(3_000_000);
+            self.driver
+                .start_fork(
+                    params["block_number"].as_u64().unwrap_or_default(),
+                    &text_of("rpc_env").unwrap_or_default(),
+                    &text_of("to").unwrap_or_default(),
+                    &text_of("caller").unwrap_or_default(),
+                    &text_of("data").unwrap_or_else(|| "0x".to_string()),
+                    value,
+                    U256::from(gas),
+                    Some(gas_price),
+                    params.get("nonce").and_then(Value::as_u64).map(U256::from),
+                    text_of("build_info_path").as_deref(),
+                )
+                .map(|_| ())
         } else {
-            Err(DriverError::new(format!("{mode} mode needs the capture and witness layer, which the native worker does not include yet; use the Python worker (python -m chasm_debugger.web_service)")))
+            let text_of = |key: &str| params.get(key).and_then(Value::as_str).map(str::to_string);
+            self.driver
+                .start_replay(text_of("tx_hash").as_deref(), text_of("rpc_env").as_deref(), text_of("build_info_path").as_deref(), text_of("capture_path").as_deref(), None)
+                .map(|_| ())
         };
         match started.and_then(|_| {
             self.active = true;
@@ -365,7 +387,7 @@ impl WebService {
                 if self.driver.capabilities().map_err(failed)?.get("restart") != Some(&Json::Bool(true)) {
                     return Err(WebError::new("unsupported", "restart is not supported for this target"));
                 }
-                Err(DriverError::new("restart is not supported for this target"))
+                self.driver.restart(None)
             }
             _ => {
                 let location = text(params, "location", 8192)?;

@@ -27,6 +27,16 @@ pub fn finished_event(finished: &Finished) -> Json {
         ("gas_used", Json::from(finished.gas_used)),
         ("output", Json::from(format!("0x{}", hex_lower(&finished.output)))),
         ("created_address", finished.created_address.map_or(Json::Null, |created| Json::from(format!("{created:#x}")))),
+        (
+            "storage",
+            Json::Arr(
+                finished
+                    .storage
+                    .iter()
+                    .map(|slot| Json::Arr(vec![Json::from(format!("{:#x}", slot.address)), Json::from(format!("{:#x}", slot.key)), Json::from(format!("{:#x}", slot.value))]))
+                    .collect(),
+            ),
+        ),
         ("logs", Json::Arr(logs)),
     ])
 }
