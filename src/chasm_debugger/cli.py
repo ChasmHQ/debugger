@@ -183,6 +183,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="seconds to wait for the target to reach contract code (default: 120)",
     )
 
+    web_cmd = sub.add_parser(
+        "web",
+        help="debug a target in the local browser UI",
+        usage="sevm web [options] SCRIPT [script args...]",
+    )
+    web_cmd.add_argument(
+        "script", help="a web3 .py driver script, or a Foundry .sol test"
+    )
+    web_cmd.add_argument(
+        "args", nargs=argparse.REMAINDER, help="arguments passed to the script"
+    )
+    web_cmd.add_argument("-c", "--contracts", help="directory of .sol sources")
+    web_cmd.add_argument("--solc", default=None, help="solc version to compile with")
+    web_cmd.add_argument(
+        "--optimize", action="store_true", help="compile with the optimizer on"
+    )
+    web_cmd.add_argument(
+        "--timeout", type=float, default=120.0, help="seconds to wait for the first stop"
+    )
+    web_cmd.add_argument(
+        "-m", "--match", default=None, help="(.sol tests) test name substring"
+    )
+    web_cmd.add_argument(
+        "--match-contract", default=None, help="(.sol tests) contract name substring"
+    )
+    web_cmd.add_argument("--host", default="127.0.0.1", help="local address to serve")
+    web_cmd.add_argument("--port", type=int, default=8765, help="local port to serve")
+    web_cmd.add_argument(
+        "--no-open", action="store_true", help="do not open a browser automatically"
+    )
+
     return parser
 
 
@@ -543,6 +574,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_doctor(args)
     if args.command == "mcp":
         return cmd_mcp(args)
+    if args.command == "web":
+        return cmd_web(args)
     parser.print_help()
     return 1
 
@@ -554,6 +587,29 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     driver = DebugDriver(timeout=args.timeout)
     server = build_server(driver)
     server.run()
+    return 0
+
+
+def cmd_web(args: argparse.Namespace) -> int:
+    """Start a target and expose the same session in a local browser."""
+    from .mcp_server import DebugDriver, DriverError
+    from .web import serve
+
+    driver = DebugDriver(timeout=args.timeout)
+    try:
+        driver.start(
+            args.script,
+            args=list(args.args),
+            contracts=args.contracts,
+            solc=args.solc,
+            optimize=args.optimize,
+            match=args.match,
+            match_contract=args.match_contract,
+        )
+    except DriverError as exc:
+        print(f"sevm web: {exc}", file=sys.stderr)
+        return 1
+    serve(driver, host=args.host, port=args.port, open_browser=not args.no_open)
     return 0
 
 

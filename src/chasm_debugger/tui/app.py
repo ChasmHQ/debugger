@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import contextlib
 import os
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from textual import events, on, work
@@ -42,6 +43,49 @@ from .panes import (
 CSS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chasm.tcss")
 
 WELCOME = """[bold]Chasm[/bold]  Solidity/EVM debugger on REVM"""
+
+
+def _complete_function(line: str, names: Sequence[str]) -> str | None:
+    match = re.fullmatch(r"(b|break|tb|tbreak)\s+([A-Za-z_]\w*)", line)
+    if match is None:
+        return None
+    prefix = match.group(2)
+    matches = sorted(
+        {name for name in names if name.lower().startswith(prefix.lower())},
+        key=str.lower,
+    )
+    if not matches:
+        return None
+    common = matches[0]
+    for name in matches[1:]:
+        index = 0
+        while (
+            index < len(common)
+            and index < len(name)
+            and common[index].lower() == name[index].lower()
+        ):
+            index += 1
+        common = common[:index]
+    if len(common) <= len(prefix):
+        return line
+    return f"{match.group(1)} {common}"
+
+
+class Prompt(Input):
+    def __init__(self, complete: Callable[[str], str | None], **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._complete = complete
+
+    async def _on_key(self, event: events.Key) -> None:
+        if event.key == "tab":
+            completed = self._complete(self.value)
+            if completed is not None:
+                self.value = completed
+                self.cursor_position = len(completed)
+                event.prevent_default()
+                event.stop()
+                return
+        await super()._on_key(event)
 
 
 class CommandDone(Message):
@@ -132,7 +176,15 @@ class ChasmApp(App):
                 yield VariablesPane(id="variables")
                 yield StoragePane(id="storage")
         yield CommandLog(id="log")
+<<<<<<< HEAD:src/sevm/tui/app.py
+        yield Prompt(
+            self._complete_prompt,
+            placeholder="(sevm) type a gdb command, or `help`",
+            id="prompt",
+        )
+=======
         yield Input(placeholder="(chasm) type a gdb command, or `help`", id="prompt")
+>>>>>>> ed18a400811b7dc9c60ffb8ac27a7f440aacf542:src/chasm_debugger/tui/app.py
 
     def on_mount(self) -> None:
         log = self.query_one("#log", CommandLog)
@@ -238,6 +290,11 @@ class ChasmApp(App):
         prompt = self.query_one("#prompt", Input)
         prompt.value = text
         prompt.cursor_position = len(text)
+
+    def _complete_prompt(self, line: str) -> str | None:
+        return _complete_function(
+            line, [function.name for function in self.session.functions.functions]
+        )
 
     def action_history_prev(self) -> None:
         if not self._input_history:
