@@ -656,6 +656,12 @@ fn compare_state(name: &str, step_index: usize, app: &App, step: &Value) {
         "{label}: prompt cursor"
     );
     assert_eq!(app.prompt_focused, state["prompt"]["focused"].as_bool().unwrap(), "{label}: prompt focus");
+    if let Some(selection) = state["prompt"]["selection"].as_array() {
+        let (start, end) = app.prompt.selection();
+        assert_eq!((start as u64, end as u64), (selection[0].as_u64().unwrap(), selection[1].as_u64().unwrap()), "{label}: prompt selection");
+        assert_eq!(app.prompt.scroll_x as f64, state["prompt"]["scroll_x"].as_f64().unwrap(), "{label}: prompt scroll_x");
+        assert_eq!(app.local_clipboard, state["local_clipboard"].as_str().unwrap(), "{label}: app.clipboard");
+    }
     assert_eq!(app.quit_requested, state["exit_requested"].as_bool().unwrap(), "{label}: exit requested");
     assert_eq!(1_000_000.0 + app.clock.as_secs_f64(), state["clock"].as_f64().unwrap(), "{label}: clock");
     let toasts: Vec<_> = app.toast_regions().into_iter().map(|(toast, rect)| {
@@ -820,12 +826,17 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
     let action = &step["action"];
     let kind = action["kind"].as_str().expect("action kind");
     let mut copy_count = 0;
+    // A cut writes the Input's own selection, known only before the key runs.
+    let mut cuts: Vec<String> = Vec::new();
     match kind {
         "keys" => {
             for key in action["keys"].as_array().expect("keys") {
                 let name = key.as_str().expect("key name");
                 if matches!(name, "ctrl+c" | "super+c") {
                     copy_count += 1;
+                }
+                if name == "ctrl+x" {
+                    cuts.push(app.prompt.selected_text());
                 }
                 app.handle_key(parse_key(name));
                 clipboard.drain_effects(app);
@@ -876,11 +887,13 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
                 action["y2"].as_u64().expect("y2") as u16,
             );
         }
+        "paste" => app.paste(action["text"].as_str().expect("paste text")),
         "settle" => {}
         other => panic!("unknown action kind {other:?}"),
     }
     clipboard.drain_effects(app);
-    let expected: Vec<_> = (0..copy_count).filter_map(|_| step["state"]["selection"].as_str()).collect();
+    let mut expected: Vec<String> = (0..copy_count).filter_map(|_| step["state"]["selection"].as_str().map(str::to_string)).collect();
+    expected.extend(cuts);
     assert_eq!(std::mem::take(&mut clipboard.copies), expected, "{}: clipboard writes", step["label"]);
 }
 

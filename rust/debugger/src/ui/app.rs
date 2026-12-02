@@ -437,10 +437,14 @@ impl Selection {
 // prompt
 // ==================================================================
 
+/// Textual's `Input`: a value, a selection whose `end` is the cursor, and a
+/// horizontal scroll in cells.
 #[derive(Clone, Debug, Default)]
 pub struct Prompt {
     value: Vec<char>,
-    cursor: usize,
+    /// `(start, end)`; the cursor is `end`, an empty selection is a bare cursor.
+    selection: (usize, usize),
+    pub scroll_x: usize,
 }
 
 impl Prompt {
@@ -449,93 +453,228 @@ impl Prompt {
     }
 
     pub fn cursor(&self) -> usize {
-        self.cursor
+        self.selection.1
+    }
+
+    pub fn selection(&self) -> (usize, usize) {
+        self.selection
     }
 
     pub fn is_empty(&self) -> bool {
         self.value.is_empty()
     }
 
+    /// `validate_selection`: both ends clamped to the value.
+    fn select(&mut self, start: isize, end: isize) {
+        let length = self.value.len() as isize;
+        self.selection = (start.clamp(0, length) as usize, end.clamp(0, length) as usize);
+    }
+
+    fn set_cursor(&mut self, position: isize) {
+        self.select(position, position);
+    }
+
+    fn has_selection(&self) -> bool {
+        self.selection.0 != self.selection.1
+    }
+
+    pub fn selected_text(&self) -> String {
+        let (start, end) = sorted(self.selection);
+        self.value[start..end].iter().collect()
+    }
+
     fn set(&mut self, text: &str) {
         self.value = text.chars().collect();
-        self.cursor = self.value.len();
+        let length = self.value.len() as isize;
+        self.set_cursor(length);
+    }
+
+    /// `replace(text, start, end)`: the cursor lands after the new text.
+    fn replace(&mut self, text: &[char], start: isize, end: isize) {
+        let length = self.value.len() as isize;
+        let (low, high) = if start.max(0) <= end.min(length) { (start.max(0), end.min(length)) } else { (end.min(length), start.max(0)) };
+        let (low, high) = (low.max(0) as usize, (high.max(0) as usize).min(self.value.len()));
+        let high = high.max(low);
+        self.value.splice(low..high, text.iter().copied());
+        self.set_cursor((low + text.len()) as isize);
+    }
+
+    fn delete(&mut self, start: isize, end: isize) {
+        self.replace(&[], start, end);
+    }
+
+    fn delete_selection(&mut self) {
+        let (start, end) = self.selection;
+        self.delete(start as isize, end as isize);
     }
 
     fn insert(&mut self, ch: char) {
-        self.value.insert(self.cursor, ch);
-        self.cursor += 1;
+        let (start, end) = self.selection;
+        self.replace(&[ch], start as isize, end as isize);
     }
 
-    fn backspace(&mut self) {
-        if self.cursor > 0 {
-            self.cursor -= 1;
-            self.value.remove(self.cursor);
+    fn paste(&mut self, text: &str) {
+        let chars: Vec<char> = text.chars().collect();
+        let (start, end) = self.selection;
+        self.replace(&chars, start as isize, end as isize);
+    }
+
+    fn cursor_left(&mut self, select: bool) {
+        let (start, end) = self.selection;
+        if select {
+            self.select(start as isize, end as isize - 1);
+        } else if !self.has_selection() {
+            self.set_cursor(self.cursor() as isize - 1);
+        } else {
+            self.set_cursor(start.min(end) as isize);
         }
     }
 
-    fn delete(&mut self) {
-        if self.cursor < self.value.len() {
-            self.value.remove(self.cursor);
+    fn cursor_right(&mut self, select: bool) {
+        let (start, end) = self.selection;
+        if select {
+            self.select(start as isize, end as isize + 1);
+        } else if !self.has_selection() {
+            self.set_cursor(self.cursor() as isize + 1);
+        } else {
+            self.set_cursor(start.max(end) as isize);
         }
+    }
+
+    fn home(&mut self, select: bool) {
+        if select {
+            self.select(self.cursor() as isize, 0);
+        } else {
+            self.set_cursor(0);
+        }
+    }
+
+    fn end(&mut self, select: bool) {
+        let length = self.value.len() as isize;
+        if select {
+            self.select(self.cursor() as isize, length);
+        } else {
+            self.set_cursor(length);
+        }
+    }
+
+    fn select_all(&mut self) {
+        self.select(0, self.value.len() as isize);
+    }
+
+    /// The last `(?<=\W)\w` match in `value[..limit]`, or 0.
+    fn last_word_start(&self, limit: usize) -> usize {
+        (1..limit).rev().find(|index| is_word_char(self.value[*index]) && !is_word_char(self.value[index - 1])).unwrap_or(0)
+    }
+
+    /// The first `(?<=\W)\w` match in `value[from..]`, relative to `from`. The
+    /// lookbehind cannot see before the slice, so its first character never matches.
+    fn next_word_start(&self, from: usize) -> Option<usize> {
+        (from + 1..self.value.len()).find(|index| is_word_char(self.value[*index]) && !is_word_char(self.value[index - 1])).map(|index| index - from)
+    }
+
+    fn word_left(&mut self, select: bool) {
+        let target = self.last_word_start(self.cursor()) as isize;
+        if select {
+            self.select(self.selection.0 as isize, target);
+        } else {
+            self.set_cursor(target);
+        }
+    }
+
+    fn word_right(&mut self, select: bool) {
+        let (start, end) = self.selection;
+        let target = match self.next_word_start(self.cursor()) {
+            Some(offset) => (end + offset) as isize,
+            None => self.value.len() as isize,
+        };
+        if select {
+            self.select(start as isize, target);
+        } else {
+            self.set_cursor(target);
+        }
+    }
+
+    fn delete_left(&mut self) {
+        if self.has_selection() {
+            return self.delete_selection();
+        }
+        let cursor = self.cursor() as isize;
+        self.delete(cursor - 1, cursor);
+    }
+
+    fn delete_right(&mut self) {
+        if self.has_selection() {
+            return self.delete_selection();
+        }
+        let cursor = self.cursor() as isize;
+        self.delete(cursor, cursor + 1);
     }
 
     fn delete_left_all(&mut self) {
-        self.value.drain(..self.cursor);
-        self.cursor = 0;
+        if self.has_selection() {
+            return self.delete_selection();
+        }
+        self.delete(0, self.cursor() as isize);
     }
 
     fn delete_right_all(&mut self) {
-        self.value.truncate(self.cursor);
-    }
-
-    fn word_left(&mut self) {
-        // `(?<=\W)\w`: the start of the word to the left.
-        let mut index = self.cursor;
-        while index > 0 && !is_word_char(self.value[index - 1]) {
-            index -= 1;
+        if self.has_selection() {
+            return self.delete_selection();
         }
-        while index > 0 && is_word_char(self.value[index - 1]) {
-            index -= 1;
-        }
-        self.cursor = index;
-    }
-
-    fn word_right(&mut self) {
-        // `re.search(r"(?<=\W)\w", value[cursor:])`: start of the next word.
-        let mut index = self.cursor;
-        while index < self.value.len() && !is_word_char(self.value[index]) {
-            index += 1;
-        }
-        while index < self.value.len() && is_word_char(self.value[index]) {
-            index += 1;
-        }
-        while index < self.value.len() && !is_word_char(self.value[index]) {
-            index += 1;
-        }
-        self.cursor = index;
+        self.delete(self.cursor() as isize, self.value.len() as isize);
     }
 
     fn delete_word_left(&mut self) {
-        let cursor = self.cursor;
-        self.word_left();
-        self.value.drain(self.cursor..cursor);
+        if self.has_selection() {
+            return self.delete_selection();
+        }
+        let target = self.last_word_start(self.cursor());
+        self.delete(target as isize, self.cursor() as isize);
     }
 
+    /// `action_delete_right_word`: up to the next word's first character, which the
+    /// `end = start + hit.end() - 1` arithmetic leaves in place.
     fn delete_word_right(&mut self) {
-        let start = self.cursor;
-        self.word_right();
-        let end = self.cursor;
-        self.cursor = start;
-        self.value.drain(start..end);
+        if self.has_selection() {
+            return self.delete_selection();
+        }
+        let cursor = self.cursor();
+        match self.next_word_start(cursor) {
+            None => self.delete_right_all(),
+            Some(offset) => self.delete(cursor as isize, (cursor + offset) as isize),
+        }
     }
 
-    fn home(&mut self) {
-        self.cursor = 0;
+    /// `_cursor_offset`: the cursor's cell, one past the text when at the end.
+    pub fn cursor_offset(&self) -> usize {
+        let cells: usize = self.value[..self.cursor()].iter().map(|ch| char_width(*ch)).sum();
+        cells + usize::from(self.cursor() == self.value.len())
     }
 
-    fn end(&mut self) {
-        self.cursor = self.value.len();
+    /// `content_width`: the value's cells plus one for the end cursor.
+    fn content_width(&self) -> usize {
+        self.value.iter().map(|ch| char_width(*ch)).sum::<usize>() + 1
     }
+
+    /// `scroll_to_region(Region(cursor_offset, 0, 1, 1))` in a `width`-cell window.
+    fn scroll_to_cursor(&mut self, width: usize) {
+        let offset = self.cursor_offset();
+        if offset < self.scroll_x {
+            self.scroll_x = offset;
+        } else if offset + 1 > self.scroll_x + width {
+            self.scroll_x = offset + 1 - width;
+        }
+        self.clamp_scroll(width);
+    }
+
+    fn clamp_scroll(&mut self, width: usize) {
+        self.scroll_x = self.scroll_x.min(self.content_width().saturating_sub(width));
+    }
+}
+
+fn sorted(pair: (usize, usize)) -> (usize, usize) {
+    if pair.0 <= pair.1 { pair } else { (pair.1, pair.0) }
 }
 
 fn is_word_char(ch: char) -> bool {
@@ -569,6 +708,8 @@ pub struct App {
     pub file_id: i64,
     pub finished: bool,
     pub prompt: Prompt,
+    /// Textual's `app.clipboard`: set only when the OSC 52 fallback ran.
+    pub local_clipboard: String,
     pub prompt_focused: bool,
     pub history: Vec<String>,
     pub history_pos: usize,
@@ -615,6 +756,7 @@ impl App {
             file_id: -1,
             finished: false,
             prompt: Prompt::default(),
+            local_clipboard: String::new(),
             prompt_focused: true,
             history: Vec::new(),
             history_pos: 0,
@@ -754,7 +896,9 @@ impl App {
 
     fn submit(&mut self) {
         let raw = self.prompt.value().trim().to_string();
-        self.prompt = Prompt::default();
+        let before = self.prompt.selection();
+        self.prompt.set("");
+        self.sync_prompt_scroll(before);
         // Bare Enter repeats the last command, as gdb does.
         let command = if raw.is_empty() { self.last_command.clone() } else { raw.clone() };
         if !raw.is_empty() {
@@ -765,7 +909,25 @@ impl App {
     }
 
     fn recall(&mut self, text: &str) {
+        let before = self.prompt.selection();
         self.prompt.set(text);
+        self.sync_prompt_scroll(before);
+    }
+
+    /// The prompt's text width: the Input's content region.
+    fn prompt_width(&self) -> usize {
+        (self.regions().prompt.width as usize).saturating_sub(6)
+    }
+
+    /// `_watch_selection` scrolls to the cursor when the selection moved; the scroll
+    /// is otherwise only kept within the value.
+    fn sync_prompt_scroll(&mut self, before: (usize, usize)) {
+        let width = self.prompt_width();
+        if self.prompt.selection() != before {
+            self.prompt.scroll_to_cursor(width);
+        } else {
+            self.prompt.clamp_scroll(width);
+        }
     }
 
     fn history_previous(&mut self) {
@@ -1185,6 +1347,9 @@ impl App {
     pub fn resize(&mut self, width: u16, height: u16) {
         self.width = width;
         self.height = height;
+        // The Input keeps its scroll, clamped to the new window.
+        let prompt_width = self.prompt_width();
+        self.prompt.clamp_scroll(prompt_width);
         let regions = self.regions();
         for id in PANE_ORDER {
             let geom = pane_metrics(id, regions.rect(id), self.show_lowlevel);
@@ -1208,13 +1373,7 @@ impl App {
         let regions = self.regions();
         let rect = regions.prompt;
         let content_x = rect.x + 3;
-        let value = self.prompt.value();
-        let consumed: usize = value.chars().take(self.prompt.cursor()).map(char_width).sum();
-        let offset = if self.prompt.cursor() == value.chars().count() {
-            consumed + 1
-        } else {
-            consumed
-        };
+        let offset = self.prompt.cursor_offset().saturating_sub(self.prompt.scroll_x);
         (
             (content_x + offset as u32).min(u16::MAX as u32) as u16,
             (rect.y + 1) as u16,
@@ -1377,36 +1536,73 @@ impl App {
     }
 
     fn handle_prompt_key(&mut self, event: KeyEvent) {
-        if event.super_key || event.alt {
+        let before = self.prompt.selection();
+        self.prompt_key(event);
+        self.sync_prompt_scroll(before);
+    }
+
+    /// The Input's bindings, then printable characters.
+    fn prompt_key(&mut self, event: KeyEvent) {
+        let select = event.shift;
+        if event.super_key {
+            if event.code == KeyCode::Backspace {
+                self.prompt.delete_left_all();
+            }
+            return;
+        }
+        if event.alt {
+            if event.code == KeyCode::Backspace {
+                self.prompt.delete_word_right();
+            }
             return;
         }
         if event.ctrl {
             match event.code {
-                KeyCode::Char('a') => self.prompt.home(),
-                KeyCode::Char('e') => self.prompt.end(),
+                KeyCode::Char('a') if select => self.prompt.select_all(),
+                KeyCode::Char('a') => self.prompt.home(false),
+                KeyCode::Char('e') => self.prompt.end(false),
                 KeyCode::Char('u') => self.prompt.delete_left_all(),
                 KeyCode::Char('k') => self.prompt.delete_right_all(),
                 KeyCode::Char('w') => self.prompt.delete_word_left(),
-                KeyCode::Char('f') => self.prompt.delete_word_right(),
-                KeyCode::Char('d') => self.prompt.delete(),
-                KeyCode::Left => self.prompt.word_left(),
-                KeyCode::Right => self.prompt.word_right(),
+                KeyCode::Char('d') => self.prompt.delete_right(),
+                KeyCode::Char('x') => {
+                    // `action_cut`: through Chasm's clipboard, then delete.
+                    self.effects.push(Effect::Copy(self.prompt.selected_text()));
+                    self.prompt.delete_selection();
+                }
+                KeyCode::Char('v') => {
+                    let text = self.local_clipboard.clone();
+                    self.prompt.paste(&text);
+                }
+                KeyCode::Backspace => self.prompt.delete_word_right(),
+                KeyCode::Left => self.prompt.word_left(select),
+                KeyCode::Right => self.prompt.word_right(select),
                 _ => {}
             }
             return;
         }
         match event.code {
-            KeyCode::Char(ch) => self.prompt.insert(ch),
-            KeyCode::Backspace => self.prompt.backspace(),
-            KeyCode::Delete => self.prompt.delete(),
-            KeyCode::Left => self.prompt.cursor = self.prompt.cursor.saturating_sub(1),
-            KeyCode::Right => {
-                self.prompt.cursor = (self.prompt.cursor + 1).min(self.prompt.value.len())
-            }
-            KeyCode::Home => self.prompt.home(),
-            KeyCode::End => self.prompt.end(),
+            KeyCode::Char(ch) if !ch.is_control() => self.prompt.insert(ch),
+            KeyCode::Backspace => self.prompt.delete_left(),
+            KeyCode::Delete => self.prompt.delete_right(),
+            KeyCode::Left => self.prompt.cursor_left(select),
+            KeyCode::Right => self.prompt.cursor_right(select),
+            KeyCode::Home => self.prompt.home(select),
+            KeyCode::End => self.prompt.end(select),
             _ => {}
         }
+    }
+
+    /// A bracketed paste: the first line, over the selection (`_on_paste`).
+    pub fn paste(&mut self, text: &str) {
+        if self.palette.is_some() {
+            return;
+        }
+        let before = self.prompt.selection();
+        if let Some(line) = text.lines().next() {
+            self.prompt.paste(line);
+        }
+        self.sync_prompt_scroll(before);
     }
 
     // ------------------------------------------------------------- palette

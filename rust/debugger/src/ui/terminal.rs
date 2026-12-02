@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use crossterm::cursor::Show;
 use crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode as CrosstermKeyCode,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture, Event, KeyCode as CrosstermKeyCode,
     KeyEvent as CrosstermKeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use crossterm::terminal::{
@@ -33,6 +33,7 @@ use crate::ui::app::{App, KeyCode, KeyEvent};
 /// Whether the process is inside the alternate screen / raw mode.
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static MOUSE_CAPTURE: AtomicBool = AtomicBool::new(false);
+static BRACKETED_PASTE: AtomicBool = AtomicBool::new(false);
 
 /// Restore the terminal without going through the guard, so the panic hook can call it.
 fn restore_terminal() {
@@ -42,6 +43,9 @@ fn restore_terminal() {
     let mut stdout = io::stdout();
     // Windows saves the raw input mode when mouse capture is enabled. Unwind in
     // reverse order, and don't let a failed cleanup skip the remaining steps.
+    if BRACKETED_PASTE.swap(false, Ordering::SeqCst) {
+        let _ = execute!(stdout, DisableBracketedPaste);
+    }
     if MOUSE_CAPTURE.swap(false, Ordering::SeqCst) {
         let _ = execute!(stdout, DisableMouseCapture);
     }
@@ -87,6 +91,11 @@ impl TerminalGuard {
                 restore_terminal();
                 return Err(error);
             }
+        }
+        // Textual's drivers turn bracketed paste on; a terminal without it simply
+        // types the text, so failing here is not fatal.
+        if execute!(stdout, EnableBracketedPaste).is_ok() {
+            BRACKETED_PASTE.store(true, Ordering::SeqCst);
         }
         Ok(Self { mouse })
     }
@@ -215,6 +224,7 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                     }
                 }
                 Event::Resize(width, height) => app.resize(width, height),
+                Event::Paste(text) => app.paste(&text),
                 Event::Mouse(mouse) => match mouse.kind {
                     MouseEventKind::ScrollUp => app.wheel(mouse.column, mouse.row, false),
                     MouseEventKind::ScrollDown => app.wheel(mouse.column, mouse.row, true),

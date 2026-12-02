@@ -739,29 +739,45 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
             bg: Some(Color::Ansi(7)),
             ..Style::new()
         };
+        // `input--selection` under the cursor's own style.
+        let selection_style = Style {
+            fg: Some(Color::Ansi(0)),
+            bg: Some(Color::Ansi(12)),
+            ..Style::new()
+        };
+        let (start, end) = app.prompt.selection();
+        let (start, end) = (start.min(end), start.max(end));
+        // The value is laid out in cells, then cropped to the window at `scroll_x`.
+        let scroll = app.prompt.scroll_x;
+        // The strip is one cell wider, but the content region clips it.
+        let visible = content_width;
         let mut column = 0usize;
         for (index, ch) in value.iter().enumerate() {
             let cells = char_cell_width(*ch);
-            if column + cells > content_width {
-                break;
+            if cells == 0 {
+                if column > scroll && column <= scroll + visible {
+                    append_mark(buf, content_x as i32 + (column - scroll) as i32 - 1, content_y as i32, *ch);
+                }
+                continue;
             }
             let mut style = base.clone();
+            if app.prompt_focused && index >= start && index < end {
+                style = layer(&style, &selection_style);
+            }
             if app.prompt_focused && app.cursor_visible && index == cursor {
                 style = layer(&style, &cursor_style);
             }
-            let at = content_x as i32 + column as i32;
-            if cells == 0 {
-                append_mark(buf, at - 1, content_y as i32, *ch);
-                continue;
-            }
-            put(buf, at, content_y as i32, *ch, &style);
-            for extra in 1..cells {
-                put(buf, at + extra as i32, content_y as i32, ' ', &style);
+            for cell in 0..cells {
+                let at = column + cell;
+                if at >= scroll && at < scroll + visible {
+                    let symbol = if cell == 0 && (column >= scroll) { *ch } else { ' ' };
+                    put(buf, content_x as i32 + (at - scroll) as i32, content_y as i32, symbol, &style);
+                }
             }
             column += cells;
         }
-        if app.prompt_focused && app.cursor_visible && cursor == value.len() && column < content_width {
-            put(buf, content_x as i32 + column as i32, content_y as i32, ' ', &cursor_style);
+        if app.prompt_focused && app.cursor_visible && cursor == value.len() && column >= scroll && column < scroll + visible {
+            put(buf, content_x as i32 + (column - scroll) as i32, content_y as i32, ' ', &cursor_style);
         }
     }
 }

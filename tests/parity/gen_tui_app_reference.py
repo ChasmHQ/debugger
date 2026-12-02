@@ -787,7 +787,10 @@ def state(app) -> dict:
             "cursor": prompt.cursor_position,
             "screen_cursor": [prompt.cursor_screen_offset.x, prompt.cursor_screen_offset.y],
             "focused": prompt.has_focus,
+            "selection": list(prompt.selection),
+            "scroll_x": round(prompt.scroll_offset.x, 3),
         },
+        "local_clipboard": app.clipboard,
         "history": list(app._input_history),
         "history_pos": app._history_pos,
         "last_command": app._last_command,
@@ -906,6 +909,10 @@ async def build_and_run_case(
             elif kind == "drag":
                 await pilot.mouse_down(None, (action["x1"], action["y1"]))
                 await pilot.mouse_up(None, (action["x2"], action["y2"]))
+            elif kind == "paste":
+                from textual import events
+
+                app.screen.focused.post_message(events.Paste(action["text"]))
             elif kind == "settle":
                 pass
             elif kind == "advance":
@@ -1179,6 +1186,58 @@ TOAST_ACTIONS: list[dict] = [
     {"kind": "advance", "seconds": 10, "label": "all expired"},
 ]
 
+INPUT_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "text", "text": "p a.b_c-d  e", "label": "type words"},
+    {"kind": "keys", "keys": ["ctrl+left"], "label": "word left"},
+    {"kind": "keys", "keys": ["ctrl+left"], "label": "word left again"},
+    {"kind": "keys", "keys": ["ctrl+left"], "label": "word left past punctuation"},
+    {"kind": "keys", "keys": ["ctrl+right"], "label": "word right"},
+    {"kind": "keys", "keys": ["shift+right", "shift+right"], "label": "select right"},
+    {"kind": "keys", "keys": ["ctrl+shift+right"], "label": "select word right"},
+    {"kind": "keys", "keys": ["ctrl+x"], "label": "cut selection"},
+    {"kind": "advance", "seconds": 4, "label": "cut toast expires"},
+    {"kind": "keys", "keys": ["home"], "label": "home"},
+    {"kind": "keys", "keys": ["ctrl+v"], "label": "paste at start"},
+    {"kind": "keys", "keys": ["shift+end"], "label": "select to end"},
+    {"kind": "keys", "keys": ["left"], "label": "left collapses selection"},
+    {"kind": "keys", "keys": ["shift+home"], "label": "select to start"},
+    {"kind": "keys", "keys": ["x"], "label": "type replaces selection"},
+    {"kind": "keys", "keys": ["ctrl+shift+a"], "label": "select all"},
+    {"kind": "keys", "keys": ["backspace"], "label": "delete selection"},
+    {"kind": "text", "text": "one two_three four", "label": "retype"},
+    {"kind": "keys", "keys": ["ctrl+left", "ctrl+left"], "label": "two words left"},
+    {"kind": "keys", "keys": ["ctrl+backspace"], "label": "delete right word"},
+    {"kind": "keys", "keys": ["ctrl+w"], "label": "delete left word"},
+    {"kind": "keys", "keys": ["ctrl+shift+left"], "label": "select word left"},
+    {"kind": "keys", "keys": ["delete"], "label": "delete selected"},
+    {"kind": "keys", "keys": ["ctrl+u"], "label": "clear left"},
+    {"kind": "text", "text": "x" * 40 + "0123456789" * 12, "label": "type past the width"},
+    {"kind": "keys", "keys": ["home"], "label": "scroll back home"},
+    {"kind": "keys", "keys": ["ctrl+right"], "label": "jump to end word"},
+    {"kind": "keys", "keys": ["left"] * 30, "label": "walk left"},
+    {"kind": "resize", "width": 80, "height": 24, "label": "narrow while scrolled"},
+    {"kind": "keys", "keys": ["ctrl+f"], "label": "unbound key keeps the scroll"},
+    {"kind": "keys", "keys": ["end"], "label": "end at narrow width"},
+    {"kind": "resize", "width": 150, "height": 46, "label": "widen clamps the scroll"},
+    {"kind": "keys", "keys": ["enter"], "label": "submit long line"},
+    {"kind": "text", "text": "abc", "label": "type before quit"},
+    {"kind": "keys", "keys": ["shift+left"], "label": "select one"},
+    {"kind": "clipboard", "fail": "no clipboard tool", "label": "break the clipboard"},
+    {"kind": "keys", "keys": ["ctrl+x"], "label": "cut falls back to the local clipboard"},
+    {"kind": "keys", "keys": ["ctrl+v", "ctrl+v"], "label": "paste the local clipboard twice"},
+    {"kind": "keys", "keys": ["shift+home", "ctrl+v"], "label": "paste over a selection"},
+    {"kind": "keys", "keys": ["ctrl+f", "alt+backspace"], "label": "unbound ctrl+f, alt+backspace"},
+    {"kind": "paste", "text": "first line\nsecond line", "label": "bracketed paste keeps the first line"},
+    {"kind": "keys", "keys": ["shift+home"], "label": "select the pasted line"},
+    {"kind": "paste", "text": "名前", "label": "paste wide over a selection"},
+    {"kind": "keys", "keys": ["home", "shift+left", "shift+right", "shift+right"], "label": "select from the start"},
+    {"kind": "keys", "keys": ["right"], "label": "right collapses to the end"},
+    {"kind": "keys", "keys": ["shift+left"], "label": "select in input"},
+    # Chasm's priority ctrl+c only copies a screen selection; an input selection quits.
+    {"kind": "keys", "keys": ["ctrl+c"], "label": "ctrl+c with an input selection"},
+]
+
 WIDE_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": ["p", " ", "l", "a", "b", "e", "l"], "label": "type ascii"},
@@ -1215,6 +1274,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("palette_60x16", 60, 16, [], SMALL_PALETTE_ACTIONS)),
         asyncio.run(build_and_run_case("toast_150x46", 150, 46, [], TOAST_ACTIONS)),
         asyncio.run(build_and_run_case("wide_150x46", 150, 46, [], WIDE_ACTIONS)),
+        asyncio.run(build_and_run_case("input_150x46", 150, 46, [], INPUT_ACTIONS)),
     ]
     document = {
         "version": 1,

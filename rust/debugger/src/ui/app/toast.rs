@@ -32,7 +32,11 @@ impl App {
         let amount = describe_amount(text);
         match result {
             Ok(tool) => self.notify(format!("copied {amount} to the clipboard ({tool})"), "", "information", 3),
-            Err(error) => self.notify(format!("copied {amount} via the terminal (OSC 52)\n{error}"), "clipboard", "warning", 5),
+            Err(error) => {
+                // `App.copy_to_clipboard` keeps the text for `ctrl+v`.
+                self.local_clipboard = text.to_string();
+                self.notify(format!("copied {amount} via the terminal (OSC 52)\n{error}"), "clipboard", "warning", 5)
+            }
         }
     }
 
