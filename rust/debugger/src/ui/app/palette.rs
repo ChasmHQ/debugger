@@ -34,6 +34,8 @@ pub struct PaletteState {
     pub list_visible: bool,
     no_matches_remaining: Option<f64>,
     input_positioned: bool,
+    /// `get_system_commands` offers Minimize instead of Maximize while maximized.
+    maximized: bool,
 }
 
 fn score(offsets: &[usize]) -> f64 {
@@ -80,8 +82,9 @@ fn fuzzy(query: &str, name: &str) -> Option<(f64, Vec<usize>)> {
 }
 
 impl PaletteState {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(maximized: bool) -> Self {
         let mut state = Self {
+            maximized,
             query: String::new(),
             cursor: 0,
             options: vec![],
@@ -96,9 +99,11 @@ impl PaletteState {
 
     fn search(&mut self) {
         let query = self.query.trim().to_ascii_lowercase();
+        let maximized = self.maximized;
         self.options = COMMANDS
             .iter()
-            .filter_map(|&(text, help)| {
+            .map(|&(text, help)| if maximized && text == "Maximize" { ("Minimize", "Minimize the widget and restore to normal size") } else { (text, help) })
+            .filter_map(|(text, help)| {
                 let (score, matches) = fuzzy(&query, text)?;
                 Some(PaletteOption {
                     text,

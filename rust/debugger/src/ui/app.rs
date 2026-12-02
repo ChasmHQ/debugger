@@ -263,12 +263,20 @@ pub struct PaneState {
     pub body_height: usize,
     pub virtual_width: usize,
     pub virtual_height: usize,
+    /// Hidden by a maximized widget: its size is 0x0, so `Pane.visible_rows` is 1,
+    /// while the scroll limits keep the last container size.
+    pub maximized_away: bool,
 }
 
 impl PaneState {
+    /// `Pane.visible_rows`, as the anchor logic sees it.
+    fn anchor_rows(&self) -> usize {
+        if self.maximized_away { 1 } else { self.visible_rows }
+    }
+
     pub fn anchor_target(&self) -> usize {
         let anchor = self.anchor_line.unwrap_or(0);
-        anchor.saturating_sub(self.visible_rows / 2)
+        anchor.saturating_sub(self.anchor_rows() / 2)
     }
 
     pub fn at_anchor(&self) -> bool {
@@ -276,7 +284,7 @@ impl PaneState {
             None => true,
             Some(line) => {
                 let top = self.scroll_y.max(0.0) as usize;
-                top <= line && line < top + self.visible_rows
+                top <= line && line < top + self.anchor_rows()
             }
         }
     }
@@ -708,6 +716,8 @@ pub struct App {
     pub file_id: i64,
     pub finished: bool,
     pub prompt: Prompt,
+    /// `screen.maximized`: the prompt alone, centred (the palette's Maximize).
+    pub maximized: bool,
     /// Textual's `app.clipboard`: set only when the OSC 52 fallback ran.
     pub local_clipboard: String,
     pub prompt_focused: bool,
@@ -756,6 +766,7 @@ impl App {
             file_id: -1,
             finished: false,
             prompt: Prompt::default(),
+            maximized: false,
             local_clipboard: String::new(),
             prompt_focused: true,
             history: Vec::new(),
@@ -916,7 +927,7 @@ impl App {
 
     /// The prompt's text width: the Input's content region.
     fn prompt_width(&self) -> usize {
-        (self.regions().prompt.width as usize).saturating_sub(6)
+        (self.prompt_rect().width as usize).saturating_sub(6)
     }
 
     /// `_watch_selection` scrolls to the cursor when the selection moved; the scroll
@@ -1052,9 +1063,12 @@ impl App {
         let prelayout = self.prelayout;
         // Before the first layout every pane is 0x0, so its content is rendered at the
         // clamped `inner_width` of 12; the viewport itself lays out at the real size.
+        let maximized = self.maximized;
         let metrics = |id: PaneId| {
             let mut geom = pane_metrics(id, regions.rect(id), show_lowlevel);
-            if prelayout {
+            // A pane hidden behind a maximized widget is 0x0, so it renders at the same
+            // clamped width as before the first layout.
+            if prelayout || maximized {
                 geom.inner_width = 12;
             }
             geom
@@ -1160,7 +1174,13 @@ impl App {
         let lines = content.split_lines();
         let body_width = lines.iter().map(TextContent::cell_length).max().unwrap_or(0);
         let mut pane = std::mem::take(&mut self.panes[index]);
-        if !hidden {
+        if self.maximized && !hidden {
+            // Behind a maximized widget the body still updates; its layout (and so the
+            // virtual size) waits for the view to be restored.
+            pane.lines = lines;
+            pane.body_width = body_width;
+            pane.body_height = pane.lines.len();
+        } else if !hidden {
             // A display:none pane keeps the last laid-out body and virtual size in
             // Textual; only its anchor/scroll state moves while it is hidden.
             pane.lines = lines;
@@ -1172,7 +1192,9 @@ impl App {
                     .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
             );
         }
-        pane.visible_rows = geom.visible_rows;
+        if !self.maximized {
+            pane.visible_rows = geom.visible_rows;
+        }
         if cleared {
             pane.anchor_line = None;
             pane.user_scrolled = false;
@@ -1214,17 +1236,24 @@ impl App {
             .map(TextContent::cell_length)
             .max()
             .unwrap_or(0);
+        let maximized = self.maximized;
         let pane = &mut self.panes[index];
         let anchor = self.log_lines.len().saturating_sub(1);
-        pane.visible_rows = geom.visible_rows;
         pane.lines = Vec::new();
-        pane.body_width = body_width;
-        pane.body_height = self.log_lines.len();
-        pane.virtual_height = pane.body_height.max(geom.content_height);
-        pane.virtual_width = pane.body_width.max(
-            geom.content_width
-                .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
-        );
+        // While another widget is maximized the log keeps its last layout.
+        if maximized {
+            pane.body_width = body_width;
+            pane.body_height = self.log_lines.len();
+        } else {
+            pane.visible_rows = geom.visible_rows;
+            pane.body_width = body_width;
+            pane.body_height = self.log_lines.len();
+            pane.virtual_height = pane.body_height.max(geom.content_height);
+            pane.virtual_width = pane.body_width.max(
+                geom.content_width
+                    .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
+            );
+        }
         pane.anchor_line = if self.log_lines.is_empty() { None } else { Some(anchor) };
         let old_scroll = pane.scroll_y;
         pane.scroll_y = pane.scroll_y.min(pane.max_scroll_y() as f32);
@@ -1242,22 +1271,34 @@ impl App {
             self.log_lines.drain(..remove);
         }
         let index = pane_index(PaneId::Log);
-        let geom = pane_metrics(PaneId::Log, self.regions().rect(PaneId::Log), self.show_lowlevel);
+        let geom = pane_metrics(PaneId::Log, self.pane_region(PaneId::Log), self.show_lowlevel);
         let body_width = self
             .log_lines
             .iter()
             .map(TextContent::cell_length)
             .max()
             .unwrap_or(0);
+        let hidden = geom.rect.width == 0 || geom.rect.height == 0;
+        let maximized = self.maximized;
         let pane = &mut self.panes[index];
-        pane.visible_rows = geom.visible_rows;
-        pane.body_width = body_width;
-        pane.body_height = self.log_lines.len();
-        pane.virtual_height = pane.body_height.max(geom.content_height);
-        pane.virtual_width = pane.body_width.max(
-            geom.content_width
-                .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
-        );
+        if !maximized {
+            pane.visible_rows = geom.visible_rows;
+        }
+        // A hidden log keeps its last laid-out size, as a hidden pane does; behind a
+        // maximized widget the body itself still grows.
+        if maximized {
+            pane.body_width = body_width;
+            pane.body_height = self.log_lines.len();
+        }
+        if !hidden {
+            pane.body_width = body_width;
+            pane.body_height = self.log_lines.len();
+            pane.virtual_height = pane.body_height.max(geom.content_height);
+            pane.virtual_width = pane.body_width.max(
+                geom.content_width
+                    .saturating_sub(usize::from(pane.virtual_height > geom.content_height)),
+            );
+        }
         pane.anchor_line = Some(self.log_lines.len().saturating_sub(1));
         if pane.user_scrolled {
             pane.update_marker(pane_spec(PaneId::Log).anchor_hint);
@@ -1272,7 +1313,7 @@ impl App {
 
     pub fn clear_log(&mut self) {
         self.log_lines.clear();
-        let geom = pane_metrics(PaneId::Log, self.regions().rect(PaneId::Log), self.show_lowlevel);
+        let geom = pane_metrics(PaneId::Log, self.pane_region(PaneId::Log), self.show_lowlevel);
         let index = pane_index(PaneId::Log);
         let pane = &mut self.panes[index];
         pane.anchor_line = None;
@@ -1326,6 +1367,16 @@ impl App {
     // --------------------------------------------------------------- layout
 
     /// Widget rectangles for the current size; hidden low-level panes have zero rects.
+    /// Where the prompt is drawn: its layout slot, or centred alone when maximized.
+    pub fn prompt_rect(&self) -> Rect {
+        let prompt = self.regions().prompt;
+        if !self.maximized {
+            return prompt;
+        }
+        let height = prompt.height.min(self.height as u32);
+        Rect { x: 0, y: (self.height as u32).saturating_sub(height) / 2, width: self.width as u32, height }
+    }
+
     pub fn regions(&self) -> Regions {
         let mut regions = resolve_layout(&LayoutSpec::default(), self.width as u32, self.height as u32);
         if !self.show_lowlevel {
@@ -1350,6 +1401,14 @@ impl App {
         // The Input keeps its scroll, clamped to the new window.
         let prompt_width = self.prompt_width();
         self.prompt.clamp_scroll(prompt_width);
+        // Hidden panes are not laid out until the view is restored.
+        if !self.maximized {
+            self.relayout_panes();
+        }
+    }
+
+    /// Fit every pane's viewport to the current regions.
+    fn relayout_panes(&mut self) {
         let regions = self.regions();
         for id in PANE_ORDER {
             let geom = pane_metrics(id, regions.rect(id), self.show_lowlevel);
@@ -1370,8 +1429,7 @@ impl App {
 
     /// The Input's `cursor_screen_offset` for the current prompt layout.
     pub fn prompt_screen_cursor(&self) -> (u16, u16) {
-        let regions = self.regions();
-        let rect = regions.prompt;
+        let rect = self.prompt_rect();
         let content_x = rect.x + 3;
         let offset = self.prompt.cursor_offset().saturating_sub(self.prompt.scroll_x);
         (
@@ -1483,6 +1541,10 @@ impl App {
                 _ => {}
             }
         }
+        if event.code == KeyCode::Escape && self.maximized {
+            self.set_maximized(false);
+            return;
+        }
         if event.code == KeyCode::Escape {
             // Chasm binds `escape` to an action that does not exist, so Textual's
             // Screen clears the selection and nothing else moves; focus is already
@@ -1525,6 +1587,8 @@ impl App {
                 if command == "Quit" {
                     self.quit_requested = true;
                     self.effects.push(Effect::Quit);
+                } else if command == "Maximize" || command == "Minimize" {
+                    self.set_maximized(command == "Maximize");
                 } else {
                     self.notify(format!("{command} is not available in the native frontend"), "Command palette", "warning", 3);
                 }
@@ -1607,11 +1671,24 @@ impl App {
 
     // ------------------------------------------------------------- palette
 
+    /// `screen.action_maximize` / `action_minimize` on the focused prompt.
+    fn set_maximized(&mut self, maximized: bool) {
+        self.maximized = maximized;
+        let width = self.prompt_width();
+        self.prompt.clamp_scroll(width);
+        for pane in &mut self.panes {
+            pane.maximized_away = maximized;
+        }
+        if !maximized {
+            self.relayout_panes();
+        }
+    }
+
     fn open_palette(&mut self) {
         if self.palette.is_some() {
             return;
         }
-        self.palette = Some(PaletteState::new());
+        self.palette = Some(PaletteState::new(self.maximized));
         self.focus = Focus::PaletteInput;
     }
 
@@ -1790,12 +1867,16 @@ impl App {
         &self.panes[pane_index(id)]
     }
 
+    /// A hidden (maximized-away) pane has an empty region.
     pub fn pane_region(&self, id: PaneId) -> Rect {
+        if self.maximized {
+            return Rect { x: 0, y: 0, width: 0, height: 0 };
+        }
         self.regions().rect(id)
     }
 
     pub fn pane_geometry(&self, id: PaneId) -> PaneGeometry {
-        pane_metrics(id, self.regions().rect(id), self.show_lowlevel)
+        pane_metrics(id, self.pane_region(id), self.show_lowlevel)
     }
 
     pub fn region_rects(&self) -> Regions {

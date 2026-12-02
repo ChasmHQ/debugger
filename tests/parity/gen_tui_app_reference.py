@@ -1168,6 +1168,22 @@ SMALL_PALETTE_ACTIONS: list[dict] = [
     {"kind": "keys", "keys": ["escape"], "label": "close palette"},
 ]
 
+MAXIMIZE_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["super+p", "m", "a", "x"], "label": "query max"},
+    {"kind": "keys", "keys": ["enter"], "label": "maximize the prompt"},
+    {"kind": "keys", "keys": list("p totalDeposits") + ["enter"], "label": "run while maximized"},
+    {"kind": "resize", "width": 80, "height": 24, "label": "resize while maximized"},
+    {"kind": "keys", "keys": ["f7"], "label": "step while maximized"},
+    {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "toast while maximized"},
+    {"kind": "keys", "keys": ["super+p"], "label": "palette offers minimize"},
+    {"kind": "keys", "keys": ["m", "i", "n"], "label": "query min"},
+    {"kind": "keys", "keys": ["enter"], "label": "minimize"},
+    {"kind": "keys", "keys": ["super+p", "m", "a", "x", "enter"], "label": "maximize again"},
+    {"kind": "keys", "keys": ["escape"], "label": "escape minimizes"},
+    {"kind": "keys", "keys": ["escape"], "label": "escape again"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1275,6 +1291,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("toast_150x46", 150, 46, [], TOAST_ACTIONS)),
         asyncio.run(build_and_run_case("wide_150x46", 150, 46, [], WIDE_ACTIONS)),
         asyncio.run(build_and_run_case("input_150x46", 150, 46, [], INPUT_ACTIONS)),
+        asyncio.run(build_and_run_case("maximize_100x30", 100, 30, [], MAXIMIZE_ACTIONS)),
     ]
     document = {
         "version": 1,

@@ -789,6 +789,15 @@ mod palette_render;
 pub fn draw(app: &App, buf: &mut Buffer) {
     buf.reset();
     let regions = app.region_rects();
+    if app.maximized {
+        // `-maximized-view`: only the prompt (and the toast rack) is composited.
+        paint_prompt(app, buf, app.prompt_rect());
+        super::toast::draw(app, buf);
+        if let Some(palette) = &app.palette {
+            palette_render::draw(palette, buf);
+        }
+        return;
+    }
     paint_status(app, buf, regions.status);
     for id in [
         PaneId::Source,
