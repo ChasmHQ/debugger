@@ -755,6 +755,7 @@ pub struct App {
     toasts: Vec<toast::Toast>,
     /// Queued drag anchor, in content coordinates: `(pane index, line, character)`.
     drag_anchor: Option<(usize, usize, usize)>,
+    drag_pointer: Option<(u16, u16)>,
     /// True while `on_mount` refreshes the panes before Textual has laid them out.
     prelayout: bool,
 }
@@ -807,6 +808,7 @@ impl App {
             clock: std::time::Duration::ZERO,
             toasts: Vec::new(),
             drag_anchor: None,
+            drag_pointer: None,
             prelayout: false,
         };
         app.mount(first_event, startup_commands);
@@ -1481,7 +1483,9 @@ impl App {
         }
         let mut pieces = String::new();
         for (index, selection) in &self.selections {
-            let text = self.panes[*index].text();
+            let text = if PANE_ORDER[*index] == PaneId::Log {
+                self.log_lines.iter().map(TextContent::plain).collect::<Vec<_>>().join("\n")
+            } else { self.panes[*index].text() };
             pieces.push_str(&selection.extract(&text));
             pieces.push('\n');
         }
@@ -1747,67 +1751,96 @@ impl App {
     // -------------------------------------------------------------- mouse
 
     pub fn mouse_down(&mut self, x: u16, y: u16) {
-        // A click elsewhere clears the selection; a drag replaces it on mouse up.
-        self.selections.clear();
+        // Textual retains the previous selection until the pointer moves or the click
+        // is released; a mouse down alone does not replace it.
         self.drag_anchor = self.content_offset_at(x, y);
+        self.drag_pointer = Some((x, y));
+    }
+
+    /// Mouse movement updates the highlight without copying it yet.
+    pub fn mouse_move(&mut self, x: u16, y: u16) {
+        self.update_drag(x, y);
     }
 
     pub fn mouse_up(&mut self, x: u16, y: u16) {
-        let Some((pane, start_line, start_char)) = self.drag_anchor.take() else {
+        if self.drag_anchor.is_none() || self.drag_pointer == Some((x, y)) {
+            self.selections.clear();
+            self.drag_anchor = None;
+            self.drag_pointer = None;
+            return;
+        }
+        self.update_drag(x, y);
+        self.drag_anchor = None;
+        self.drag_pointer = None;
+        // Textual copies on selection release, including a release outside the body.
+        self.copy_selection();
+    }
+
+    fn update_drag(&mut self, x: u16, y: u16) {
+        let Some((pane, start_line, start_char)) = self.drag_anchor else {
             return;
         };
         let Some((end_pane, end_line, end_char)) = self.content_offset_at(x, y) else {
             return;
         };
-        if start_line == end_line && start_char == end_char && pane == end_pane {
-            return;
-        }
         if pane == end_pane {
-            let selection = Selection::from_offsets(
-                (start_line, start_char),
-                (end_line, end_char + 1),
-            );
-            self.selections = vec![(pane, selection)];
-        } else {
-            // Cross-widget: the first widget runs to its end, the last starts at zero,
-            // and widgets between are fully selected, as `_watch__select_state` does.
-            let order: Vec<usize> = PANE_ORDER
-                .iter()
-                .map(|id| pane_index(*id))
-                .filter(|index| self.panes[*index].lines.len() > 1 || !self.panes[*index].text().is_empty())
-                .collect();
-            let (Some(first), Some(last)) = (
-                order.iter().position(|index| *index == pane),
-                order.iter().position(|index| *index == end_pane),
-            ) else {
-                return;
+            // `content_offsets` sorts the endpoints before adding one to the end.
+            let (start, end) = if (start_line, start_char) <= (end_line, end_char) {
+                ((start_line, start_char), (end_line, end_char + 1))
+            } else {
+                ((end_line, end_char), (start_line, start_char + 1))
             };
-            let (first, last) = if first <= last { (first, last) } else { (last, first) };
+            self.selections = vec![(pane, Selection::from_offsets(start, end))];
+        } else {
+            let pointer = self.drag_pointer.unwrap_or((x, y));
+            let (first, last, first_content, last_content) = if (pointer.1, pointer.0) <= (y, x) {
+                (pointer, (x, y), (pane, start_line, start_char), (end_pane, end_line, end_char))
+            } else {
+                ((x, y), pointer, (end_pane, end_line, end_char), (pane, start_line, start_char))
+            };
+            // `Shape.selection_bounds`: top row from the start to the right edge,
+            // full-width middle rows, bottom row from the left edge to the end.
+            let regions = self.regions();
+            let group = |index: usize| if index <= pane_index(PaneId::Memory) { 0 } else if index <= pane_index(PaneId::Storage) { 1 } else { 2 };
+            let common = if group(pane) == group(end_pane) {
+                match group(pane) { 0 => regions.left, 1 => regions.right, _ => regions.log }
+            } else if pane != pane_index(PaneId::Log) && end_pane != pane_index(PaneId::Log) {
+                regions.main
+            } else {
+                Rect { x: 0, y: 0, width: self.width as u32, height: self.height as u32 }
+            };
+            let (sx, sy, ex, ey) = (first.0 as u32, first.1 as u32, last.0 as u32, last.1 as u32);
+            let shapes = if sy == ey {
+                vec![Rect { x: sx, y: sy, width: ex.saturating_sub(sx), height: 1 }]
+            } else {
+                vec![
+                    Rect { x: sx, y: sy, width: (common.x + common.width).saturating_sub(sx), height: 1 },
+                    Rect { x: common.x, y: sy + 1, width: common.width, height: ey.saturating_sub(sy + 1) },
+                    Rect { x: common.x, y: ey, width: ex.saturating_sub(common.x), height: 1 },
+                ]
+            };
+            let overlaps = |a: Rect, b: Rect| a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0
+                && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
             let mut selections = Vec::new();
-            for (position, index) in order[first..=last].iter().enumerate() {
-                let selection = if position == 0 {
-                    let (line, character) = if pane == *index {
-                        (start_line, start_char)
-                    } else {
-                        (end_line, end_char)
-                    };
-                    Selection { start: Some((line, character)), end: None }
-                } else if position == last - first {
-                    let (line, character) = if end_pane == *index {
-                        (end_line, end_char + 1)
-                    } else {
-                        (start_line, start_char + 1)
-                    };
-                    Selection { start: None, end: Some((line, character)) }
-                } else {
-                    Selection::ALL
-                };
-                selections.push((*index, selection));
+            for id in PANE_ORDER {
+                let index = pane_index(id);
+                let rect = self.pane_region(id);
+                if !overlaps(rect, common) { continue; }
+                let geom = pane_metrics(id, rect, self.show_lowlevel);
+                let body = Rect { x: geom.content_x, y: geom.content_y, width: geom.content_width as u32, height: geom.content_height as u32 };
+                if index == first_content.0 || index == last_content.0 || shapes.iter().any(|shape| overlaps(*shape, body)) {
+                    let selection = if index == first_content.0 {
+                        Selection { start: Some((first_content.1, first_content.2)), end: None }
+                    } else if index == last_content.0 {
+                        // `_apply_content_selections` uses an exclusive end here (unlike
+                        // the single-widget case).
+                        Selection { start: None, end: Some((last_content.1, last_content.2)) }
+                    } else { Selection::ALL };
+                    selections.push((index, selection));
+                }
             }
             self.selections = selections;
         }
-        // Textual copies on selection (mouse drag release), no key needed.
-        self.copy_selection();
     }
 
     fn content_offset_at(&self, x: u16, y: u16) -> Option<(usize, usize, usize)> {

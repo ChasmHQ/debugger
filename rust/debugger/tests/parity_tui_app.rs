@@ -887,6 +887,12 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
             app.mouse_down(x, y);
             app.mouse_up(x, y);
         }
+        "mouse_down" => app.mouse_down(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
+        "mouse_move" => app.mouse_move(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
+        "mouse_up" => {
+            copy_count = 1;
+            app.mouse_up(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16);
+        }
         "drag" => {
             copy_count = 1;
             app.mouse_down(

@@ -967,6 +967,12 @@ async def build_and_run_case(
                 wheel(app, action["x"], action["y"], action.get("down", True), action.get("count", 1))
             elif kind == "click":
                 await pilot.click(None, (action["x"], action["y"]))
+            elif kind == "mouse_down":
+                await pilot.mouse_down(None, (action["x"], action["y"]))
+            elif kind == "mouse_move":
+                await pilot.hover(None, (action["x"], action["y"]))
+            elif kind == "mouse_up":
+                await pilot.mouse_up(None, (action["x"], action["y"]))
             elif kind == "drag":
                 await pilot.mouse_down(None, (action["x1"], action["y1"]))
                 await pilot.mouse_up(None, (action["x2"], action["y2"]))
@@ -1303,6 +1309,37 @@ SCREENSHOT_ACTIONS: list[dict] = [
     {"kind": "screenshot", "keys": ["super+p", "s", "c", "r", "e", "e", "n", "enter"], "label": "Unicode screenshot"},
 ]
 
+DRAG_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "mouse_down", "x": 3, "y": 2, "label": "start a source selection"},
+    {"kind": "mouse_move", "x": 12, "y": 2, "label": "highlight before release"},
+    {"kind": "mouse_move", "x": 20, "y": 4, "label": "extend the highlight"},
+    {"kind": "mouse_move", "x": 5, "y": 2, "label": "shrink the highlight"},
+    {"kind": "mouse_up", "x": 20, "y": 4, "label": "release and copy"},
+    {"kind": "click", "x": 10, "y": 2, "label": "click clears selection"},
+    {"kind": "mouse_down", "x": 5, "y": 3, "label": "start across widgets"},
+    {"kind": "mouse_move", "x": 40, "y": 21, "label": "extend into the stack"},
+    {"kind": "mouse_up", "x": 40, "y": 21, "label": "copy across widgets"},
+    {"kind": "mouse_down", "x": 40, "y": 21, "label": "start backwards"},
+    {"kind": "mouse_move", "x": 5, "y": 3, "label": "highlight backwards across widgets"},
+    {"kind": "mouse_up", "x": 5, "y": 3, "label": "copy backwards"},
+    {"kind": "advance", "seconds": 4, "label": "copy toasts expire"},
+    {"kind": "mouse_down", "x": 20, "y": 4, "label": "start backwards in source"},
+    {"kind": "mouse_move", "x": 5, "y": 2, "label": "backwards source highlight"},
+    {"kind": "mouse_up", "x": 5, "y": 2, "label": "copy backwards source"},
+    {"kind": "mouse_down", "x": 3, "y": 2, "label": "start another selection"},
+    {"kind": "mouse_move", "x": 12, "y": 2, "label": "extend on one line"},
+    {"kind": "mouse_move", "x": 3, "y": 2, "label": "move back to the anchor"},
+    {"kind": "mouse_up", "x": 3, "y": 2, "label": "release at the anchor"},
+    {"kind": "mouse_down", "x": 5, "y": 3, "label": "start across columns"},
+    {"kind": "mouse_move", "x": 110, "y": 12, "label": "extend into variables"},
+    {"kind": "mouse_up", "x": 110, "y": 12, "label": "copy across columns"},
+    {"kind": "advance", "seconds": 4, "label": "column copy toasts expire"},
+    {"kind": "mouse_down", "x": 5, "y": 3, "label": "start towards the log"},
+    {"kind": "mouse_move", "x": 20, "y": 33, "label": "extend into the log"},
+    {"kind": "mouse_up", "x": 20, "y": 33, "label": "copy into the log"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1414,6 +1451,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("keys_150x46", 150, 46, [], KEYS_ACTIONS)),
         asyncio.run(build_and_run_case("theme_100x30", 100, 30, [], THEME_ACTIONS)),
         asyncio.run(build_and_run_case("screenshot_60x20", 60, 20, [], SCREENSHOT_ACTIONS)),
+        asyncio.run(build_and_run_case("drag_150x46", 150, 46, [], DRAG_ACTIONS)),
     ]
     document = {
         "version": 1,

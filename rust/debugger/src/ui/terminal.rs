@@ -234,6 +234,9 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                     MouseEventKind::Up(MouseButton::Left) => {
                         app.mouse_up(mouse.column, mouse.row)
                     }
+                    MouseEventKind::Drag(MouseButton::Left) => {
+                        app.mouse_move(mouse.column, mouse.row)
+                    }
                     _ => {}
                 },
                 _ => {}
