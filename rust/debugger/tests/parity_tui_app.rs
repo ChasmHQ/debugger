@@ -842,6 +842,17 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
                 clipboard.drain_effects(app);
             }
         }
+        "screenshot" => {
+            let directory = app.screenshot_dir.clone();
+            if action["fail"].as_bool().unwrap_or(false) {
+                app.screenshot_dir = directory.as_ref().map(|path| path.join("missing"));
+            }
+            for key in action["keys"].as_array().expect("screenshot keys") {
+                app.handle_key(parse_key(key.as_str().unwrap()));
+                clipboard.drain_effects(app);
+            }
+            app.screenshot_dir = directory;
+        }
         "text" => {
             for ch in action["text"].as_str().expect("text").chars() {
                 app.handle_key(KeyEvent::new(KeyCode::Char(ch)));
@@ -897,6 +908,24 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
     assert_eq!(std::mem::take(&mut clipboard.copies), expected, "{}: clipboard writes", step["label"]);
 }
 
+/// Compare the exported image, not Textual's private segment boundaries / Adler ID.
+fn compare_screenshots(app: &App, step: &Value) {
+    let Some(shots) = step["state"]["screenshots"].as_array() else { return };
+    if shots.is_empty() {
+        return;
+    }
+    let root = chasm_debugger::foundry::absolute(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path());
+    let python = if cfg!(windows) { root.join(".venv/Scripts/python.exe") } else { root.join(".venv/bin/python") };
+    for shot in shots {
+        let path = app.screenshot_dir.as_ref().expect("screenshot output directory").join(shot["name"].as_str().unwrap());
+        let actual = std::fs::read_to_string(path).expect("native screenshot exists").replace("\r\n", "\n");
+        let request = root.join("target/screenshot-compare.json");
+        std::fs::write(&request, serde_json::to_vec(&serde_json::json!({"actual": actual, "expected": shot["svg"]})).unwrap()).unwrap();
+        let output = std::process::Command::new(&python).arg(root.join("tests/parity/compare_svg.py")).arg(request).current_dir(&root).output().expect("compare SVGs");
+        assert!(output.status.success(), "{}: SVG differs:\n{}", step["label"], String::from_utf8_lossy(&output.stderr));
+    }
+}
+
 mod parity_tui_app_screens_and_state {
     use super::*;
 
@@ -943,6 +972,19 @@ mod parity_tui_app_screens_and_state {
             width,
             height,
         );
+        if name.starts_with("screenshot_") {
+            let root = chasm_debugger::foundry::absolute(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path());
+            let path = root.join("target/tui-screenshots");
+            std::fs::create_dir_all(&path).unwrap();
+            let output = path.join("Chasm_2026-01-02T03_04_05_678901.svg");
+            if output.exists() {
+                let previous = std::fs::read_to_string(&output).unwrap();
+                assert!(previous.starts_with("<svg class=\"rich-terminal\""), "unexpected screenshot fixture");
+                std::fs::remove_file(output).unwrap();
+            }
+            app.screenshot_dir = Some(path);
+            app.screenshot_time = Some("2026-01-02T03:04:05.678901".to_string());
+        }
         app.execute_effects();
         assert!(
             app.take_effects().is_empty(),
@@ -979,6 +1021,7 @@ mod parity_tui_app_screens_and_state {
                 "{name} step {index}: terminal cursor position"
             );
             compare_state(&name, index, &app, step);
+            compare_screenshots(&app, step);
             compared_cells += (app.width as usize) * (app.height as usize);
         }
 

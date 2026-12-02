@@ -705,6 +705,7 @@ pub enum Focus {
 }
 
 mod palette;
+pub mod screenshot;
 pub use palette::{PaletteKind, PaletteOption, PaletteState};
 
 /// The fullscreen app state.
@@ -731,6 +732,9 @@ pub struct App {
     pub keys_scrollbar: usize,
     /// Textual's `app.clipboard`: set only when the OSC 52 fallback ran.
     pub local_clipboard: String,
+    /// Optional output location and clock supplied by the screenshot harness.
+    pub screenshot_dir: Option<std::path::PathBuf>,
+    pub screenshot_time: Option<String>,
     pub prompt_focused: bool,
     pub history: Vec<String>,
     pub history_pos: usize,
@@ -783,6 +787,8 @@ impl App {
             keys_scroll: 0,
             keys_scrollbar: 0,
             local_clipboard: String::new(),
+            screenshot_dir: None,
+            screenshot_time: None,
             prompt_focused: true,
             history: Vec::new(),
             history_pos: 0,
@@ -1627,6 +1633,8 @@ impl App {
                     // `search_themes`: a second palette listing the themes.
                     self.palette = Some(PaletteState::themes());
                     self.focus = Focus::PaletteInput;
+                } else if command == "Screenshot" {
+                    self.deliver_screenshot();
                 } else if palette_kind == PaletteKind::Themes {
                     self.theme = crate::ui::theme::theme_colors(command);
                 } else {

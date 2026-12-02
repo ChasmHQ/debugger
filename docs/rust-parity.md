@@ -48,7 +48,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `cheats.json` | 367 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format (48 typed arguments as `_cheat_arg` builds them: evaluated arrays, `bytes`/`bytesN`, void calls, out-of-range ints, notes), and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
-| `tui_app.json` | 8 cases, 119 steps of the fullscreen app at 150x46 and 230x46, a 150→100→230→60 resize session, the `-x` queue, the command palette at 150x46 and 60x16 (fuzzy search, highlight movement, the no-matches row, Enter-to-run) and toasts (notices, stacking, expiry on a pinned clock, a failing clipboard): every styled cell with no exclusion, the cursor (the palette's own while it is open), focus, prompt/history, pane scroll/anchor/subtitle, selection, palette and toast state, the clock and the exit request (886k cells) | `tests/parity/gen_tui_app_reference.py` |
+| `tui_app.json` | 14 cases, 237 steps, 1,472,540 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel, ANSI theme switching, and screenshot success/failure/Unicode. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
@@ -300,10 +300,17 @@ bound on this pass:
 
 - **`json_value` bytes:** the driver builds `0x…` strings itself (memory, calldata, logs),
   which the worker gate compares byte for byte; `json_value` never sees raw bytes.
-- **TUI, palette actions:** the palette lists Textual's five system commands and its
-  search, highlight and Enter are exact. Only *Quit* has a native action; Theme, Keys,
-  Maximize and Screenshot close the palette and raise a warning toast instead of a
-  Textual screen (the recorded corpus runs Quit).
+- **TUI, themes:** Theme opens the 21-name Textual picker. `ansi-dark` and
+  `ansi-light` apply their border, cursor, selection, scrollbar and toast roles and
+  are gated. The other 19 true-colour themes still fall back to ANSI chrome; selecting
+  them is **not** 1:1. They need semantic theme colours, inherited backgrounds and
+  Textual's dim/blend rules, not a global remapping of ANSI indices.
+- **TUI, screenshots:** Screenshot writes an SVG locally with Rich's export geometry,
+  CSS and window chrome; success/failure toasts are gated. The image gate compares
+  glyph positions/styles, cell backgrounds, clips, fonts and chrome, without fetching
+  fonts or rasterizing. XML is not byte-identical: native runs are joined by cell
+  style, and its generated ID does not hash Textual's private `Segment.meta` repr.
+  Native delivery is synchronous rather than Textual's 0.1 s timer plus save thread.
 - **TUI, first paint:** Textual anchors the panes in `on_mount`, before the first
   layout, so each pane renders at the clamped 12-column width and scrolls the anchor
   row to the top, which reads as a user scroll. The port reproduces that first frame
@@ -311,12 +318,14 @@ bound on this pass:
 - **TUI, worker model:** the terminal driver runs commands synchronously. It draws
   `running ...` before a blocking command, but the Textual worker keeps repainting
   during `continue`; state at command boundaries is identical.
-- **TUI, input and mouse:** long-value horizontal scrolling, cut/paste, input-internal
-  selection, exact word-motion regex edges, live drag highlight, scrollbar track clicks
-  and cross-widget selection are not implemented (scripted keys, wheel and a
-  release-time drag highlight are gated).
-- **TUI, character width:** the compositor assumes one-cell characters; wide CJK/emoji
-  content would misalign (the gated corpus is single-cell).
+- **TUI, input and mouse:** prompt selection, horizontal scrolling, word motion,
+  cut, local clipboard paste and bracketed paste are gated. Live drag highlight and
+  scrollbar track clicks still need the event-loop port. Cross-widget selection has
+  code but is not yet covered by a differential case. Palette input still has its
+  older scalar editing path rather than all prompt selection/paste semantics.
+- **TUI, character width:** CJK, emoji and combining marks in the log, prompt and
+  toasts are gated. The width table is an approximation, not Rich's full Unicode
+  table; complex emoji sequences and marks across styled runs are not fully pinned.
 - **TUI, cursor:** Textual's `app.cursor_position` is stale until the input value
   changes, so the gate compares `prompt.cursor_screen_offset`; both values are recorded.
 - **TUI, real terminal:** `tests/parity/smoke_conpty.py` runs `chasm-native run` for a
@@ -361,10 +370,9 @@ bound on this pass:
   later transaction is paused.
 - **Commands, copies:** `commands/values::plain` does not expand Rich `:emoji:` codes; no
   command output contains one.
-- **Commands, decode limits:** `decode::StorageDecoder` is exact for the Bank layout
-  (packed uints/address/bool/bytesN/string/dynamic arrays/structs); `intN` outside
-  ±2**127 renders incorrectly, and `decode_calldata` falls back to "signature with no
-  arguments" for tuples and nested dynamic arrays that Python decodes.
+- **Commands, decode coverage:** `abi.json` covers strict nested calldata decoding,
+  and storage `intN` is tested beyond 128 bits. The remaining storage-layout surface
+  outside the synthetic Bank fixtures has not been exhaustively compared.
 
 ## Verification gates
 

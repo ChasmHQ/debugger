@@ -867,6 +867,7 @@ name = "chasm-revm-debugger"
 version = "0.1.0"
 dependencies = [
  "chasm-revm-core",
+ "chrono",
  "crossterm",
  "flate2",
  "hmac",
@@ -879,6 +880,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "toml",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

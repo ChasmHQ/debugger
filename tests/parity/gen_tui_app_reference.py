@@ -238,6 +238,25 @@ CLIPBOARD = FakeClipboard()
 chasm_clipboard.copy = CLIPBOARD.copy  # type: ignore[assignment]
 
 
+# Screenshots: a fixed timestamp and a scratch directory, so the SVG path and the toast
+# naming it are reproducible. The native gate supplies the same values to App.
+import textual.app as _textual_app  # noqa: E402
+
+SCREENSHOT_DIR = ROOT / "target" / "tui-screenshots"
+SCREENSHOT_TIME = "2026-01-02T03:04:05.678901"
+
+
+def _fixed_filename(prefix: str, suffix: str, datetime_format: str | None = None) -> str:
+    stem = f"{prefix} {SCREENSHOT_TIME}"
+    for reserved in ' <>:"/\\|?*.':
+        stem = stem.replace(reserved, "_")
+    return stem + suffix
+
+
+_textual_app.generate_datetime_filename = _fixed_filename
+_textual_app.user_downloads_path = lambda: SCREENSHOT_DIR
+
+
 # ==================================================================
 # synthetic VM
 # ==================================================================
@@ -668,6 +687,25 @@ async def settle(app, pilot) -> None:
             break
     await app.workers.wait_for_complete()
     await pilot.pause()
+    # KeyPanel recomposes asynchronously after focus changes, outside the VM workers.
+    # Do not capture its transient empty body while its BindingsTable is being mounted.
+    panels = [panel for screen in app.screen_stack for panel in screen.query("KeyPanel")]
+    if panels:
+        previous = None
+        stable = 0
+        for _ in range(100):
+            await pilot.pause()
+            ready = all(
+                len(tables := list(panel.query("BindingsTable"))) == 1 and tables[0].region.width > 0
+                for panel in panels if panel.is_attached
+            )
+            current = record_screen(app)
+            stable = stable + 1 if ready and current == previous else 0
+            if stable >= 2:
+                break
+            previous = current
+        else:
+            raise AssertionError("KeyPanel did not finish recomposing")
 
 
 def wheel(app: Any, x: int, y: int, down: bool, count: int) -> None:
@@ -791,6 +829,10 @@ def state(app) -> dict:
             "scroll_x": round(prompt.scroll_offset.x, 3),
         },
         "local_clipboard": app.clipboard,
+        "screenshots": [
+            {"name": path.name, "svg": path.read_text(encoding="utf-8")}
+            for path in sorted(SCREENSHOT_DIR.glob("*.svg"))
+        ],
         "history": list(app._input_history),
         "history_pos": app._history_pos,
         "last_command": app._last_command,
@@ -827,6 +869,10 @@ async def build_and_run_case(
     startup_commands: list[str] | None,
     actions: list[dict],
 ) -> dict:
+    import shutil
+
+    shutil.rmtree(SCREENSHOT_DIR, ignore_errors=True)
+    SCREENSHOT_DIR.mkdir(parents=True)
     session = FakeSession()
     session.last_snapshot = frame_snapshot(0)
     FRAME_INDEX.clear()
@@ -887,6 +933,7 @@ async def build_and_run_case(
     CLOCK.now = 1_000_000.0
     CLIPBOARD.fail = None
     CLIPBOARD.tool = "pbcopy"
+    _textual_app.user_downloads_path = lambda: SCREENSHOT_DIR
     async with app.run_test(size=(width, height), notifications=True) as pilot:
         prompt = app.query_one("#prompt")
         prompt.cursor_blink = False
@@ -898,6 +945,20 @@ async def build_and_run_case(
                 for key in action["keys"]:
                     await pilot.press(key)
                     await pin_palette_blink(app, pilot)
+            elif kind == "screenshot":
+                before = sum(toast.title == "Screenshot" for toast in app._notifications)
+                destination = SCREENSHOT_DIR / "missing" if action.get("fail") else SCREENSHOT_DIR
+                _textual_app.user_downloads_path = lambda: destination
+                for key in action["keys"]:
+                    await pilot.press(key)
+                # Await delivery's notification, not a fixed delay after the 0.1 s timer.
+                for _ in range(300):
+                    if sum(toast.title == "Screenshot" for toast in app._notifications) > before:
+                        break
+                    await pilot.pause(0.01)
+                else:
+                    raise AssertionError("screenshot delivery did not complete")
+                _textual_app.user_downloads_path = lambda: SCREENSHOT_DIR
             elif kind == "text":
                 await pilot.press(*action["text"])
             elif kind == "resize":
@@ -1227,6 +1288,21 @@ THEME_ACTIONS: list[dict] = [
     {"kind": "keys", "keys": ["a", "n", "s", "i", "-", "d", "enter"], "label": "back to ansi-dark"},
 ]
 
+SCREENSHOT_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["f7", "a", "b"], "label": "step and type"},
+    {"kind": "keys", "keys": ["super+p", "s", "c", "r", "e", "e", "n"], "label": "query screen"},
+    {"kind": "screenshot", "keys": ["enter"], "label": "take a screenshot"},
+    {"kind": "advance", "seconds": 0.2, "label": "screenshot saved"},
+    {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e", "enter", "a", "n", "s", "i", "-", "l", "enter"], "label": "switch to ansi-light"},
+    {"kind": "screenshot", "keys": ["super+p", "s", "c", "r", "e", "e", "n", "enter"], "label": "a second screenshot"},
+    {"kind": "advance", "seconds": 0.2, "label": "second screenshot saved"},
+    {"kind": "screenshot", "keys": ["super+p", "s", "c", "r", "e", "e", "n", "enter"], "fail": True, "label": "screenshot delivery fails"},
+    {"kind": "advance", "seconds": 6, "label": "screenshot toasts expire"},
+    {"kind": "paste", "text": "名前🙂é <&", "label": "Unicode and XML characters"},
+    {"kind": "screenshot", "keys": ["super+p", "s", "c", "r", "e", "e", "n", "enter"], "label": "Unicode screenshot"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1337,6 +1413,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("maximize_100x30", 100, 30, [], MAXIMIZE_ACTIONS)),
         asyncio.run(build_and_run_case("keys_150x46", 150, 46, [], KEYS_ACTIONS)),
         asyncio.run(build_and_run_case("theme_100x30", 100, 30, [], THEME_ACTIONS)),
+        asyncio.run(build_and_run_case("screenshot_60x20", 60, 20, [], SCREENSHOT_ACTIONS)),
     ]
     document = {
         "version": 1,

@@ -6,6 +6,14 @@ use super::{App, render};
 use crate::commands::values::describe_amount;
 use crate::ui::{layout::TextContent, panes, theme::Style};
 
+/// A notification's layout region, before clipping it to the screen.
+pub struct ToastRegion {
+    pub x: u16,
+    pub y: i32,
+    pub width: u16,
+    pub height: u32,
+}
+
 pub struct Toast {
     pub message: String,
     pub title: String,
@@ -51,7 +59,8 @@ impl App {
         let mut layout = Vec::new();
         for toast in self.toasts.iter().rev() {
             if bottom <= 0 || width == 0 { break; }
-            let content = panes::render_log(&[&toast.message]);
+            let message = toast.message.replace("$text-success", "ansi_green");
+            let content = panes::render_log(&[&message]);
             let lines = render::wrap_content(&content, width.saturating_sub(3) as usize);
             let top = bottom - lines.len() as i32 - i32::from(!toast.title.is_empty()) - 2;
             let y = top.max(0);
@@ -63,8 +72,10 @@ impl App {
         layout
     }
 
-    pub fn toast_regions(&self) -> Vec<(&Toast, Rect)> {
-        self.toast_layout().into_iter().map(|(toast, rect, _, _)| (toast, rect)).collect()
+    pub fn toast_regions(&self) -> Vec<(&Toast, ToastRegion)> {
+        self.toast_layout().into_iter().map(|(toast, rect, top, _)| {
+            (toast, ToastRegion { x: rect.x, y: top, width: rect.width, height: (i32::from(rect.bottom()) - top) as u32 })
+        }).collect()
     }
 }
 
@@ -72,7 +83,7 @@ pub(super) fn draw(app: &App, buf: &mut Buffer) {
     let theme = app.theme;
     let base = Style { bg: Some(theme.ansi_background), ..Style::new() };
     for (toast, rect, top, lines) in app.toast_layout() {
-        let accent = Style { fg: Some(if toast.severity == "warning" { theme.warning } else { theme.success }), ..base.clone() };
+        let accent = Style { fg: Some(if toast.severity == "warning" { theme.warning } else if toast.severity == "error" { crate::ui::theme::Color::Ansi(1) } else { theme.success }), ..base.clone() };
         for y in rect.y..rect.bottom() {
             for x in rect.x..rect.right() {
                 let (ch, style) = if x == rect.x { ('▌', &accent) } else { (' ', &base) };
