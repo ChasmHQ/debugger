@@ -161,29 +161,56 @@ pub(super) fn paint_line(
     base: &Style,
     selection: Option<(usize, usize)>,
 ) -> usize {
-    let count = line.len().min(width);
-    for (index, ch) in line.chars().iter().enumerate().take(count) {
+    // Each character takes its cell width: a wide glyph covers two columns (the second
+    // left blank, as a terminal draws it) and a zero-width mark joins the glyph before.
+    let mut column = 0usize;
+    let mut last: Option<i32> = None;
+    for (index, ch) in line.chars().iter().enumerate() {
+        let cells = char_cell_width(*ch);
+        if cells == 0 {
+            if let Some(at) = last {
+                append_mark(buf, at, y, *ch);
+            }
+            continue;
+        }
+        if column + cells > width {
+            break;
+        }
         let mut style = style_at(line, index, base);
         if let Some((start, end)) = selection {
             if index >= start && index < end {
                 style = layer(&style, &selection_style());
             }
         }
-        put(buf, x + index as i32, y, *ch, &style);
+        let at = x + column as i32;
+        put(buf, at, y, *ch, &style);
+        for extra in 1..cells {
+            put(buf, at + extra as i32, y, ' ', &style);
+        }
+        last = Some(at);
+        column += cells;
     }
-    count
+    column
+}
+
+/// Add a combining mark to the glyph already in a cell.
+fn append_mark(buf: &mut Buffer, x: i32, y: i32, mark: char) {
+    let area = buf.area;
+    if x < area.x as i32 || y < area.y as i32 || x >= area.x as i32 + area.width as i32 || y >= area.y as i32 + area.height as i32 {
+        return;
+    }
+    let cell = &mut buf[(x as u16, y as u16)];
+    let symbol = format!("{}{mark}", cell.symbol());
+    cell.set_symbol(&symbol);
 }
 
 // ==================================================================
 // content helpers
 // ==================================================================
 
+/// Rich's `cell_len` for one character.
 fn char_cell_width(ch: char) -> usize {
-    // Box drawing, the ellipsis and the Input's tall-border glyphs are all one cell;
-    // the app's own text is ASCII. Wide-character source files would need the full
-    // table, but the recorded corpus has none.
-    let _ = ch;
-    1
+    crate::ui::layout::character_width(ch)
 }
 
 pub fn content_cell_length(chars: &[char]) -> usize {
@@ -707,27 +734,34 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
     } else {
         let value: Vec<char> = app.prompt.value().chars().collect();
         let cursor = app.prompt.cursor();
-        for (index, ch) in value.iter().enumerate().take(content_width) {
+        let cursor_style = Style {
+            fg: Some(Color::Ansi(0)),
+            bg: Some(Color::Ansi(7)),
+            ..Style::new()
+        };
+        let mut column = 0usize;
+        for (index, ch) in value.iter().enumerate() {
+            let cells = char_cell_width(*ch);
+            if column + cells > content_width {
+                break;
+            }
             let mut style = base.clone();
             if app.prompt_focused && app.cursor_visible && index == cursor {
-                style = layer(
-                    &style,
-                    &Style {
-                        fg: Some(Color::Ansi(0)),
-                        bg: Some(Color::Ansi(7)),
-                        ..Style::new()
-                    },
-                );
+                style = layer(&style, &cursor_style);
             }
-            put(buf, content_x as i32 + index as i32, content_y as i32, *ch, &style);
+            let at = content_x as i32 + column as i32;
+            if cells == 0 {
+                append_mark(buf, at - 1, content_y as i32, *ch);
+                continue;
+            }
+            put(buf, at, content_y as i32, *ch, &style);
+            for extra in 1..cells {
+                put(buf, at + extra as i32, content_y as i32, ' ', &style);
+            }
+            column += cells;
         }
-        if app.prompt_focused && app.cursor_visible && cursor == value.len() && cursor < content_width {
-            let style = Style {
-                fg: Some(Color::Ansi(0)),
-                bg: Some(Color::Ansi(7)),
-                ..Style::new()
-            };
-            put(buf, content_x as i32 + cursor as i32, content_y as i32, ' ', &style);
+        if app.prompt_focused && app.cursor_visible && cursor == value.len() && column < content_width {
+            put(buf, content_x as i32 + column as i32, content_y as i32, ' ', &cursor_style);
         }
     }
 }

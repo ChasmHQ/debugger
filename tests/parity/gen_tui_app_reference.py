@@ -635,6 +635,10 @@ class FakeCommands:
                     "[dim]0[/dim] feeBps = 25",
                 ]
             )
+        elif line == "p label":
+            # Wide (CJK, emoji) and zero-width (combining) cells in the log.
+            result.lines.append("$2 = \"名前 🙂 cafe\u0301 ok\"")
+            result.notice = "label 名前🙂 copied"
         elif line == "p balances[who]":
             result.lines.append("2000000000000000000")
         elif line == "copy p owner":
@@ -1175,6 +1179,18 @@ TOAST_ACTIONS: list[dict] = [
     {"kind": "advance", "seconds": 10, "label": "all expired"},
 ]
 
+WIDE_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["p", " ", "l", "a", "b", "e", "l"], "label": "type ascii"},
+    {"kind": "keys", "keys": ["enter"], "label": "wide output and toast"},
+    # `pilot.press` maps 🙂 to a named key that inserts nothing, so only CJK is typed.
+    {"kind": "text", "text": "名前x", "label": "type wide"},
+    {"kind": "keys", "keys": ["left", "left"], "label": "cursor over wide"},
+    {"kind": "keys", "keys": ["backspace"], "label": "delete wide"},
+    {"kind": "keys", "keys": ["enter"], "label": "wide error line"},
+    {"kind": "resize", "width": 60, "height": 20, "label": "narrow with wide text"},
+]
+
 STARTUP_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "after startup queue"},
 ]
@@ -1198,6 +1214,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("palette_150x46", 150, 46, [], PALETTE_ACTIONS)),
         asyncio.run(build_and_run_case("palette_60x16", 60, 16, [], SMALL_PALETTE_ACTIONS)),
         asyncio.run(build_and_run_case("toast_150x46", 150, 46, [], TOAST_ACTIONS)),
+        asyncio.run(build_and_run_case("wide_150x46", 150, 46, [], WIDE_ACTIONS)),
     ]
     document = {
         "version": 1,

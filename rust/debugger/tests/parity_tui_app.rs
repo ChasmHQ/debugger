@@ -503,7 +503,8 @@ fn cell_style_key(cell: &ratatui::buffer::Cell) -> String {
 }
 
 struct ExpectedCell {
-    symbol: char,
+    /// One grapheme: a base character plus any zero-width marks that follow it.
+    symbol: String,
     style: String,
     glyph_x: usize,
 }
@@ -530,18 +531,23 @@ fn expected_cells(step: &Value) -> (Vec<Vec<ExpectedCell>>, usize, usize) {
                         text.len()
                     )
                 });
-                let glyph_x = cells.len();
                 let mut utf8 = [0; 4];
                 let columns = ratatui::text::Span::raw(&*ch.encode_utf8(&mut utf8)).width();
-                assert!(columns > 0, "unexpected zero-width oracle glyph {ch:?}");
+                offset += 1;
+                if columns == 0 {
+                    // A combining mark joins the glyph before it, as a terminal draws it.
+                    let glyph_x = cells.last().map(|cell: &ExpectedCell| cell.glyph_x).expect("zero-width glyph at row start");
+                    cells[glyph_x].symbol.push(ch);
+                    continue;
+                }
+                let glyph_x = cells.len();
                 for column in 0..columns {
                     cells.push(ExpectedCell {
-                        symbol: if column == 0 { ch } else { ' ' },
+                        symbol: if column == 0 { ch.to_string() } else { " ".to_string() },
                         style: style.clone(),
                         glyph_x,
                     });
                 }
-                offset += 1;
             }
         }
         assert_eq!(offset, text.len(), "runs do not cover the recorded row text");
@@ -566,12 +572,12 @@ fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) 
     for (y, row) in expected.iter().enumerate() {
         assert_eq!(row.len(), width, "{name} step {step_index}: oracle row {y} width");
         for (x, expected_cell) in row.iter().enumerate() {
-            let expected_char = expected_cell.symbol;
+            let expected_char = &expected_cell.symbol;
             let expected_style = &expected_cell.style;
             let actual_char = buffer[(x as u16, y as u16)].symbol();
             // A terminal paints both columns of a wide glyph with its leading cell's style.
             let actual_style = cell_style_key(&buffer[(expected_cell.glyph_x as u16, y as u16)]);
-            let same = actual_char == expected_char.to_string() && &actual_style == expected_style;
+            let same = actual_char == expected_char.as_str() && &actual_style == expected_style;
             if same {
                 continue;
             }

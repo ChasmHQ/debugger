@@ -1608,13 +1608,9 @@ impl App {
 
 }
 
+/// Rich's `cell_len` for one character.
 fn char_width(ch: char) -> usize {
-    // The app's content is ASCII; box drawing and the ellipsis are one cell.
-    if ch.is_ascii() || ch == '…' || matches!(ch, '╭'..='╯' | '▊' | '▎' | '▔' | '▁') {
-        1
-    } else {
-        1
-    }
+    crate::ui::layout::character_width(ch)
 }
 
 /// `escape_markup` from `tui/app.py`: brackets inside echoed text are escaped.

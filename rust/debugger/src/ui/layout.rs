@@ -50,7 +50,7 @@ pub struct TextContent {
 /// The frontend only needs this for padding and ellipsising; combining marks and the
 /// East Asian wide/emoji ranges are the load-bearing part. This table approximates
 /// Unicode's East Asian Width property the same way `rich._cell_widths` does.
-fn character_width(ch: char) -> usize {
+pub fn character_width(ch: char) -> usize {
     let code = ch as u32;
     if code == 0 || code < 32 || (0x7F..0xA0).contains(&code) {
         return 0;
