@@ -44,8 +44,8 @@ fn dispatch(parsed: &Parsed) -> i32 {
 
 /// `cmd_compile`: compile a directory or file and report what was found.
 ///
-/// The native build never installs a library and never writes the build cache or the
-/// forge-shaped artifacts: it behaves as `--no-install --no-cache` whatever was passed.
+/// The native build never installs a library (it behaves as `--no-install`); the build
+/// cache and the forge-shaped artifacts follow `--no-cache`/`--force` as in Python.
 pub fn cmd_compile(parsed: &Parsed) -> i32 {
     use crate::rich::print;
     let argument = parsed.positionals.first().cloned().unwrap_or_default();
@@ -60,7 +60,7 @@ pub fn cmd_compile(parsed: &Parsed) -> i32 {
     let source_dirs = (target.is_dir() && base != root).then(|| vec![base.clone()]);
     let target_file = (!target.is_dir()).then_some(target.as_path());
     let solc = parsed.value("solc").map(String::as_str);
-    let project = match crate::foundry::compile_foundry_project(&root, target_file, source_dirs.as_deref(), solc, false) {
+    let project = match crate::foundry::compile_foundry_project(&root, target_file, source_dirs.as_deref(), solc, false, cache_mode(parsed), &mut print_notice) {
         Ok(project) => project,
         Err(error) => {
             print(&format!("[bold red]compile failed:[/bold red] {}", error.message));
@@ -87,6 +87,16 @@ pub fn cmd_compile(parsed: &Parsed) -> i32 {
     }
     let _ = sources;
     0
+}
+
+/// `use_cache=not args.no_cache, force=args.force`.
+fn cache_mode(parsed: &Parsed) -> crate::foundry::CacheMode {
+    crate::foundry::CacheMode { use_cache: !parsed.flag("no_cache"), force: parsed.flag("force") }
+}
+
+/// `on_notice=lambda msg: console.print(f"[dim]{msg}[/dim]", highlight=False)`.
+fn print_notice(message: &str) {
+    crate::rich::print(&format!("[dim]{message}[/dim]"));
 }
 
 /// Python's `len(text.splitlines())`.
@@ -184,7 +194,7 @@ fn run_foundry(parsed: &Parsed, script: &str) -> i32 {
     print(&format!("[dim]{kind} at {}; compiling ...[/dim]", prepared.root.display()));
     let solc = parsed.value("solc").map(String::as_str);
     let target = crate::foundry::absolute(std::path::Path::new(script));
-    let project = match crate::foundry::compile_foundry_project(&prepared.root, Some(&target), None, solc, false) {
+    let project = match crate::foundry::compile_foundry_project(&prepared.root, Some(&target), None, solc, false, cache_mode(parsed), &mut print_notice) {
         Ok(project) => project,
         Err(error) => {
             print(&format!("[bold red]compile failed:[/bold red] {}", error.message));

@@ -16,9 +16,11 @@ fn mcp_answers_what_python_answers() {
     let mut failures = Vec::new();
     for case in cases {
         let name = case["name"].as_str().unwrap();
+        // The reference ran with CHASM_NO_CACHE=1, which keeps the fixture clean.
         let mut child = Command::new(env!("CARGO_BIN_EXE_chasm-native-mcp"))
             .current_dir(&root)
             .env_remove("CHASM_SOLC")
+            .env("CHASM_NO_CACHE", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

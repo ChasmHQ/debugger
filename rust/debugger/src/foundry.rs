@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::artifact::{Project, SourceFile};
-use crate::compile::solc::{CompileError, DEFAULT_SOLC_VERSION, compile_standard, default_output_selection};
+use crate::compile::solc::{CompileError, DEFAULT_SOLC_VERSION, default_output_selection};
 
 const SKIP_DIRS: [&str; 6] = [".git", "node_modules", "out", "cache", "broadcast", ".venv"];
 
@@ -311,15 +311,19 @@ pub struct Closure {
     pub extra: BTreeMap<String, String>,
     /// Import path -> the importing key, in first-seen order.
     pub unresolved: Vec<(String, String)>,
+    /// Source key -> the keys it imports (resolved ones only).
+    pub edges: BTreeMap<String, Vec<String>>,
 }
 
 /// `libs.import_closure`: follow imports until nothing new is reachable.
 pub fn import_closure(sources: &BTreeMap<String, String>, root: &Path, remappings: &[String]) -> Closure {
     let mut extra = BTreeMap::new();
     let mut unresolved: Vec<(String, String)> = Vec::new();
+    let mut edges: BTreeMap<String, Vec<String>> = BTreeMap::new();
     // Python pops from the end of a list seeded in dict order.
     let mut queue: Vec<(String, String)> = sources.iter().map(|(key, text)| (key.clone(), text.clone())).collect();
     while let Some((key, text)) = queue.pop() {
+        edges.entry(key.clone()).or_default();
         for path in iter_imports(&text) {
             let Some(target) = resolve_import(&path, &key, root, remappings) else {
                 if !unresolved.iter().any(|(seen, _)| *seen == path) {
@@ -327,6 +331,7 @@ pub fn import_closure(sources: &BTreeMap<String, String>, root: &Path, remapping
                 }
                 continue;
             };
+            edges.entry(key.clone()).or_default().push(target.clone());
             if sources.contains_key(&target) || extra.contains_key(&target) {
                 continue;
             }
@@ -335,7 +340,7 @@ pub fn import_closure(sources: &BTreeMap<String, String>, root: &Path, remapping
             queue.push((target, target_text));
         }
     }
-    Closure { extra, unresolved }
+    Closure { extra, unresolved, edges }
 }
 
 /// `libs.package_of`.
@@ -358,7 +363,7 @@ fn install_hint(import: &str, importer: &str) -> String {
 }
 
 /// `resolve_dependencies` with installing off: the closure, or the error Python raises.
-pub fn resolve_dependencies(root: &Path, sources: &BTreeMap<String, SourceFile>, config: &FoundryConfig) -> Result<(BTreeMap<String, SourceFile>, Vec<String>), CompileError> {
+pub fn resolve_dependencies(root: &Path, sources: &BTreeMap<String, SourceFile>, config: &FoundryConfig) -> Result<(BTreeMap<String, SourceFile>, Vec<String>, BTreeMap<String, Vec<String>>), CompileError> {
     let mut remappings = autodetect_lib_remappings(root, &config.libs);
     remappings.extend(config.remappings.iter().cloned());
     let texts: BTreeMap<String, String> = sources.iter().map(|(key, source)| (key.clone(), source.text.clone())).collect();
@@ -376,7 +381,7 @@ pub fn resolve_dependencies(root: &Path, sources: &BTreeMap<String, SourceFile>,
         .into_iter()
         .map(|(key, text)| (key.clone(), SourceFile { key: key.clone(), abs_path: root.join(&key).to_string_lossy().into_owned(), text, file_id: -1 }))
         .collect();
-    Ok((extra, remappings))
+    Ok((extra, remappings, closure.edges))
 }
 
 // ---- versions -----------------------------------------------------------
@@ -533,20 +538,86 @@ fn ensure_solc(version: &str) -> Result<(), CompileError> {
     Err(CompileError::new(format!("solc {version} is not installed, and the native build never downloads one; install it with the Python frontend (`chasm doctor` shows where it would come from) or set CHASM_SOLC")))
 }
 
-/// `compile_foundry_project` with installing off and no build cache.
-pub fn compile_foundry_project(root: &Path, target_file: Option<&Path>, source_dirs: Option<&[PathBuf]>, solc_version: Option<&str>, optimize: bool) -> Result<Project, CompileError> {
+/// Python's dict order for the collected sources: the project's own files (sorted walk),
+/// then the library files the import closure added.
+pub fn dict_order(sources: &BTreeMap<String, SourceFile>, remappings: &[String]) -> Vec<String> {
+    let is_library = |key: &str| remappings.iter().any(|entry| entry.split_once('=').is_some_and(|(_, target)| key.starts_with(target.trim_start_matches("./"))));
+    let mut keys: Vec<String> = sources.keys().cloned().collect();
+    keys.sort_by_key(|key| (is_library(key), key.clone()));
+    keys
+}
+
+/// How `compile_foundry_project` may touch the project: `--no-cache` turns both the build
+/// cache and the `out/` artifacts off, `--force` recompiles and rewrites the entry.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CacheMode {
+    pub use_cache: bool,
+    pub force: bool,
+}
+
+impl CacheMode {
+    /// `use_cache=False`: write nothing.
+    pub const OFF: CacheMode = CacheMode { use_cache: false, force: false };
+    pub const ON: CacheMode = CacheMode { use_cache: true, force: false };
+}
+
+/// `compile_foundry_project` with installing off. Notices (`cache hit`, `recompiled N of
+/// M sources`, `wrote N artifact(s)`) go to `on_notice` as Python reports them.
+pub fn compile_foundry_project(
+    root: &Path,
+    target_file: Option<&Path>,
+    source_dirs: Option<&[PathBuf]>,
+    solc_version: Option<&str>,
+    optimize: bool,
+    cache_mode: CacheMode,
+    on_notice: &mut dyn FnMut(&str),
+) -> Result<Project, CompileError> {
     let config = read_foundry_config(root);
     let extras: Vec<PathBuf> = target_file.map(|file| vec![file.to_path_buf()]).unwrap_or_default();
     let mut sources = collect_project_sources(root, &extras, source_dirs, &config.libs)?;
-    let (lib_sources, remappings) = resolve_dependencies(root, &sources, &config)?;
+    let (lib_sources, remappings, edges) = resolve_dependencies(root, &sources, &config)?;
     sources.extend(lib_sources);
     let version = resolve_solc_version(&sources, solc_version, config.solc_version.as_deref())?;
     ensure_solc(&version)?;
     let texts: BTreeMap<String, String> = sources.iter().map(|(key, source)| (key.clone(), source.text.clone())).collect();
     let evm_version = config.evm_version.clone();
-    let output = compile_standard(&texts, &version, optimize, Some(default_output_selection()), Some(&remappings), None, evm_version.as_deref())?;
-    let cacheable: Value = serde_json::json!({"sources": output.get("sources").cloned().unwrap_or(Value::Null), "contracts": output.get("contracts").cloned().unwrap_or(Value::Null)});
-    Ok(crate::importer::build_project(&cacheable, sources, &version, optimize, remappings))
+
+    let store = crate::build_cache::open_cache(root, cache_mode.use_cache);
+    let settings = crate::build_cache::settings_hash(&version, optimize, evm_version.as_deref(), &remappings, &default_output_selection());
+    let hashes = crate::build_cache::hash_sources(&texts);
+    let unit = crate::build_cache::unit_hash(&settings, &hashes);
+    let hit = match &store {
+        Some(store) if !cache_mode.force => store.load(&unit),
+        _ => None,
+    };
+    let output = match &hit {
+        Some(document) => {
+            on_notice(&format!("cache hit ({} sources)", texts.len()));
+            document.clone()
+        }
+        None => {
+            let base = match &store {
+                Some(store) if !cache_mode.force => store.base_for(&settings, &texts.keys().cloned().collect()),
+                _ => None,
+            };
+            let output = crate::build_cache::compile_unit(&texts, &version, optimize, evm_version.as_deref(), &remappings, base, &hashes, &edges, on_notice)?;
+            if let Some(store) = &store {
+                store.store(&unit, &output, &settings, &hashes, &dict_order(&sources, &remappings));
+            }
+            output
+        }
+    };
+    let project = crate::importer::build_project(&output, sources, &version, optimize, remappings);
+    // A hit means the artifacts are already there from the build that filled the cache,
+    // unless they have since been removed.
+    if store.is_some() && (hit.is_none() || !crate::build_cache::out_dir(root, &config.out).is_dir()) {
+        if let Ok(count) = crate::build_cache::write_out(&project, root, &config.out) {
+            if count > 0 {
+                on_notice(&format!("wrote {count} artifact(s) to {}/{}", config.out, crate::build_cache::SUBDIR));
+            }
+        }
+    }
+    Ok(project)
 }
 
 // ---- foundry.py ---------------------------------------------------------

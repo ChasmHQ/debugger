@@ -57,6 +57,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `worker.json` | 10 `chasm-web-debugger/1` sessions, 132 requests: envelope and parameter validation before a session, stepping, `run_to`, breakpoints/watchpoints, evaluate, every mutation target, the command allowlist, launch breakpoints with `pause_at_entry: false`, a run to the end, EOF, offline captures (raw bytecode and source-mapped with build-info: report, `export_capture`, `fork_info`, restart) and their refusals; every stdout byte | `tests/parity/gen_worker_reference.py` |
 | `mcp.json` | 5 MCP stdio sessions, 163 messages: the handshake and init gate, `tools/list` (44 schemas), protocol edges (non-JSON, batches, bad ids, unknown methods), pydantic argument coercion and its error text, a Foundry session through every tool, and offline replay/fork sessions with their refusals; every response line |
 | `mainnet.json` | 21 `chasm replay`/`chasm fork` invocations: offline captures, `--capture` round trips (the file's bytes), receipt mismatches, strict Cancun validation, and online cases against `fork_fixture.py` (a synthetic RPC on 127.0.0.1 port 0, URL passed only through `CHASM_TEST_RPC`); stdout, stderr, exit code | `tests/parity/gen_mainnet_reference.py` |
+| `cache.json` | 13 `compile --no-install` steps on a scratch copy of `tests/foundry_project`: cold build, hit, a one-source partial rebuild, `--force`, `--no-cache`, a removed `out/`, `CHASM_NO_CACHE`, a corrupt unit, a library edit (partial through importers), two library edits (past the partial limit), a new source that shifts every id (and needs a `Token.1.json` artifact), an edit after it; output, every artifact byte, every unit's JSON and `index.json` with ranked timestamps after each step | `tests/parity/gen_cache_reference.py` |
 | `abi.json` | 156 `eth_abi.decode` outcomes: nested tuples, sized and dynamic arrays, wide ints, bytes and strings, plus seeded corruptions, bad pointers, invalid UTF-8 and a three-word static head; `repr()` and `str()` of each value | `tests/parity/gen_abi_reference.py` | `tests/parity/gen_mcp_reference.py` |
 | `cli.json` | 17 parser-level invocations through `python -m chasm_debugger`: exit code, stdout and stderr for the help screens, an unknown command, missing required arguments (including argparse's REMAINDER rule), an unknown flag and a missing option value | `tests/parity/gen_cli_reference.py` |
 
@@ -88,6 +89,7 @@ Regenerate with the debugger virtualenv:
 .venv/Scripts/python.exe tests/parity/gen_mcp_reference.py
 .venv/Scripts/python.exe tests/parity/gen_mainnet_reference.py
 .venv/Scripts/python.exe tests/parity/gen_abi_reference.py
+.venv/Scripts/python.exe tests/parity/gen_cache_reference.py
 .venv/Scripts/python.exe tests/parity/gen_inventory.py
 ```
 
@@ -128,6 +130,7 @@ the Rust port has to follow or the change needs to be justified.
 | `assembly/` (parser, builtins, execute) | `rust/debugger/src/assembly/` | Yul parser, builtin table and execution against the live frame; `assembly.json` gate |
 | `commands` verb handlers, `console.py` | `rust/debugger/src/commands/{processor,execution,breaking,inspecting,info,symbols,mutation,misc}.rs`, `src/console.rs` | ported; 311-command transcript gate covers 72/72 verbs and aliases |
 | `fork/` (validation, metadata RPC, headers, plans, execution), `capture.py` | `rust/debugger/src/fork/`, `session/evm/fork.rs` | replay, fork and offline capture for the CLI, worker and MCP; `mainnet.json`, `worker.json`, `mcp.json` gates |
+| `cache.py`, `compile/build.py` (cache and partial builds), `artifacts.py` | `rust/debugger/src/build_cache.rs`, `foundry.rs` | units, index, partial merge and `out/chasm` artifacts, interchangeable with Python's files; `cache.json` gate |
 | `decode.py` (calldata via `eth_abi.decode`) | `rust/debugger/src/abi_decode.rs`, `decode.rs` | strict decoder; `abi.json` gate |
 | `cli.py` | `rust/debugger/src/cli.rs`, `runner.rs`, `src/bin/chasm-native.rs` | parser gated; `doctor`, `compile` and `run <test>.sol --console` run natively and are gated; `run <script>.py` hands the command line to `python -m chasm_debugger` |
 
@@ -242,6 +245,13 @@ cursor, toast expiry at the deadline, toast width, the clipboard warning's timeo
 the warning accent; each mutant fails the gate. The ConPTY smoke test fails when the
 mouse release is chained with the screen restore again.
 
+Build cache: the schema in the settings hash, the hash's separators, the partial limit,
+the partial notice, CRLF artifacts, the duplicate-name suffix (survived until a second
+`Token` was added), the unit limit, `CHASM_NO_CACHE`, the artifact `id`. Two survive: the
+gzip level (Python reads either; the gate compares decoded units) and the merge's id
+check, which only fires when the source set changes under an identical settings and key
+set, which `base_for` already rules out.
+
 Cheat arguments: right-aligned `bytes32` padding, the `bytesN` length bound, the int256
 range (survived until `assertEq(2**255, 0)` was added: it must fall through to the
 `uint256` overload), bool-as-int, the `bytes` family, `bytes(list)`, the address
@@ -328,10 +338,6 @@ bound on this pass:
   arrival order; a client that waits for each response (the gate, and every MCP client
   in practice) sees identical bytes. A `.py` target in `chasm_start_session` is refused
   natively (Python's driver runs the script).
-- **Native builds never write project caches:** `compile`/`run`/the worker/MCP behave as
-  `--no-install --no-cache` (no `cache/`, no forge-shaped `out/`, no library install), so
-  Python's "cache hit" and "wrote N artifact(s)" notices never appear. The gates run
-  Python the same way (`--no-cache`, `CHASM_NO_CACHE=1`).
 - **Commands, `info frame` estimates:** the estimates counter is fork-only and 0 in every
   driven run, so the estimates line is neither exercised nor printed.
 - **Commands, console errors:** the engine's finished record has no error/traceback, so a

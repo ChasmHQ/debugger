@@ -311,8 +311,15 @@ impl DebugDriver {
             crate::foundry::prepare_project(path).root
         };
         let target_file = crate::foundry::absolute(path);
-        let project = crate::foundry::compile_foundry_project(&compile_root, Some(&target_file), None, solc.as_deref(), false)
-            .map_err(|error| DriverError::new(format!("compile failed: {}", error.message)))?;
+        // The safe (web worker) path never writes the project; the MCP path caches as
+        // `compile_test` does.
+        let mode = if options.safe_foundry { crate::foundry::CacheMode::OFF } else { crate::foundry::CacheMode::ON };
+        let mut notices = Vec::new();
+        let compiled = crate::foundry::compile_foundry_project(&compile_root, Some(&target_file), None, solc.as_deref(), false, mode, &mut |message: &str| notices.push(message.to_string()));
+        for message in notices {
+            self.notice(message);
+        }
+        let project = compiled.map_err(|error| DriverError::new(format!("compile failed: {}", error.message)))?;
         let config = crate::foundry::read_foundry_config(&compile_root);
         let targets = crate::foundry::discover_tests(&project, &config.libs);
         if targets.is_empty() {

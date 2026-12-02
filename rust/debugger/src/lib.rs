@@ -8,6 +8,7 @@
 pub mod abi;
 pub mod abi_decode;
 pub mod artifact;
+pub mod build_cache;
 pub mod assembly;
 pub mod commands;
 pub mod breakpoints;
