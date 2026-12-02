@@ -4,7 +4,7 @@ use ratatui::{buffer::Buffer, layout::Rect};
 
 use super::{App, render};
 use crate::commands::values::describe_amount;
-use crate::ui::{layout::TextContent, panes, theme::{Color, Style}};
+use crate::ui::{layout::TextContent, panes, theme::Style};
 
 pub struct Toast {
     pub message: String,
@@ -69,9 +69,10 @@ impl App {
 }
 
 pub(super) fn draw(app: &App, buf: &mut Buffer) {
-    let base = Style { bg: Some(Color::Ansi(0)), ..Style::new() };
+    let theme = app.theme;
+    let base = Style { bg: Some(theme.ansi_background), ..Style::new() };
     for (toast, rect, top, lines) in app.toast_layout() {
-        let accent = Style { fg: Some(Color::Ansi(if toast.severity == "warning" { 3 } else { 2 })), ..base.clone() };
+        let accent = Style { fg: Some(if toast.severity == "warning" { theme.warning } else { theme.success }), ..base.clone() };
         for y in rect.y..rect.bottom() {
             for x in rect.x..rect.right() {
                 let (ch, style) = if x == rect.x { ('▌', &accent) } else { (' ', &base) };

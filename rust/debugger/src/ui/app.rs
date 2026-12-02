@@ -224,15 +224,19 @@ pub struct PaneSpec {
 }
 
 pub fn pane_spec(id: PaneId) -> PaneSpec {
-    use crate::ui::theme::Color;
+    pane_spec_themed(id, &crate::ui::theme::ANSI_DARK)
+}
+
+/// `chasm.tcss`: each pane's border is a theme role (`$success`, `$warning`, ...).
+pub fn pane_spec_themed(id: PaneId, theme: &crate::ui::theme::ThemeColors) -> PaneSpec {
     let (title, hint, follows, color, bold) = match id {
-        PaneId::Source => ("SOURCE", "back to pc", true, Some(Color::Ansi(2)), true),
-        PaneId::Disasm => ("DISASSEMBLY", "back to pc", true, Some(Color::Ansi(3)), false),
-        PaneId::Stack => ("STACK", "back to top", false, Some(Color::Ansi(2)), false),
-        PaneId::Memory => ("MEMORY", "back to top", false, Some(Color::Ansi(4)), false),
-        PaneId::Callstack => ("CALL STACK", "back to top", false, Some(Color::Ansi(6)), false),
-        PaneId::Variables => ("VARIABLES", "back to top", false, Some(Color::Ansi(2)), false),
-        PaneId::Storage => ("STORAGE", "back to top", false, Some(Color::Ansi(3)), false),
+        PaneId::Source => ("SOURCE", "back to pc", true, Some(theme.success), true),
+        PaneId::Disasm => ("DISASSEMBLY", "back to pc", true, Some(theme.warning), false),
+        PaneId::Stack => ("STACK", "back to top", false, Some(theme.accent), false),
+        PaneId::Memory => ("MEMORY", "back to top", false, Some(theme.primary), false),
+        PaneId::Callstack => ("CALL STACK", "back to top", false, Some(theme.secondary), false),
+        PaneId::Variables => ("VARIABLES", "back to top", false, Some(theme.accent), false),
+        PaneId::Storage => ("STORAGE", "back to top", false, Some(theme.warning), false),
         PaneId::Log => ("", "back to newest", false, None, false),
     };
     PaneSpec {
@@ -701,7 +705,7 @@ pub enum Focus {
 }
 
 mod palette;
-pub use palette::{PaletteOption, PaletteState};
+pub use palette::{PaletteKind, PaletteOption, PaletteState};
 
 /// The fullscreen app state.
 pub struct App {
@@ -719,6 +723,8 @@ pub struct App {
     pub prompt: Prompt,
     /// `screen.maximized`: the prompt alone, centred (the palette's Maximize).
     pub maximized: bool,
+    /// `App.theme`; the palette's Theme picker changes it.
+    pub theme: crate::ui::theme::ThemeColors,
     /// The palette's Keys panel (`HelpPanel`), docked right.
     pub keys_panel: bool,
     pub keys_scroll: usize,
@@ -772,6 +778,7 @@ impl App {
             finished: false,
             prompt: Prompt::default(),
             maximized: false,
+            theme: crate::ui::theme::ANSI_DARK,
             keys_panel: false,
             keys_scroll: 0,
             keys_scrollbar: 0,
@@ -943,6 +950,8 @@ impl App {
     fn sync_prompt_scroll(&mut self, before: (usize, usize)) {
         let width = self.prompt_width();
         if self.prompt.selection() != before {
+            // `_watch_selection` also clears the screen's text selection.
+            self.selections.clear();
             self.prompt.scroll_to_cursor(width);
         } else {
             self.prompt.clamp_scroll(width);
@@ -1604,6 +1613,7 @@ impl App {
         } else if event.code == KeyCode::Enter {
             if let Some(i) = palette.highlighted {
                 let command = palette.options[i].text;
+                let palette_kind = palette.kind;
                 self.palette = None;
                 self.focus = Focus::Prompt;
                 if command == "Quit" {
@@ -1613,6 +1623,12 @@ impl App {
                     self.set_maximized(command == "Maximize");
                 } else if command == "Keys" {
                     self.toggle_keys_panel();
+                } else if command == "Theme" {
+                    // `search_themes`: a second palette listing the themes.
+                    self.palette = Some(PaletteState::themes());
+                    self.focus = Focus::PaletteInput;
+                } else if palette_kind == PaletteKind::Themes {
+                    self.theme = crate::ui::theme::theme_colors(command);
                 } else {
                     self.notify(format!("{command} is not available in the native frontend"), "Command palette", "warning", 3);
                 }

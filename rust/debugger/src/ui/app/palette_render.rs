@@ -38,8 +38,9 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
         put(buf, x, 5, ' ', &plain);
     }
     let placeholder = palette.query.is_empty();
+    let prompt = if palette.kind == crate::ui::app::PaletteKind::Themes { "Search for themes…" } else { "Search for commands…" };
     let input = if placeholder {
-        "Search for commands…"
+        prompt
     } else {
         &palette.query
     };
@@ -53,8 +54,7 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
             ..Style::new()
         };
         if i == palette.cursor {
-            style.fg = Some(Color::Ansi(0));
-            style.bg = Some(Color::Ansi(7));
+            style = super::layer(&style, &super::cursor_style());
         }
         put(buf, x, 5, ch, &style);
         x += super::char_cell_width(ch) as i32;
@@ -70,7 +70,8 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
             .options
             .iter()
             .map(|o| {
-                if o.disabled {
+                // A theme hit has no help line.
+                if o.disabled || o.help.is_empty() {
                     vec![]
                 } else {
                     wrap_content(&TextContent::from_plain(o.help), width.max(1) as usize)
@@ -92,8 +93,8 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
         let selected = palette.highlighted == Some(i);
         let style = Style {
             bold: true,
-            fg: selected.then_some(Color::Ansi(0)),
-            bg: selected.then_some(Color::Ansi(7)),
+            fg: selected.then_some(super::theme().block_cursor_fg),
+            bg: selected.then_some(super::theme().block_cursor_bg),
             ..Style::new()
         };
         if y >= 8 && y < 8 + max_lines as i32 {

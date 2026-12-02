@@ -252,3 +252,95 @@ pub fn syntax_style(token: SyntaxToken) -> Option<SyntaxStyle> {
     };
     Some(style)
 }
+
+/// The Textual theme variables the frontend's chrome reads (`ansi-dark` is what Chasm
+/// sets; the palette's Theme picker can switch to `ansi-light`). Pane content uses
+/// fixed ANSI colours and the syntax theme, so it does not change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ThemeColors {
+    pub name: &'static str,
+    /// `$success`: the source and stack borders, the prompt's blurred border.
+    pub success: Color,
+    /// `$warning`: disassembly and storage borders, the warning toast accent.
+    pub warning: Color,
+    /// `$accent`: the stack/variables borders and the focused prompt.
+    pub accent: Color,
+    pub primary: Color,
+    pub secondary: Color,
+    /// `$scrollbar` / `$scrollbar-background`.
+    pub scrollbar: Color,
+    pub scrollbar_background: Color,
+    /// `$input-cursor-*`; `reverse` is `$input-cursor-text-style`.
+    pub cursor_fg: Color,
+    pub cursor_bg: Color,
+    pub cursor_reverse: bool,
+    /// `$input-selection-*`.
+    pub input_selection_fg: Color,
+    pub input_selection_bg: Color,
+    /// `$screen-selection-*`.
+    pub screen_selection_fg: Color,
+    pub screen_selection_bg: Color,
+    /// `$block-cursor-*`: the palette's highlighted option.
+    pub block_cursor_fg: Color,
+    pub block_cursor_bg: Color,
+    /// `$ansi-background`: toasts.
+    pub ansi_background: Color,
+    /// `$border-blurred`: the key panel's left rule.
+    pub border_blurred: Color,
+}
+
+pub const ANSI_DARK: ThemeColors = ThemeColors {
+    name: "ansi-dark",
+    success: Color::Ansi(2),
+    warning: Color::Ansi(3),
+    accent: Color::Ansi(2),
+    primary: Color::Ansi(4),
+    secondary: Color::Ansi(6),
+    scrollbar: Color::Ansi(4),
+    scrollbar_background: Color::Ansi(0),
+    cursor_fg: Color::Ansi(0),
+    cursor_bg: Color::Ansi(7),
+    cursor_reverse: false,
+    input_selection_fg: Color::Ansi(0),
+    input_selection_bg: Color::Ansi(12),
+    screen_selection_fg: Color::Ansi(0),
+    screen_selection_bg: Color::Ansi(12),
+    block_cursor_fg: Color::Ansi(0),
+    block_cursor_bg: Color::Ansi(7),
+    ansi_background: Color::Ansi(0),
+    border_blurred: Color::Ansi(0),
+};
+
+pub const ANSI_LIGHT: ThemeColors = ThemeColors {
+    name: "ansi-light",
+    success: Color::Ansi(2),
+    warning: Color::Ansi(9),
+    accent: Color::Ansi(5),
+    primary: Color::Ansi(4),
+    secondary: Color::Ansi(6),
+    scrollbar: Color::Ansi(12),
+    scrollbar_background: Color::Ansi(7),
+    cursor_fg: Color::Ansi(0),
+    cursor_bg: Color::Ansi(7),
+    cursor_reverse: true,
+    input_selection_fg: Color::Ansi(7),
+    input_selection_bg: Color::Ansi(6),
+    screen_selection_fg: Color::Ansi(15),
+    screen_selection_bg: Color::Ansi(6),
+    block_cursor_fg: Color::Ansi(15),
+    block_cursor_bg: Color::Ansi(4),
+    ansi_background: Color::Ansi(7),
+    border_blurred: Color::Ansi(0),
+};
+
+/// Every theme the palette's picker lists, as `sorted(available_themes)` names them.
+pub const THEME_NAMES: [&str; 21] = [
+    "ansi-dark", "ansi-light", "atom-one-dark", "atom-one-light", "catppuccin-frappe", "catppuccin-latte",
+    "catppuccin-macchiato", "catppuccin-mocha", "dracula", "flexoki", "gruvbox", "monokai", "nord", "rose-pine",
+    "rose-pine-dawn", "rose-pine-moon", "solarized-dark", "solarized-light", "textual-dark", "textual-light", "tokyo-night",
+];
+
+/// The colours for a theme name; the true-colour themes keep the ANSI chrome.
+pub fn theme_colors(name: &str) -> ThemeColors {
+    if name == "ansi-light" { ANSI_LIGHT } else { ANSI_DARK }
+}

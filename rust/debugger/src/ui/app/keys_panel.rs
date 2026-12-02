@@ -230,7 +230,7 @@ pub(super) fn draw(app: &App, buf: &mut Buffer) {
     let x = u32::from(app.width) - width;
     let height = usize::from(app.height);
     let rect = Rect { x, y: 0, width, height: height as u32 };
-    let border = Style { fg: Some(Color::Ansi(0)), ..Style::new() };
+    let border = Style { fg: Some(app.theme.border_blurred), ..Style::new() };
     let (lines, scrollbar) = app.keys_table();
     let inner = (width as usize).saturating_sub(3) - if scrollbar { SCROLLBAR } else { 0 };
     for row in 0..height {

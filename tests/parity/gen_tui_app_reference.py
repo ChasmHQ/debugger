@@ -1204,6 +1204,29 @@ KEYS_ACTIONS: list[dict] = [
     {"kind": "keys", "keys": ["k", "e", "y", "s", "enter"], "label": "hide the keys panel"},
 ]
 
+THEME_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e"], "label": "query theme"},
+    {"kind": "keys", "keys": ["enter"], "label": "open the theme picker"},
+    {"kind": "keys", "keys": ["down", "down", "down"], "label": "theme down"},
+    {"kind": "keys", "keys": ["n", "o"], "label": "query no"},
+    {"kind": "keys", "keys": ["escape"], "label": "close the theme picker"},
+    {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e", "enter"], "label": "reopen the theme picker"},
+    {"kind": "keys", "keys": ["a", "n", "s", "i", "-", "l"], "label": "query ansi-l"},
+    {"kind": "keys", "keys": ["enter"], "label": "pick ansi-light"},
+    {"kind": "keys", "keys": ["f7"], "label": "light: step"},
+    {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "light: notice toast"},
+    {"kind": "clipboard", "fail": "no clipboard tool", "label": "light: break the clipboard"},
+    {"kind": "drag", "x1": 3, "y1": 2, "x2": 20, "y2": 4, "label": "light: selection and warning toast"},
+    {"kind": "keys", "keys": ["a", "b", "c", "shift+left", "shift+left"], "label": "light: input selection"},
+    {"kind": "keys", "keys": ["ctrl+u"], "label": "light: clear the prompt"},
+    {"kind": "wheel", "x": 10, "y": 3, "count": 2, "label": "light: scroll the source"},
+    {"kind": "keys", "keys": ["super+p"], "label": "light: palette"},
+    {"kind": "keys", "keys": ["k", "e", "y", "s", "enter"], "label": "light: keys panel"},
+    {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e", "enter"], "label": "light: theme picker"},
+    {"kind": "keys", "keys": ["a", "n", "s", "i", "-", "d", "enter"], "label": "back to ansi-dark"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1313,6 +1336,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("input_150x46", 150, 46, [], INPUT_ACTIONS)),
         asyncio.run(build_and_run_case("maximize_100x30", 100, 30, [], MAXIMIZE_ACTIONS)),
         asyncio.run(build_and_run_case("keys_150x46", 150, 46, [], KEYS_ACTIONS)),
+        asyncio.run(build_and_run_case("theme_100x30", 100, 30, [], THEME_ACTIONS)),
     ]
     document = {
         "version": 1,

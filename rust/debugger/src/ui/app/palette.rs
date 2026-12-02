@@ -25,8 +25,18 @@ pub struct PaletteOption {
     pub(super) matches: Vec<usize>,
 }
 
+/// Which provider the palette searches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaletteKind {
+    /// The system commands.
+    Commands,
+    /// `search_themes`: the theme names, placeholder "Search for themes…".
+    Themes,
+}
+
 #[derive(Clone, Debug)]
 pub struct PaletteState {
+    pub kind: PaletteKind,
     pub query: String,
     pub cursor: usize,
     pub options: Vec<PaletteOption>,
@@ -40,10 +50,14 @@ pub struct PaletteState {
     keys_shown: bool,
 }
 
-fn score(offsets: &[usize]) -> f64 {
+/// `FuzzySearch.score`: every `\w+` start that is matched is boosted.
+fn score(name: &str, offsets: &[usize]) -> f64 {
+    let bytes = name.as_bytes();
+    let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    let first_letters = offsets.iter().filter(|&&at| is_word(bytes[at]) && (at == 0 || !is_word(bytes[at - 1]))).count();
     let n = offsets.len() as f64;
     let gaps = offsets.windows(2).filter(|w| w[1] != w[0] + 1).count();
-    (n + f64::from(offsets[0] == 0)) * (1.0 + ((n - gaps as f64) / n).powi(2))
+    (n + first_letters as f64) * (1.0 + ((n - gaps as f64) / n).powi(2))
 }
 
 // Command names are ASCII. Prefer the first substring, otherwise compare the
@@ -56,7 +70,7 @@ fn fuzzy(query: &str, name: &str) -> Option<(f64, Vec<usize>)> {
     if let Some(start) = name.find(query) {
         let hits: Vec<_> = (start..start + query.len()).collect();
         let boost = if name == query { 2.0 } else { 1.5 };
-        return Some((score(&hits) * boost, hits));
+        return Some((score(&name, &hits) * boost, hits));
     }
     let mut paths = vec![Vec::new()];
     for ch in query.bytes() {
@@ -79,13 +93,21 @@ fn fuzzy(query: &str, name: &str) -> Option<(f64, Vec<usize>)> {
     paths
         .into_iter()
         .rev()
-        .map(|p| (score(&p), p))
+        .map(|p| (score(&name, &p), p))
         .max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 impl PaletteState {
+    pub(super) fn themes() -> Self {
+        let mut state = Self::new(false, false);
+        state.kind = PaletteKind::Themes;
+        state.search();
+        state
+    }
+
     pub(super) fn new(maximized: bool, keys_shown: bool) -> Self {
         let mut state = Self {
+            kind: PaletteKind::Commands,
             maximized,
             keys_shown,
             query: String::new(),
@@ -104,7 +126,9 @@ impl PaletteState {
         let query = self.query.trim().to_ascii_lowercase();
         let maximized = self.maximized;
         let keys_shown = self.keys_shown;
-        self.options = COMMANDS
+        let themes: Vec<(&'static str, &'static str)> = crate::ui::theme::THEME_NAMES.iter().map(|name| (*name, "")).collect();
+        let source: &[(&'static str, &'static str)] = if self.kind == PaletteKind::Themes { &themes } else { &COMMANDS };
+        self.options = source
             .iter()
             .map(|&(text, help)| match text {
                 "Maximize" if maximized => ("Minimize", "Minimize the widget and restore to normal size"),

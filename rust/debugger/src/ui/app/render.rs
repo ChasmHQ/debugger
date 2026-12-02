@@ -24,25 +24,49 @@ use crate::ui::theme::{Color, Style};
 /// The Input placeholder (`Input(placeholder=...)` in `ChasmApp.compose`).
 pub const PLACEHOLDER: &str = "(chasm) type a gdb command, or `help`";
 
-/// `screen--selection`: `$screen-selection-background` / `-foreground` in ansi-dark.
+use std::cell::Cell;
+
+thread_local! {
+    /// The theme the current `draw` paints with; set at the top of `draw`.
+    static THEME: Cell<crate::ui::theme::ThemeColors> = const { Cell::new(crate::ui::theme::ANSI_DARK) };
+}
+
+pub(super) fn theme() -> crate::ui::theme::ThemeColors {
+    THEME.with(Cell::get)
+}
+
+/// `screen--selection`: `$screen-selection-background` / `-foreground`.
 pub fn selection_style() -> Style {
+    let theme = theme();
     Style {
-        fg: Some(Color::Ansi(0)),
-        bg: Some(Color::Ansi(12)),
+        fg: Some(theme.screen_selection_fg),
+        bg: Some(theme.screen_selection_bg),
         ..Style::new()
     }
 }
 
-/// The scrollbar's resolved `Style.from_color(bar, back)` for the ansi theme.
+/// `input--cursor`: `$input-cursor-*`, reversed where the theme says so.
+pub(super) fn cursor_style() -> Style {
+    let theme = theme();
+    Style {
+        fg: Some(theme.cursor_fg),
+        bg: Some(theme.cursor_bg),
+        reverse: theme.cursor_reverse,
+        ..Style::new()
+    }
+}
+
+/// The scrollbar's resolved `Style.from_color(bar, back)`.
 fn scrollbar_colors() -> (Style, Style) {
     // track/upper/lower: background only; thumb body: reverse foreground;
     // head/tail glyphs: both colours (the tail also reversed).
+    let theme = theme();
     let track = Style {
-        bg: Some(Color::Ansi(0)),
+        bg: Some(theme.scrollbar_background),
         ..Style::new()
     };
     let body = Style {
-        fg: Some(Color::Ansi(4)),
+        fg: Some(theme.scrollbar),
         reverse: true,
         ..Style::new()
     };
@@ -406,8 +430,8 @@ fn paint_scrollbar(
     let bars = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', ' '];
     let (track, body) = scrollbar_colors();
     let glyph = Style {
-        fg: Some(Color::Ansi(4)),
-        bg: Some(Color::Ansi(0)),
+        fg: body.fg,
+        bg: track.bg,
         ..Style::new()
     };
     let tail = Style {
@@ -699,7 +723,7 @@ fn paint_pane(app: &App, buf: &mut Buffer, id: PaneId) {
             rect,
             spec.title,
             &pane.subtitle,
-            spec.border_color,
+            crate::ui::app::pane_spec_themed(id, &theme()).border_color,
             spec.title_bold,
         );
     }
@@ -712,7 +736,9 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
         return;
     }
     fill(buf, rect, &Style::new());
-    paint_tall_border(buf, rect, Some(Color::Ansi(2)));
+    // `#prompt:focus` is `$accent`, the blurred prompt `$success`.
+    let theme = theme();
+    paint_tall_border(buf, rect, Some(if app.prompt_focused { theme.accent } else { theme.success }));
     let content_x = rect.x + 3;
     let content_width = rect.width as usize - 6;
     let content_y = rect.y + 1;
@@ -725,29 +751,18 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
                 ..base.clone()
             };
             if app.prompt_focused && app.cursor_visible && index == 0 {
-                style = layer(
-                    &style,
-                    &Style {
-                        fg: Some(Color::Ansi(0)),
-                        bg: Some(Color::Ansi(7)),
-                        ..Style::new()
-                    },
-                );
+                style = layer(&style, &cursor_style());
             }
             put(buf, content_x as i32 + index as i32, content_y as i32, *ch, &style);
         }
     } else {
         let value: Vec<char> = app.prompt.value().chars().collect();
         let cursor = app.prompt.cursor();
-        let cursor_style = Style {
-            fg: Some(Color::Ansi(0)),
-            bg: Some(Color::Ansi(7)),
-            ..Style::new()
-        };
+        let cursor_style = cursor_style();
         // `input--selection` under the cursor's own style.
         let selection_style = Style {
-            fg: Some(Color::Ansi(0)),
-            bg: Some(Color::Ansi(12)),
+            fg: Some(theme.input_selection_fg),
+            bg: Some(theme.input_selection_bg),
             ..Style::new()
         };
         let (start, end) = app.prompt.selection();
@@ -792,6 +807,7 @@ mod palette_render;
 
 /// Paint the whole app into a Ratatui buffer. Pure: reads `App`, writes cells.
 pub fn draw(app: &App, buf: &mut Buffer) {
+    THEME.with(|cell| cell.set(app.theme));
     buf.reset();
     let regions = app.region_rects();
     if app.maximized {
