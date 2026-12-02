@@ -269,6 +269,8 @@ pub struct ThemeColors {
     pub secondary: Color,
     /// `$scrollbar` / `$scrollbar-background`.
     pub scrollbar: Color,
+    pub scrollbar_hover: Color,
+    pub scrollbar_active: Color,
     pub scrollbar_background: Color,
     /// `$input-cursor-*`; `reverse` is `$input-cursor-text-style`.
     pub cursor_fg: Color,
@@ -297,6 +299,8 @@ pub const ANSI_DARK: ThemeColors = ThemeColors {
     primary: Color::Ansi(4),
     secondary: Color::Ansi(6),
     scrollbar: Color::Ansi(4),
+    scrollbar_hover: Color::Ansi(4),
+    scrollbar_active: Color::Ansi(12),
     scrollbar_background: Color::Ansi(0),
     cursor_fg: Color::Ansi(0),
     cursor_bg: Color::Ansi(7),
@@ -319,6 +323,8 @@ pub const ANSI_LIGHT: ThemeColors = ThemeColors {
     primary: Color::Ansi(4),
     secondary: Color::Ansi(6),
     scrollbar: Color::Ansi(12),
+    scrollbar_hover: Color::Ansi(4),
+    scrollbar_active: Color::Ansi(4),
     scrollbar_background: Color::Ansi(7),
     cursor_fg: Color::Ansi(0),
     cursor_bg: Color::Ansi(7),

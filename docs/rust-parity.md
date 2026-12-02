@@ -48,7 +48,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `cheats.json` | 367 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format (48 typed arguments as `_cheat_arg` builds them: evaluated arrays, `bytes`/`bytesN`, void calls, out-of-range ints, notes), and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
-| `tui_app.json` | 15 cases, 265 steps, 1,665,740 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel, ANSI theme switching, and screenshot success/failure/Unicode. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
+| `tui_app.json` | 16 cases, 286 steps, 1,810,640 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel, ANSI theme switching, screenshot success/failure/Unicode, and pane scrollbar paging/thumb dragging. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
@@ -298,6 +298,10 @@ before release, clearing the old selection on mouse down, reversed single-pane
 endpoints, an inclusive cross-widget end, dropping intermediate panes and dropping
 log text). The 28-step drag case was recorded twice with identical results.
 
+Pane scrollbars: six rebuilt mutants are rejected (paging by one row, losing the
+virtual/window ratio, accumulating deltas instead of using the grab origin, the
+active colour, failing to copy on release and clearing the retained selection).
+
 ## Known gaps (not yet 1:1)
 
 Recorded rather than hidden. Each is either outside the recorded corpus or a deliberate
@@ -326,8 +330,11 @@ bound on this pass:
 - **TUI, input and mouse:** prompt selection, horizontal scrolling, word motion,
   cut, local clipboard paste and bracketed paste are gated. Live drag highlight and
   copying on release are gated across source, low-level panes, columns and the log,
-  in both directions. Scrollbar track clicks, thumb dragging, selection through gaps
-  and drag auto-scroll still need the remaining mouse port. Palette input still has its
+  in both directions. Pane vertical scrollbar paging and captured thumb dragging
+  are native; a 21-step source-pane case covers clamping, fractional positions,
+  dark/light active colours and re-copying the retained selection on release.
+  Mouse interaction with Keys/palette scrollbars, horizontal scrollbar rendering,
+  selection through gaps and drag auto-scroll remain gaps. Palette input still has its
   older scalar editing path rather than all prompt selection/paste semantics.
 - **TUI, character width:** CJK, emoji and combining marks in the log, prompt and
   toasts are gated. The width table is an approximation, not Rich's full Unicode

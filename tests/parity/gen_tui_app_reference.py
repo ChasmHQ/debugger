@@ -697,7 +697,7 @@ async def settle(app, pilot) -> None:
             await pilot.pause()
             ready = all(
                 len(tables := list(panel.query("BindingsTable"))) == 1 and tables[0].region.width > 0
-                for panel in panels if panel.is_attached
+                for panel in panels if panel.is_attached and panel.region
             )
             current = record_screen(app)
             stable = stable + 1 if ready and current == previous else 0
@@ -967,6 +967,10 @@ async def build_and_run_case(
                 wheel(app, action["x"], action["y"], action.get("down", True), action.get("count", 1))
             elif kind == "click":
                 await pilot.click(None, (action["x"], action["y"]))
+            elif kind in ("scrollbar_down", "scrollbar_move", "scrollbar_up"):
+                method = {"scrollbar_down": pilot.mouse_down, "scrollbar_move": pilot.hover, "scrollbar_up": pilot.mouse_up}[kind]
+                await method(None, (action["x"], action["y"]))
+                await pilot.wait_for_scheduled_animations()
             elif kind == "mouse_down":
                 await pilot.mouse_down(None, (action["x"], action["y"]))
             elif kind == "mouse_move":
@@ -1340,6 +1344,30 @@ DRAG_ACTIONS: list[dict] = [
     {"kind": "mouse_up", "x": 20, "y": 33, "label": "copy into the log"},
 ]
 
+SCROLLBAR_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "drag", "x1": 3, "y1": 2, "x2": 20, "y2": 4, "label": "make a selection"},
+    {"kind": "scrollbar_down", "x": 97, "y": 3, "label": "page up on the track"},
+    {"kind": "scrollbar_up", "x": 97, "y": 3, "label": "release track"},
+    {"kind": "scrollbar_down", "x": 97, "y": 14, "label": "page down on the track"},
+    {"kind": "scrollbar_up", "x": 97, "y": 14, "label": "release lower track"},
+    {"kind": "scrollbar_down", "x": 97, "y": 9, "label": "grab the thumb"},
+    {"kind": "scrollbar_move", "x": 97, "y": 12, "label": "drag the thumb down"},
+    {"kind": "scrollbar_move", "x": 97, "y": 1, "label": "drag the thumb above the track"},
+    {"kind": "scrollbar_up", "x": 97, "y": 1, "label": "release the thumb"},
+    {"kind": "scrollbar_down", "x": 97, "y": 2, "label": "grab at the top"},
+    {"kind": "scrollbar_move", "x": 97, "y": 40, "label": "drag past the bottom"},
+    {"kind": "scrollbar_up", "x": 97, "y": 40, "label": "release past the bottom"},
+    {"kind": "click", "x": 10, "y": 3, "label": "clear the retained selection"},
+    {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e", "enter", "a", "n", "s", "i", "-", "l", "enter"], "label": "light scrollbar colors"},
+    {"kind": "scrollbar_down", "x": 97, "y": 3, "label": "page up in ansi-light"},
+    {"kind": "scrollbar_up", "x": 97, "y": 3, "label": "release light track"},
+    {"kind": "scrollbar_down", "x": 97, "y": 13, "label": "grab light thumb"},
+    {"kind": "scrollbar_move", "x": 97, "y": 9, "label": "fractional thumb position"},
+    {"kind": "scrollbar_up", "x": 97, "y": 9, "label": "release light thumb"},
+    {"kind": "mouse_move", "x": 10, "y": 3, "label": "leave the scrollbar"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1452,6 +1480,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("theme_100x30", 100, 30, [], THEME_ACTIONS)),
         asyncio.run(build_and_run_case("screenshot_60x20", 60, 20, [], SCREENSHOT_ACTIONS)),
         asyncio.run(build_and_run_case("drag_150x46", 150, 46, [], DRAG_ACTIONS)),
+        asyncio.run(build_and_run_case("scrollbar_150x46", 150, 46, [], SCROLLBAR_ACTIONS)),
     ]
     document = {
         "version": 1,

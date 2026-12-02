@@ -424,11 +424,25 @@ fn paint_scrollbar(
     window_size: usize,
     position: f32,
 ) {
+    paint_scrollbar_with_color(buf, x, rect_y, size, virtual_size, window_size, position, theme().scrollbar);
+}
+
+fn paint_scrollbar_with_color(
+    buf: &mut Buffer,
+    x: u32,
+    rect_y: u32,
+    size: usize,
+    virtual_size: usize,
+    window_size: usize,
+    position: f32,
+    color: Color,
+) {
     if size == 0 {
         return;
     }
     let bars = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', ' '];
-    let (track, body) = scrollbar_colors();
+    let (track, mut body) = scrollbar_colors();
+    body.fg = Some(color);
     let glyph = Style {
         fg: body.fg,
         bg: track.bg,
@@ -690,7 +704,7 @@ fn paint_pane_body(
     }
     if vscroll {
         let x = geom.content_x + geom.content_width as u32 - 1;
-        paint_scrollbar(
+        paint_scrollbar_with_color(
             buf,
             x,
             geom.content_y,
@@ -698,6 +712,7 @@ fn paint_pane_body(
             pane.virtual_height,
             geom.content_height,
             pane.scrollbar_position,
+            app.scrollbar_color(index),
         );
     }
 }

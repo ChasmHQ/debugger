@@ -706,6 +706,7 @@ pub enum Focus {
 
 mod palette;
 pub mod screenshot;
+mod scrollbar_mouse;
 pub use palette::{PaletteKind, PaletteOption, PaletteState};
 
 /// The fullscreen app state.
@@ -756,6 +757,9 @@ pub struct App {
     /// Queued drag anchor, in content coordinates: `(pane index, line, character)`.
     drag_anchor: Option<(usize, usize, usize)>,
     drag_pointer: Option<(u16, u16)>,
+    mouse_pointer: Option<(u16, u16)>,
+    scrollbar_pressed: bool,
+    scrollbar_drag: Option<scrollbar_mouse::ScrollbarDrag>,
     /// True while `on_mount` refreshes the panes before Textual has laid them out.
     prelayout: bool,
 }
@@ -809,6 +813,9 @@ impl App {
             toasts: Vec::new(),
             drag_anchor: None,
             drag_pointer: None,
+            mouse_pointer: None,
+            scrollbar_pressed: false,
+            scrollbar_drag: None,
             prelayout: false,
         };
         app.mount(first_event, startup_commands);
@@ -1751,6 +1758,7 @@ impl App {
     // -------------------------------------------------------------- mouse
 
     pub fn mouse_down(&mut self, x: u16, y: u16) {
+        if self.scrollbar_down(x, y) { return; }
         // Textual retains the previous selection until the pointer moves or the click
         // is released; a mouse down alone does not replace it.
         self.drag_anchor = self.content_offset_at(x, y);
@@ -1759,10 +1767,12 @@ impl App {
 
     /// Mouse movement updates the highlight without copying it yet.
     pub fn mouse_move(&mut self, x: u16, y: u16) {
+        if self.scrollbar_move(x, y) { return; }
         self.update_drag(x, y);
     }
 
     pub fn mouse_up(&mut self, x: u16, y: u16) {
+        if self.scrollbar_up(x, y) { return; }
         if self.drag_anchor.is_none() || self.drag_pointer == Some((x, y)) {
             self.selections.clear();
             self.drag_anchor = None;

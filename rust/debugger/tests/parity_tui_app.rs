@@ -601,6 +601,8 @@ fn compare_screen(name: &str, step_index: usize, buffer: &Buffer, step: &Value) 
 
 fn expect_f32(name: &str, field: &str, actual: f32, expected: &Value) {
     let expected = expected.as_f64().unwrap_or(0.0) as f32;
+    // Python records `scroll_offset`, which rounds the reactive float position.
+    let actual = actual.round_ties_even();
     assert!(
         (actual - expected).abs() < 1e-3,
         "{name}: {field} ours {actual}, python {expected}"
@@ -886,6 +888,12 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
             let y = action["y"].as_u64().expect("y") as u16;
             app.mouse_down(x, y);
             app.mouse_up(x, y);
+        }
+        "scrollbar_down" => app.mouse_down(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
+        "scrollbar_move" => app.mouse_move(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
+        "scrollbar_up" => {
+            copy_count = 1;
+            app.mouse_up(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16);
         }
         "mouse_down" => app.mouse_down(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
         "mouse_move" => app.mouse_move(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
