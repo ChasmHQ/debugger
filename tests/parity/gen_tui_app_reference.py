@@ -1184,6 +1184,26 @@ MAXIMIZE_ACTIONS: list[dict] = [
     {"kind": "keys", "keys": ["escape"], "label": "escape again"},
 ]
 
+KEYS_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": ["super+p", "k", "e", "y", "s"], "label": "query keys"},
+    {"kind": "keys", "keys": ["enter"], "label": "show the keys panel"},
+    {"kind": "keys", "keys": ["f7"], "label": "step with the panel open"},
+    {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "toast with the panel open"},
+    {"kind": "keys", "keys": ["super+p"], "label": "palette over the panel"},
+    {"kind": "keys", "keys": ["escape"], "label": "close the palette"},
+    {"kind": "wheel", "x": 120, "y": 10, "count": 2, "label": "scroll the keys panel"},
+    {"kind": "wheel", "x": 120, "y": 10, "count": 5, "label": "keys panel at its end"},
+    {"kind": "wheel", "x": 120, "y": 10, "down": False, "count": 1, "label": "keys panel up"},
+    {"kind": "resize", "width": 100, "height": 30, "label": "narrow with the panel"},
+    {"kind": "resize", "width": 70, "height": 20, "label": "panel at its minimum"},
+    {"kind": "wheel", "x": 60, "y": 10, "count": 20, "label": "keys panel scrolled to its end"},
+    {"kind": "resize", "width": 230, "height": 70, "label": "panel at its maximum, no scrollbar"},
+    {"kind": "resize", "width": 190, "height": 46, "label": "scroll clamped after growing"},
+    {"kind": "keys", "keys": ["super+p"], "label": "palette offers hide"},
+    {"kind": "keys", "keys": ["k", "e", "y", "s", "enter"], "label": "hide the keys panel"},
+]
+
 TOAST_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": "notice toast"},
@@ -1292,6 +1312,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("wide_150x46", 150, 46, [], WIDE_ACTIONS)),
         asyncio.run(build_and_run_case("input_150x46", 150, 46, [], INPUT_ACTIONS)),
         asyncio.run(build_and_run_case("maximize_100x30", 100, 30, [], MAXIMIZE_ACTIONS)),
+        asyncio.run(build_and_run_case("keys_150x46", 150, 46, [], KEYS_ACTIONS)),
     ]
     document = {
         "version": 1,

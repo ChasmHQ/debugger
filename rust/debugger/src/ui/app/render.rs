@@ -386,6 +386,11 @@ fn truncate_no_ellipsis(content: &TextContent, width: usize) -> TextContent {
 // ==================================================================
 
 /// `ScrollBarRender.render_bar` for a vertical bar, thickness 1.
+/// One column of a vertical scrollbar, for widgets outside the pane renderer.
+pub(super) fn paint_scrollbar_column(buf: &mut Buffer, x: u32, rect_y: u32, size: usize, virtual_size: usize, window_size: usize, position: f32) {
+    paint_scrollbar(buf, x, rect_y, size, virtual_size, window_size, position);
+}
+
 fn paint_scrollbar(
     buf: &mut Buffer,
     x: u32,
@@ -812,6 +817,7 @@ pub fn draw(app: &App, buf: &mut Buffer) {
     }
     paint_pane(app, buf, PaneId::Log);
     paint_prompt(app, buf, regions.prompt);
+    super::keys_panel::draw(app, buf);
     super::toast::draw(app, buf);
     if let Some(palette) = &app.palette {
         palette_render::draw(palette, buf);

@@ -18,6 +18,7 @@
 
 pub mod render;
 pub mod toast;
+mod keys_panel;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -718,6 +719,10 @@ pub struct App {
     pub prompt: Prompt,
     /// `screen.maximized`: the prompt alone, centred (the palette's Maximize).
     pub maximized: bool,
+    /// The palette's Keys panel (`HelpPanel`), docked right.
+    pub keys_panel: bool,
+    pub keys_scroll: usize,
+    pub keys_scrollbar: usize,
     /// Textual's `app.clipboard`: set only when the OSC 52 fallback ran.
     pub local_clipboard: String,
     pub prompt_focused: bool,
@@ -767,6 +772,9 @@ impl App {
             finished: false,
             prompt: Prompt::default(),
             maximized: false,
+            keys_panel: false,
+            keys_scroll: 0,
+            keys_scrollbar: 0,
             local_clipboard: String::new(),
             prompt_focused: true,
             history: Vec::new(),
@@ -1378,7 +1386,8 @@ impl App {
     }
 
     pub fn regions(&self) -> Regions {
-        let mut regions = resolve_layout(&LayoutSpec::default(), self.width as u32, self.height as u32);
+        let layout_width = (self.width as u32).saturating_sub(self.keys_panel_width());
+        let mut regions = resolve_layout(&LayoutSpec::default(), layout_width, self.height as u32);
         if !self.show_lowlevel {
             let zero = Rect { x: 0, y: 0, width: 0, height: 0 };
             regions.lowlevel = zero;
@@ -1401,10 +1410,17 @@ impl App {
         // The Input keeps its scroll, clamped to the new window.
         let prompt_width = self.prompt_width();
         self.prompt.clamp_scroll(prompt_width);
+        self.clamp_keys_scroll();
         // Hidden panes are not laid out until the view is restored.
         if !self.maximized {
             self.relayout_panes();
         }
+    }
+
+    /// Lay the panes out again after the usable width changed, as a resize does.
+    fn relayout_after_resize(&mut self) {
+        let (width, height) = (self.width, self.height);
+        self.resize(width, height);
     }
 
     /// Fit every pane's viewport to the current regions.
@@ -1424,6 +1440,12 @@ impl App {
             );
             pane.scroll_y = pane.scroll_y.min(pane.max_scroll_y() as f32);
             pane.sync_scrollbar_position(old_scroll);
+            // `watch_scroll_y` counts any move it did not make itself as the user's; the
+            // log's target is its bottom (`CommandLog.anchor_target`).
+            if pane.scroll_y as i64 != old_scroll as i64 {
+                let target = if id == PaneId::Log { pane.max_scroll_y() } else { pane.anchor_target() };
+                pane.user_scrolled = pane.scroll_y as usize != target;
+            }
         }
     }
 
@@ -1589,6 +1611,8 @@ impl App {
                     self.effects.push(Effect::Quit);
                 } else if command == "Maximize" || command == "Minimize" {
                     self.set_maximized(command == "Maximize");
+                } else if command == "Keys" {
+                    self.toggle_keys_panel();
                 } else {
                     self.notify(format!("{command} is not available in the native frontend"), "Command palette", "warning", 3);
                 }
@@ -1688,7 +1712,7 @@ impl App {
         if self.palette.is_some() {
             return;
         }
-        self.palette = Some(PaletteState::new(self.maximized));
+        self.palette = Some(PaletteState::new(self.maximized, self.keys_panel));
         self.focus = Focus::PaletteInput;
     }
 
@@ -1797,6 +1821,9 @@ impl App {
     }
 
     pub fn wheel(&mut self, x: u16, y: u16, down: bool) {
+        if self.keys_panel_wheel(x, down) {
+            return;
+        }
         let regions = self.regions();
         for id in PANE_ORDER.iter().rev() {
             let rect = regions.rect(*id);
