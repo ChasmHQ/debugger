@@ -693,11 +693,12 @@ async def settle(app, pilot) -> None:
     if panels:
         previous = None
         stable = 0
-        for _ in range(100):
+        for _ in range(1000):
             await pilot.pause()
+            # A panel under a modal screen keeps a zero-sized table until it is uncovered.
             ready = all(
                 len(tables := list(panel.query("BindingsTable"))) == 1 and tables[0].region.width > 0
-                for panel in panels if panel.is_attached and panel.region
+                for panel in panels if panel.is_attached and panel.region and panel.screen is app.screen
             )
             current = record_screen(app)
             stable = stable + 1 if ready and current == previous else 0
@@ -952,7 +953,7 @@ async def build_and_run_case(
                 for key in action["keys"]:
                     await pilot.press(key)
                 # Await delivery's notification, not a fixed delay after the 0.1 s timer.
-                for _ in range(300):
+                for _ in range(3000):
                     if sum(toast.title == "Screenshot" for toast in app._notifications) > before:
                         break
                     await pilot.pause(0.01)
@@ -1294,8 +1295,57 @@ THEME_ACTIONS: list[dict] = [
     {"kind": "wheel", "x": 10, "y": 3, "count": 2, "label": "light: scroll the source"},
     {"kind": "keys", "keys": ["super+p"], "label": "light: palette"},
     {"kind": "keys", "keys": ["k", "e", "y", "s", "enter"], "label": "light: keys panel"},
+    # Picking Theme swaps one palette for another; whether a KeyPanel beneath recomposes
+    # before the second one covers it is a race in Textual, so hide it first.
+    {"kind": "keys", "keys": ["super+p", "k", "e", "y", "s", "enter"], "label": "light: hide keys panel"},
     {"kind": "keys", "keys": ["super+p", "t", "h", "e", "m", "e", "enter"], "label": "light: theme picker"},
     {"kind": "keys", "keys": ["a", "n", "s", "i", "-", "d", "enter"], "label": "back to ansi-dark"},
+]
+
+def pick_theme(name: str) -> dict:
+    return {"kind": "keys", "keys": ["super+p", *"theme", "enter", *name, "enter"], "label": f"pick {name}"}
+
+
+def rgb_theme_actions(name: str, light: bool) -> list[dict]:
+    """Every chrome role of one true-colour theme: panes, toasts, selections, the
+    prompt, the palette and the keys panel."""
+    return [
+        {"kind": "settle", "label": "first stop"},
+        pick_theme(name),
+        {"kind": "keys", "keys": ["f7"], "label": f"{name}: step"},
+        {"kind": "keys", "keys": list("copy p owner") + ["enter"], "label": f"{name}: notice toast"},
+        {"kind": "clipboard", "fail": "no clipboard tool", "label": f"{name}: break the clipboard"},
+        {"kind": "drag", "x1": 3, "y1": 2, "x2": 20, "y2": 4, "label": f"{name}: selection and warning toast"},
+        {"kind": "keys", "keys": ["a", "b", "c", "shift+left", "shift+left"], "label": f"{name}: input selection"},
+        {"kind": "keys", "keys": ["left"], "label": f"{name}: cursor on text"},
+        {"kind": "keys", "keys": ["ctrl+u", "end", "ctrl+u"], "label": f"{name}: clear the prompt"},
+        {"kind": "keys", "keys": list("nope") + ["enter"], "label": f"{name}: error line"},
+        {"kind": "scrollbar_down", "x": 64, "y": 4, "label": f"{name}: grab a scrollbar"},
+        {"kind": "scrollbar_up", "x": 64, "y": 4, "label": f"{name}: release the scrollbar"},
+        {"kind": "mouse_move", "x": 64, "y": 4, "label": f"{name}: hover a scrollbar"},
+        {"kind": "mouse_move", "x": 10, "y": 3, "label": f"{name}: leave the scrollbar"},
+        {"kind": "keys", "keys": ["super+p"], "label": f"{name}: palette"},
+        {"kind": "keys", "keys": ["s", "c"], "label": f"{name}: palette query"},
+        {"kind": "keys", "keys": ["escape", "super+p", "k", "e", "y", "s", "enter"], "label": f"{name}: keys panel"},
+        {"kind": "screenshot", "keys": ["super+p", *"screen", "enter"], "fail": True, "label": f"{name}: error toast"},
+        {"kind": "keys", "keys": ["super+p", "m", "a", "x", "enter"], "label": f"{name}: maximize"},
+        {"kind": "keys", "keys": ["super+p"], "label": f"{name}: palette over the maximized view"},
+        {"kind": "keys", "keys": ["escape", "super+p", "m", "i", "n", "enter"], "label": f"{name}: minimize"},
+    ] + ([] if light else [
+        {"kind": "resize", "width": 60, "height": 16, "label": f"{name}: small"},
+    ])
+
+
+# Each remaining true-colour theme, picked by name, captured after one step.
+RGB_SWEEP_ACTIONS: list[dict] = [{"kind": "settle", "label": "first stop"}] + [
+    step
+    for name in (
+        "atom-one-dark", "atom-one-light", "catppuccin-frappe", "catppuccin-latte", "catppuccin-macchiato",
+        "catppuccin-mocha", "dracula", "flexoki", "gruvbox", "monokai", "rose-pine", "rose-pine-dawn",
+        "rose-pine-moon", "solarized-dark", "solarized-light", "textual-dark", "tokyo-night",
+    )
+    for step in (pick_theme(name), {"kind": "keys", "keys": ["super+p"], "label": f"{name}: palette"},
+                 {"kind": "keys", "keys": ["escape"], "label": f"{name}: close palette"})
 ]
 
 SCREENSHOT_ACTIONS: list[dict] = [
@@ -1481,6 +1531,9 @@ def main() -> None:
         asyncio.run(build_and_run_case("screenshot_60x20", 60, 20, [], SCREENSHOT_ACTIONS)),
         asyncio.run(build_and_run_case("drag_150x46", 150, 46, [], DRAG_ACTIONS)),
         asyncio.run(build_and_run_case("scrollbar_150x46", 150, 46, [], SCROLLBAR_ACTIONS)),
+        asyncio.run(build_and_run_case("theme_nord_100x30", 100, 30, [], rgb_theme_actions("nord", False))),
+        asyncio.run(build_and_run_case("theme_light_100x30", 100, 30, [], rgb_theme_actions("textual-light", True))),
+        asyncio.run(build_and_run_case("theme_sweep_100x30", 100, 30, [], RGB_SWEEP_ACTIONS)),
     ]
     document = {
         "version": 1,

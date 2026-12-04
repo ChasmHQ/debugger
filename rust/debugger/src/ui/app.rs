@@ -1406,7 +1406,9 @@ impl App {
             return prompt;
         }
         let height = prompt.height.min(self.height as u32);
-        Rect { x: 0, y: (self.height as u32).saturating_sub(height) / 2, width: self.width as u32, height }
+        // The docked help panel takes its columns from the maximized view too.
+        let width = (self.width as u32).saturating_sub(self.keys_panel_width());
+        Rect { x: 0, y: (self.height as u32).saturating_sub(height) / 2, width, height }
     }
 
     pub fn regions(&self) -> Regions {

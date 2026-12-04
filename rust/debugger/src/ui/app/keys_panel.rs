@@ -109,17 +109,23 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
-fn padded(mut row: Vec<Cell>, width: usize) -> Vec<Cell> {
+fn padded(mut row: Vec<Cell>, width: usize, fill: &Style) -> Vec<Cell> {
     let length = row.len();
-    row.extend(std::iter::repeat_n((' ', Style::new()), width.saturating_sub(length)));
+    row.extend(std::iter::repeat_n((' ', fill.clone()), width.saturating_sub(length)));
     row
 }
 
 /// The table's lines at `width` cells.
 fn table(width: usize) -> Vec<Vec<Cell>> {
-    let dim = Style { dim: true, ..Style::new() };
-    let key_style = Style { bold: true, fg: Some(Color::Ansi(5)), ..Style::new() };
-    let underline = Style { underline: true, ..Style::new() };
+    // A true-colour theme resolves the table's `$text-*` roles to its own colours.
+    let rgb = super::render::theme().rgb;
+    let text = Style { fg: rgb.map(|t| t.keys_text), bg: rgb.map(|t| t.keys_bg), ..Style::new() };
+    let dim = match rgb {
+        Some(t) => Style { fg: Some(t.keys_dim), ..text.clone() },
+        None => Style { dim: true, ..Style::new() },
+    };
+    let key_style = Style { bold: true, fg: Some(rgb.map_or(Color::Ansi(5), |t| t.keys_key)), ..text.clone() };
+    let underline = Style { underline: true, fg: rgb.map(|t| t.keys_header), ..text.clone() };
     let key_width = ROWS
         .iter()
         .filter_map(|row| match row {
@@ -135,11 +141,11 @@ fn table(width: usize) -> Vec<Vec<Cell>> {
         let mut out = vec![(' ', dim.clone())];
         out.extend(key);
         out.push((' ', dim.clone()));
-        out.extend(padded(description, description_width));
+        out.extend(padded(description, description_width, &text));
         out.push((' ', dim.clone()));
         out
     };
-    let blank_key = || vec![(' ', Style::new()); key_width];
+    let blank_key = || vec![(' ', text.clone()); key_width];
     let mut lines = vec![rule.clone()];
     let last_row = ROWS.iter().rposition(|row| !matches!(row, Row::Section)).unwrap_or(0);
     for (index, row) in ROWS.iter().enumerate() {
@@ -151,7 +157,7 @@ fn table(width: usize) -> Vec<Vec<Cell>> {
                 key.extend(cells(keys, &key_style));
                 for (number, part) in wrap(description, description_width).into_iter().enumerate() {
                     let key = if number == 0 { key.clone() } else { blank_key() };
-                    lines.push(line(key, cells(&part, &Style::new())));
+                    lines.push(line(key, cells(&part, &text)));
                 }
             }
             // Rich draws no rule after the last row.
@@ -230,14 +236,15 @@ pub(super) fn draw(app: &App, buf: &mut Buffer) {
     let x = u32::from(app.width) - width;
     let height = usize::from(app.height);
     let rect = Rect { x, y: 0, width, height: height as u32 };
-    let border = Style { fg: Some(app.theme.border_blurred), ..Style::new() };
+    let panel = super::render::base(|t| t.keys_bg, None);
+    let border = Style { fg: Some(app.theme.border_blurred), ..panel.clone() };
     let (lines, scrollbar) = app.keys_table();
     let inner = (width as usize).saturating_sub(3) - if scrollbar { SCROLLBAR } else { 0 };
     for row in 0..height {
         let y = row as i32;
         put(buf, x as i32, y, '▏', &border);
         for column in 1..width as usize {
-            put(buf, x as i32 + column as i32, y, ' ', &Style::new());
+            put(buf, x as i32 + column as i32, y, ' ', &panel);
         }
         if let Some(line) = lines.get(app.keys_scroll + row) {
             for (column, (ch, style)) in line.iter().enumerate().take(inner) {

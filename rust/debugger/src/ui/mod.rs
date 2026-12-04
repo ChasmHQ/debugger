@@ -6,3 +6,4 @@ pub mod live;
 pub mod panes;
 pub mod terminal;
 pub mod theme;
+pub mod theme_table;

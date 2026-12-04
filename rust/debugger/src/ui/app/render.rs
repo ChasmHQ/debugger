@@ -35,6 +35,76 @@ pub(super) fn theme() -> crate::ui::theme::ThemeColors {
     THEME.with(Cell::get)
 }
 
+type RgbTheme = crate::ui::theme_table::RgbTheme;
+
+/// A widget's base style: its `background`, and its `color` for content cells. The
+/// ANSI themes leave both to the terminal, so the base is empty there.
+pub(super) fn base(bg: fn(&RgbTheme) -> Color, fg: Option<fn(&RgbTheme) -> Color>) -> Style {
+    match theme().rgb {
+        None => Style::new(),
+        Some(rgb) => Style {
+            bg: Some(bg(rgb)),
+            fg: fg.map(|fg| fg(rgb)),
+            ..Style::new()
+        },
+    }
+}
+
+/// The pane background (`$surface`) and, for content, the text colour.
+pub(super) fn surface(content: bool) -> Style {
+    let text: fn(&RgbTheme) -> Color = |t| t.text_fg;
+    base(|t| t.surface, content.then_some(text))
+}
+
+/// What Textual's `ANSIToTruecolor` filter and dim handling do to a cell under a
+/// true-colour theme: ANSI slots map through the theme's terminal palette, and `dim`
+/// becomes the foreground blended 66% of the way from the background.
+fn true_colour(style: &Style) -> Style {
+    let Some(rgb) = theme().rgb else {
+        return style.clone();
+    };
+    let map = |color: Option<Color>| {
+        color.map(|color| match color {
+            Color::Ansi(index) => rgb.palette[usize::from(index) & 15],
+            other => other,
+        })
+    };
+    let mut style = style.clone();
+    style.fg = map(style.fg);
+    style.bg = map(style.bg);
+    if style.dim {
+        if let (Some(Color::Rgb(fr, fg, fb)), Some(Color::Rgb(br, bg, bb))) = (style.fg, style.bg) {
+            let (r, g, b) = crate::ui::theme::blend((br, bg, bb), (fr, fg, fb), 0.66);
+            style.fg = Some(Color::Rgb(r, g, b));
+            style.dim = false;
+        }
+    }
+    style
+}
+
+/// The command palette's `ModalScreen` backdrop: `$background 60%` over every cell, and
+/// the screen's text colour on cells that had none.
+pub(super) fn shade_backdrop(buf: &mut Buffer) {
+    let Some(rgb) = theme().rgb else {
+        return;
+    };
+    let Color::Rgb(br, bg, bb) = rgb.background else {
+        return;
+    };
+    let toward = |color: RColor| match color {
+        RColor::Rgb(r, g, b) => {
+            let (r, g, b) = crate::ui::theme::blend((r, g, b), (br, bg, bb), 0.6);
+            RColor::Rgb(r, g, b)
+        }
+        other => other,
+    };
+    let text = to_ratatui_color(Some(rgb.text_fg));
+    for cell in buf.content.iter_mut() {
+        cell.fg = if cell.fg == RColor::Reset { text } else { toward(cell.fg) };
+        cell.bg = toward(cell.bg);
+    }
+}
+
 /// `screen--selection`: `$screen-selection-background` / `-foreground`.
 pub fn selection_style() -> Style {
     let theme = theme();
@@ -43,6 +113,22 @@ pub fn selection_style() -> Style {
         bg: Some(theme.screen_selection_bg),
         ..Style::new()
     }
+}
+
+/// A selected cell. A true-colour theme's selection background is translucent with a
+/// transparent foreground, so `Style.__add__` blends it over the cell's background
+/// (after the ANSI palette mapping) and keeps the cell's own foreground.
+fn select(style: &Style) -> Style {
+    let Some(rgb) = theme().rgb else {
+        return layer(style, &selection_style());
+    };
+    // Dim is resolved last, against the blended background, so map the colours first.
+    let resolved = true_colour(&Style { dim: false, ..style.clone() });
+    let (Some(Color::Rgb(r, g, b)), Color::Rgb(sr, sg, sb)) = (resolved.bg, rgb.selection_rgb) else {
+        return resolved;
+    };
+    let (r, g, b) = crate::ui::theme::blend((r, g, b), (sr, sg, sb), rgb.selection_alpha);
+    Style { bg: Some(Color::Rgb(r, g, b)), dim: style.dim, ..resolved }
 }
 
 /// `input--cursor`: `$input-cursor-*`, reversed where the theme says so.
@@ -123,7 +209,7 @@ pub(super) fn put(buf: &mut Buffer, x: i32, y: i32, symbol: char, style: &Style)
     // `Cell::set_style` merges modifiers; start from a blank slate so a glyph drawn
     // over a thumb cell does not inherit its reverse flag (Textual replaces the style).
     cell.set_style(RStyle::reset());
-    cell.set_style(to_ratatui_style(style));
+    cell.set_style(to_ratatui_style(&true_colour(style)));
 }
 
 /// Fill a rectangle with blank cells in `style`. The compositor paints each widget's
@@ -203,7 +289,7 @@ pub(super) fn paint_line(
         let mut style = style_at(line, index, base);
         if let Some((start, end)) = selection {
             if index >= start && index < end {
-                style = layer(&style, &selection_style());
+                style = select(&style);
             }
         }
         let at = x + column as i32;
@@ -424,7 +510,7 @@ fn paint_scrollbar(
     window_size: usize,
     position: f32,
 ) {
-    paint_scrollbar_with_color(buf, x, rect_y, size, virtual_size, window_size, position, theme().scrollbar);
+    paint_scrollbar_with_color(buf, x, rect_y, size, virtual_size, window_size, position, theme().scrollbar, &surface(true));
 }
 
 fn paint_scrollbar_with_color(
@@ -436,13 +522,16 @@ fn paint_scrollbar_with_color(
     window_size: usize,
     position: f32,
     color: Color,
+    base: &Style,
 ) {
     if size == 0 {
         return;
     }
     let bars = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', ' '];
     let (track, mut body) = scrollbar_colors();
+    let track = layer(base, &track);
     body.fg = Some(color);
+    let body = layer(base, &body);
     let glyph = Style {
         fg: body.fg,
         bg: track.bg,
@@ -518,11 +607,12 @@ fn paint_scrollbar_with_color(
 // ==================================================================
 
 fn border_style(color: Option<Color>, bold: bool) -> Style {
-    Style {
+    let border = Style {
         fg: color,
         bold,
         ..Style::new()
-    }
+    };
+    layer(&surface(false), &border)
 }
 
 /// The plain text of a border label (`Content.from_markup(...).plain`), with the
@@ -622,14 +712,18 @@ fn paint_round_border(
 }
 
 fn paint_log_top_rule(buf: &mut Buffer, rect: Rect) {
-    let style = border_style(None, false);
+    // `border-top: solid $panel` is invisible in the ANSI themes.
+    let style = border_style(theme().rgb.map(|rgb| rgb.log_rule), false);
     for x in rect.x..rect.x + rect.width {
         put(buf, x as i32, rect.y as i32, '─', &style);
     }
 }
 
 fn paint_tall_border(buf: &mut Buffer, rect: Rect, color: Option<Color>) {
+    // The sides sit on the screen's surface, the top and bottom on the input's own
+    // background.
     let style = border_style(color, false);
+    let edge = layer(&base(|t| t.prompt_bg, None), &Style { fg: color, ..Style::new() });
     let reverse = Style {
         reverse: true,
         ..style.clone()
@@ -637,8 +731,8 @@ fn paint_tall_border(buf: &mut Buffer, rect: Rect, color: Option<Color>) {
     let right = rect.x + rect.width - 1;
     let bottom = rect.y + rect.height - 1;
     for x in rect.x..=right {
-        put(buf, x as i32, rect.y as i32, '▔', &style);
-        put(buf, x as i32, bottom as i32, '▁', &style);
+        put(buf, x as i32, rect.y as i32, '▔', &edge);
+        put(buf, x as i32, bottom as i32, '▁', &edge);
     }
     for y in rect.y..=bottom {
         put(buf, rect.x as i32, y as i32, '▊', &reverse);
@@ -654,11 +748,12 @@ fn paint_status(app: &App, buf: &mut Buffer, rect: Rect) {
     if rect.width == 0 || rect.height == 0 {
         return;
     }
-    fill(buf, rect, &Style::new());
+    fill(buf, rect, &base(|t| t.status_bg, None));
     let content = panes::render_status(app.frame.as_ref(), app.status_running);
     let lines = wrap_content(&content, rect.width as usize);
     if let Some(line) = lines.first() {
-        paint_line(buf, rect.x as i32, rect.y as i32, rect.width as usize, line, &Style::new(), None);
+        let text = base(|t| t.status_bg, Some(|t| t.status_fg));
+        paint_line(buf, rect.x as i32, rect.y as i32, rect.width as usize, line, &text, None);
     }
 }
 
@@ -698,7 +793,7 @@ fn paint_pane_body(
             y as i32,
             visible_width,
             line,
-            &Style::new(),
+            &surface(true),
             selection,
         );
     }
@@ -713,6 +808,7 @@ fn paint_pane_body(
             geom.content_height,
             pane.scrollbar_position,
             app.scrollbar_color(index),
+            &surface(true),
         );
     }
 }
@@ -728,7 +824,7 @@ fn paint_pane(app: &App, buf: &mut Buffer, id: PaneId) {
     }
     let geom = pane_metrics(id, rect, app.show_lowlevel);
     let spec = pane_spec(id);
-    fill(buf, rect, &Style::new());
+    fill(buf, rect, &surface(false));
     if spec.log {
         paint_log_top_rule(buf, rect);
     } else {
@@ -750,23 +846,41 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
     if rect.width < 7 || rect.height < 3 {
         return;
     }
-    fill(buf, rect, &Style::new());
+    fill(buf, rect, &base(|t| t.prompt_bg, None));
     // `#prompt:focus` is `$accent`, the blurred prompt `$success`.
     let theme = theme();
     paint_tall_border(buf, rect, Some(if app.prompt_focused { theme.accent } else { theme.success }));
     let content_x = rect.x + 3;
     let content_width = rect.width as usize - 6;
     let content_y = rect.y + 1;
-    let base = Style::new();
+    // The content region carries the input's colour even where it is blank.
+    let base = base(|t| t.prompt_bg, Some(|t| t.prompt_fg));
+    for x in content_x..content_x + content_width as u32 {
+        put(buf, x as i32, content_y as i32, ' ', &base);
+    }
     if app.prompt.is_empty() {
-        let chars: Vec<char> = PLACEHOLDER.chars().collect();
+        // Rich word-wraps the placeholder one cell wider than the content region and the
+        // Input shows the first line.
+        // `Text.wrap` keeps a line's trailing space when it fits, so the space after the
+        // last word on the line is still drawn in the placeholder style.
+        let all: Vec<char> = PLACEHOLDER.chars().collect();
+        let first_end = divide_line(&all, content_width + 1).first().copied().unwrap_or(all.len());
+        let mut chars = all[..first_end].to_vec();
+        while content_cell_length(&chars) > content_width + 1 {
+            chars.pop();
+        }
         for (index, ch) in chars.iter().enumerate().take(content_width) {
-            let mut style = Style {
-                dim: true,
-                ..base.clone()
+            // `input--placeholder` is `$text-disabled`, which a true-colour theme
+            // resolves to a colour rather than the terminal's `dim`.
+            let mut style = match theme.rgb {
+                Some(rgb) => Style { fg: Some(rgb.placeholder_fg), ..base.clone() },
+                None => Style { dim: true, ..base.clone() },
             };
             if app.prompt_focused && app.cursor_visible && index == 0 {
-                style = layer(&style, &cursor_style());
+                style = match theme.rgb {
+                    Some(rgb) => Style { fg: Some(rgb.cursor_fg), bg: Some(rgb.cursor_bg), ..Style::new() },
+                    None => layer(&style, &cursor_style()),
+                };
             }
             put(buf, content_x as i32 + index as i32, content_y as i32, *ch, &style);
         }
@@ -826,14 +940,32 @@ pub fn draw(app: &App, buf: &mut Buffer) {
     buf.reset();
     let regions = app.region_rects();
     if app.maximized {
-        // `-maximized-view`: only the prompt (and the toast rack) is composited.
+        // `-maximized-view`: `hatch: right $panel` behind the prompt (an ANSI `$panel`
+        // draws nothing), and only the prompt and the toast rack are composited.
+        if let Some(rgb) = theme().rgb {
+            let hatch = Style { fg: Some(rgb.log_rule), bg: Some(rgb.surface), ..Style::new() };
+            for y in 0..buf.area.height {
+                for x in 0..buf.area.width {
+                    put(buf, x.into(), y.into(), '╱', &hatch);
+                }
+            }
+        }
         paint_prompt(app, buf, app.prompt_rect());
-        super::toast::draw(app, buf);
+        // The help panel is docked on the screen, not inside the maximized widget.
+        super::keys_panel::draw(app, buf);
+        // The toast rack moves to the active screen: above the palette's shaded backdrop,
+        // below its option list.
         if let Some(palette) = &app.palette {
+            shade_backdrop(buf);
+            super::toast::draw(app, buf);
             palette_render::draw(palette, buf);
+        } else {
+            super::toast::draw(app, buf);
         }
         return;
     }
+    let screen = Rect { x: 0, y: 0, width: u32::from(buf.area.width), height: u32::from(buf.area.height) };
+    fill(buf, screen, &surface(false));
     paint_status(app, buf, regions.status);
     for id in [
         PaneId::Source,
@@ -849,9 +981,14 @@ pub fn draw(app: &App, buf: &mut Buffer) {
     paint_pane(app, buf, PaneId::Log);
     paint_prompt(app, buf, regions.prompt);
     super::keys_panel::draw(app, buf);
-    super::toast::draw(app, buf);
+    // The toast rack moves to the active screen: above the palette's shaded backdrop,
+    // below its option list.
     if let Some(palette) = &app.palette {
+        shade_backdrop(buf);
+        super::toast::draw(app, buf);
         palette_render::draw(palette, buf);
+    } else {
+        super::toast::draw(app, buf);
     }
 }
 

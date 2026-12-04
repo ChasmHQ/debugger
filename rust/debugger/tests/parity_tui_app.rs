@@ -986,7 +986,12 @@ mod parity_tui_app_screens_and_state {
             width,
             height,
         );
-        if name.starts_with("screenshot_") {
+        // Any case that takes a screenshot writes to the fixture directory, never the
+        // user's Downloads folder.
+        let takes_screenshots = case["steps"].as_array().is_some_and(|steps| {
+            steps.iter().any(|step| step["action"]["kind"] == "screenshot")
+        });
+        if takes_screenshots {
             let root = chasm_debugger::foundry::absolute(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path());
             let path = root.join("target/tui-screenshots");
             std::fs::create_dir_all(&path).unwrap();

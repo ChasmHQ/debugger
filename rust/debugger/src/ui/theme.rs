@@ -256,7 +256,7 @@ pub fn syntax_style(token: SyntaxToken) -> Option<SyntaxStyle> {
 /// The Textual theme variables the frontend's chrome reads (`ansi-dark` is what Chasm
 /// sets; the palette's Theme picker can switch to `ansi-light`). Pane content uses
 /// fixed ANSI colours and the syntax theme, so it does not change.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThemeColors {
     pub name: &'static str,
     /// `$success`: the source and stack borders, the prompt's blurred border.
@@ -289,6 +289,9 @@ pub struct ThemeColors {
     pub ansi_background: Color,
     /// `$border-blurred`: the key panel's left rule.
     pub border_blurred: Color,
+    /// The rendered roles of a true-colour theme; `None` for the ANSI themes, whose
+    /// colours the terminal resolves.
+    pub rgb: Option<&'static crate::ui::theme_table::RgbTheme>,
 }
 
 pub const ANSI_DARK: ThemeColors = ThemeColors {
@@ -313,6 +316,7 @@ pub const ANSI_DARK: ThemeColors = ThemeColors {
     block_cursor_bg: Color::Ansi(7),
     ansi_background: Color::Ansi(0),
     border_blurred: Color::Ansi(0),
+    rgb: None,
 };
 
 pub const ANSI_LIGHT: ThemeColors = ThemeColors {
@@ -337,6 +341,7 @@ pub const ANSI_LIGHT: ThemeColors = ThemeColors {
     block_cursor_bg: Color::Ansi(4),
     ansi_background: Color::Ansi(7),
     border_blurred: Color::Ansi(0),
+    rgb: None,
 };
 
 /// Every theme the palette's picker lists, as `sorted(available_themes)` names them.
@@ -346,7 +351,47 @@ pub const THEME_NAMES: [&str; 21] = [
     "rose-pine-dawn", "rose-pine-moon", "solarized-dark", "solarized-light", "textual-dark", "textual-light", "tokyo-night",
 ];
 
-/// The colours for a theme name; the true-colour themes keep the ANSI chrome.
+/// The colours for a theme name.
 pub fn theme_colors(name: &str) -> ThemeColors {
-    if name == "ansi-light" { ANSI_LIGHT } else { ANSI_DARK }
+    if name == "ansi-light" {
+        return ANSI_LIGHT;
+    }
+    match crate::ui::theme_table::RGB_THEMES.iter().find(|theme| theme.name == name) {
+        Some(theme) => rgb_theme_colors(theme),
+        None => ANSI_DARK,
+    }
+}
+
+/// The chrome roles of a true-colour theme, read from its rendered table.
+fn rgb_theme_colors(theme: &'static crate::ui::theme_table::RgbTheme) -> ThemeColors {
+    ThemeColors {
+        name: theme.name,
+        success: theme.success,
+        warning: theme.warning,
+        accent: theme.accent,
+        primary: theme.primary,
+        secondary: theme.secondary,
+        scrollbar: theme.scrollbar,
+        scrollbar_hover: theme.scrollbar_hover,
+        scrollbar_active: theme.scrollbar_active,
+        scrollbar_background: theme.scrollbar_background,
+        cursor_fg: theme.text_cursor_fg,
+        cursor_bg: theme.text_cursor_bg,
+        cursor_reverse: false,
+        input_selection_fg: theme.input_selection_fg,
+        input_selection_bg: theme.input_selection_bg,
+        screen_selection_fg: theme.screen_selection_fg,
+        screen_selection_bg: theme.screen_selection_bg,
+        block_cursor_fg: theme.palette_selected_fg,
+        block_cursor_bg: theme.palette_selected_bg,
+        ansi_background: theme.toast_bg,
+        border_blurred: theme.keys_rule,
+        rgb: Some(theme),
+    }
+}
+
+/// Textual's `Color.blend`: `int(a + (b - a) * factor)` per channel.
+pub fn blend(a: (u8, u8, u8), b: (u8, u8, u8), factor: f64) -> (u8, u8, u8) {
+    let mix = |x: u8, y: u8| (f64::from(x) + (f64::from(y) - f64::from(x)) * factor) as u8;
+    (mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
 }

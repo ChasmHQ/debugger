@@ -82,8 +82,19 @@ impl App {
 pub(super) fn draw(app: &App, buf: &mut Buffer) {
     let theme = app.theme;
     let base = Style { bg: Some(theme.ansi_background), ..Style::new() };
+    // A true-colour theme renders the accent and the title in their own shades.
+    let text = Style { fg: theme.rgb.map(|rgb| rgb.toast_fg), ..base.clone() };
     for (toast, rect, top, lines) in app.toast_layout() {
-        let accent = Style { fg: Some(if toast.severity == "warning" { theme.warning } else if toast.severity == "error" { crate::ui::theme::Color::Ansi(1) } else { theme.success }), ..base.clone() };
+        let (accent, title) = match (theme.rgb, &*toast.severity) {
+            (Some(rgb), "warning") => (rgb.toast_warning, Some(rgb.toast_warning_title)),
+            (Some(rgb), "error") => (rgb.toast_error, Some(rgb.toast_error_title)),
+            (Some(rgb), _) => (rgb.toast_information, Some(rgb.toast_information_title)),
+            (None, "warning") => (theme.warning, None),
+            (None, "error") => (crate::ui::theme::Color::Ansi(1), None),
+            (None, _) => (theme.success, None),
+        };
+        let title_color = title.unwrap_or(accent);
+        let accent = Style { fg: Some(accent), ..base.clone() };
         for y in rect.y..rect.bottom() {
             for x in rect.x..rect.right() {
                 let (ch, style) = if x == rect.x { ('▌', &accent) } else { (' ', &base) };
@@ -94,12 +105,12 @@ pub(super) fn draw(app: &App, buf: &mut Buffer) {
         let mut y = top + 1;
         let width = rect.width.saturating_sub(3) as usize;
         if !toast.title.is_empty() {
-            let title = Style { bold: true, ..accent };
+            let title = Style { bold: true, fg: Some(title_color), ..accent.clone() };
             render::paint_line(buf, x, y, width, &TextContent::from_plain(&toast.title), &title, None);
             y += 1;
         }
         for line in lines {
-            render::paint_line(buf, x, y, width, &line, &base, None);
+            render::paint_line(buf, x, y, width, &line, &text, None);
             y += 1;
         }
     }

@@ -48,7 +48,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `cheats.json` | 367 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format (48 typed arguments as `_cheat_arg` builds them: evaluated arrays, `bytes`/`bytesN`, void calls, out-of-range ints, notes), and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
-| `tui_app.json` | 16 cases, 286 steps, 1,810,640 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel, ANSI theme switching, screenshot success/failure/Unicode, and pane scrollbar paging/thumb dragging. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
+| `tui_app.json` | 19 cases, 382 steps, 2,096,600 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel, ANSI theme switching, every true-colour theme (nord and textual-light through every chrome role, the other 17 through the panes and the palette backdrop), screenshot success/failure/Unicode, and pane scrollbar paging/thumb dragging. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
@@ -302,6 +302,20 @@ Pane scrollbars: six rebuilt mutants are rejected (paging by one row, losing the
 virtual/window ratio, accumulating deltas instead of using the grab origin, the
 active colour, failing to copy on release and clearing the retained selection).
 
+True-colour themes: 26 rebuilt mutants. 24 are rejected: the palette mapping, the
+66% dim blend, the 60% backdrop blend and its text fill, the selection alpha and the
+dim-after-selection order, content-only text colour, the log rule, prompt edges,
+status text, the Keys panel while maximized, toasts between backdrop and palette,
+the hatch glyph, the placeholder colour and wrap, error toast titles, toast text,
+Keys dim/header colours, palette help/placeholder colours, toast and block-cursor
+roles and the maximized prompt width. Two survive as equivalent mutants: the
+palette's top rule and frame share one colour in all 19 themes, as do the selected
+and unselected option foregrounds. Recording them found a gate bug: a case that took
+a screenshot without a `screenshot_` name wrote into the real Downloads folder; the
+gate now redirects every case that takes a screenshot. Also found and fixed: the
+Keys panel stays docked while maximized and narrows the maximized prompt, and Rich
+word-wraps the placeholder at one cell past the content width.
+
 ## Known gaps (not yet 1:1)
 
 Recorded rather than hidden. Each is either outside the recorded corpus or a deliberate
@@ -309,11 +323,15 @@ bound on this pass:
 
 - **`json_value` bytes:** the driver builds `0x…` strings itself (memory, calldata, logs),
   which the worker gate compares byte for byte; `json_value` never sees raw bytes.
-- **TUI, themes:** Theme opens the 21-name Textual picker. `ansi-dark` and
-  `ansi-light` apply their border, cursor, selection, scrollbar and toast roles and
-  are gated. The other 19 true-colour themes still fall back to ANSI chrome; selecting
-  them is **not** 1:1. They need semantic theme colours, inherited backgrounds and
-  Textual's dim/blend rules, not a global remapping of ANSI indices.
+- **TUI, themes:** all 21 picker themes are native and gated. The 19 true-colour
+  themes read their chrome from `ui/theme_table.rs`, which
+  `tests/parity/gen_theme_table.py` samples from cells Textual actually rendered (so
+  `auto` contrast, alpha and tints are already resolved). Content colours go through
+  the theme's terminal palette (Monokai/Alabaster, as Textual's `ANSIToTruecolor`),
+  `dim` becomes a 66% blend against the final cell background, the screen selection
+  is an alpha blend, the palette backdrop is a 60% `$background` blend and the
+  maximized view draws its `hatch`. Only the colours the corpus reaches are sampled;
+  a role no Chasm widget draws (e.g. `$footer-*`) is not in the table.
 - **TUI, screenshots:** Screenshot writes an SVG locally with Rich's export geometry,
   CSS and window chrome; success/failure toasts are gated. The image gate compares
   glyph positions/styles, cell backgrounds, clips, fonts and chrome, without fetching
