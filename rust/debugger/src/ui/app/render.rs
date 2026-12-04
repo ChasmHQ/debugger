@@ -495,24 +495,12 @@ fn truncate_no_ellipsis(content: &TextContent, width: usize) -> TextContent {
 // scrollbar
 // ==================================================================
 
-/// `ScrollBarRender.render_bar` for a vertical bar, thickness 1.
 /// One column of a vertical scrollbar, for widgets outside the pane renderer.
-pub(super) fn paint_scrollbar_column(buf: &mut Buffer, x: u32, rect_y: u32, size: usize, virtual_size: usize, window_size: usize, position: f32) {
-    paint_scrollbar(buf, x, rect_y, size, virtual_size, window_size, position);
+pub(super) fn paint_scrollbar_column(buf: &mut Buffer, x: u32, rect_y: u32, size: usize, virtual_size: usize, window_size: usize, position: f32, color: Color) {
+    paint_scrollbar_with_color(buf, x, rect_y, size, virtual_size, window_size, position, color, &surface(true));
 }
 
-fn paint_scrollbar(
-    buf: &mut Buffer,
-    x: u32,
-    rect_y: u32,
-    size: usize,
-    virtual_size: usize,
-    window_size: usize,
-    position: f32,
-) {
-    paint_scrollbar_with_color(buf, x, rect_y, size, virtual_size, window_size, position, theme().scrollbar, &surface(true));
-}
-
+/// `ScrollBarRender.render_bar` for a vertical bar, thickness 1.
 fn paint_scrollbar_with_color(
     buf: &mut Buffer,
     x: u32,
@@ -958,7 +946,7 @@ pub fn draw(app: &App, buf: &mut Buffer) {
         if let Some(palette) = &app.palette {
             shade_backdrop(buf);
             super::toast::draw(app, buf);
-            palette_render::draw(palette, buf);
+            palette_render::draw(app, palette, buf);
         } else {
             super::toast::draw(app, buf);
         }
@@ -986,7 +974,7 @@ pub fn draw(app: &App, buf: &mut Buffer) {
     if let Some(palette) = &app.palette {
         shade_backdrop(buf);
         super::toast::draw(app, buf);
-        palette_render::draw(palette, buf);
+        palette_render::draw(app, palette, buf);
     } else {
         super::toast::draw(app, buf);
     }

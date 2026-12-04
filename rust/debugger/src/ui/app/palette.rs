@@ -42,6 +42,10 @@ pub struct PaletteState {
     pub options: Vec<PaletteOption>,
     pub highlighted: Option<usize>,
     pub list_visible: bool,
+    /// The option list's `scroll_y`, in lines.
+    pub scroll: f32,
+    /// Its `ScrollBar.position`, which only follows while the bar is shown.
+    pub scrollbar: f32,
     no_matches_remaining: Option<f64>,
     input_positioned: bool,
     /// `get_system_commands` offers Minimize instead of Maximize while maximized.
@@ -115,6 +119,8 @@ impl PaletteState {
             options: vec![],
             highlighted: None,
             list_visible: false,
+            scroll: 0.0,
+            scrollbar: 0.0,
             no_matches_remaining: None,
             input_positioned: false,
         };
@@ -153,6 +159,9 @@ impl PaletteState {
             self.options.sort_by(|a, b| b.score.total_cmp(&a.score));
         }
         self.list_visible = !self.options.is_empty();
+        // `clear_options` resets the scroll before the first option is highlighted.
+        self.scroll = 0.0;
+        self.scrollbar = 0.0;
         self.highlighted = self.list_visible.then_some(0);
         self.no_matches_remaining = (!self.list_visible).then_some(0.5);
     }
@@ -169,7 +178,63 @@ impl PaletteState {
         )
     }
 
-    pub(super) fn key(&mut self, event: KeyEvent) {
+    /// The option list's geometry at `width` x `height`: the visible line count,
+    /// each option's line span, the total and whether the scrollbar shows.
+    pub fn list_layout(&self, width: u16, height: u16) -> ListLayout {
+        let max_lines = ((usize::from(height) * 7 / 10).saturating_sub(2)).max(1);
+        let w = i32::from(width);
+        let heights = |inner: i32| -> Vec<usize> {
+            self.options
+                .iter()
+                .map(|o| {
+                    // A theme hit has no help line.
+                    let help = if o.disabled || o.help.is_empty() {
+                        0
+                    } else {
+                        super::render::wrap_content(&crate::ui::layout::TextContent::from_plain(o.help), inner.max(1) as usize).len()
+                    };
+                    1 + help
+                })
+                .collect()
+        };
+        let mut lines = heights(w - 4);
+        let scrollbar = lines.iter().sum::<usize>() > max_lines;
+        if scrollbar {
+            lines = heights(w - 6);
+        }
+        let total = lines.iter().sum();
+        ListLayout { max_lines, lines, total, scrollbar }
+    }
+
+    /// `scroll_to_highlight`: the least scroll that shows the whole highlighted option.
+    fn scroll_to_highlight(&mut self, layout: &ListLayout) {
+        let Some(index) = self.highlighted else { return };
+        let top: usize = layout.lines[..index].iter().sum();
+        let height = layout.lines[index].min(layout.max_lines);
+        let window_top = self.scroll.round() as i64;
+        let window_bottom = window_top + layout.max_lines as i64;
+        let (top, bottom) = (top as i64, (top + height) as i64 - 1);
+        if window_bottom > top && top >= window_top && window_bottom > bottom && bottom >= window_top {
+            return;
+        }
+        let delta = [top - window_top, top - (window_bottom - height as i64)]
+            .into_iter()
+            .min_by_key(|delta| delta.abs())
+            .unwrap_or(0);
+        let max = layout.total.saturating_sub(layout.max_lines) as f32;
+        self.scroll_to(self.scroll + delta as f32, max, layout.scrollbar);
+    }
+
+    pub(super) fn scroll_to(&mut self, position: f32, max: f32, scrollbar: bool) {
+        let old = self.scroll;
+        self.scroll = position.clamp(0.0, max).round();
+        if self.scroll != old && scrollbar {
+            // `ScrollBar.validate_position`: a granularity of 1/8 of a cell.
+            self.scrollbar = (self.scroll * 8.0).trunc() / 8.0;
+        }
+    }
+
+    pub(super) fn key(&mut self, event: KeyEvent, layout: &ListLayout) {
         let old_cursor = self.cursor;
         let mut chars: Vec<_> = self.query.chars().collect();
         match (event.ctrl, event.code) {
@@ -196,11 +261,13 @@ impl PaletteState {
                 if let Some(i) = &mut self.highlighted {
                     *i = (*i + 1) % self.options.len();
                 }
+                self.scroll_to_highlight(layout);
             }
             (false, KeyCode::Up) => {
                 if let Some(i) = &mut self.highlighted {
                     *i = (*i + self.options.len() - 1) % self.options.len();
                 }
+                self.scroll_to_highlight(layout);
             }
             _ => return,
         }
@@ -211,6 +278,15 @@ impl PaletteState {
             self.search();
         }
     }
+}
+
+/// The palette option list's line geometry for one frame size.
+pub struct ListLayout {
+    pub max_lines: usize,
+    /// Each option's height in lines: the name plus its wrapped help.
+    pub lines: Vec<usize>,
+    pub total: usize,
+    pub scrollbar: bool,
 }
 
 impl App {

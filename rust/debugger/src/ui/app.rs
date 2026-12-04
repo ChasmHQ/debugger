@@ -706,7 +706,7 @@ pub enum Focus {
 
 mod palette;
 pub mod screenshot;
-mod scrollbar_mouse;
+pub(crate) mod scrollbar_mouse;
 pub use palette::{PaletteKind, PaletteOption, PaletteState};
 
 /// The fullscreen app state.
@@ -1487,7 +1487,9 @@ impl App {
     }
 
     pub fn selected_text(&self) -> Option<String> {
-        if self.selections.is_empty() {
+        // `app.screen.get_selected_text()` asks the active screen; the palette has none,
+        // though the selection beneath it is kept and still drawn.
+        if self.selections.is_empty() || self.palette.is_some() {
             return None;
         }
         let mut pieces = String::new();
@@ -1622,6 +1624,7 @@ impl App {
     }
 
     fn handle_palette_key(&mut self, event: KeyEvent) -> bool {
+        let (width, height) = (self.width, self.height);
         let Some(palette) = self.palette.as_mut() else { return false };
         if event.ctrl && event.code == KeyCode::Char('q') {
             self.quit_requested = true;
@@ -1655,7 +1658,8 @@ impl App {
                 }
             }
         } else {
-            palette.key(event);
+            let layout = palette.list_layout(width, height);
+            palette.key(event, &layout);
         }
         true
     }
@@ -1760,7 +1764,8 @@ impl App {
     // -------------------------------------------------------------- mouse
 
     pub fn mouse_down(&mut self, x: u16, y: u16) {
-        if self.scrollbar_down(x, y) { return; }
+        // The modal palette screen keeps the mouse off the panes beneath it.
+        if self.scrollbar_down(x, y) || self.palette.is_some() { return; }
         // Textual retains the previous selection until the pointer moves or the click
         // is released; a mouse down alone does not replace it.
         self.drag_anchor = self.content_offset_at(x, y);
@@ -1769,12 +1774,18 @@ impl App {
 
     /// Mouse movement updates the highlight without copying it yet.
     pub fn mouse_move(&mut self, x: u16, y: u16) {
-        if self.scrollbar_move(x, y) { return; }
+        if self.scrollbar_move(x, y) || self.palette.is_some() { return; }
         self.update_drag(x, y);
     }
 
     pub fn mouse_up(&mut self, x: u16, y: u16) {
-        if self.scrollbar_up(x, y) { return; }
+        if self.scrollbar_up(x, y) || self.palette.is_some() { return; }
+        if self.drag_pointer.is_none() {
+            // The press went to another screen (the palette): nothing clears, but
+            // Screen still posts TextSelected for whatever is selected.
+            self.copy_selection();
+            return;
+        }
         if self.drag_anchor.is_none() || self.drag_pointer == Some((x, y)) {
             self.selections.clear();
             self.drag_anchor = None;

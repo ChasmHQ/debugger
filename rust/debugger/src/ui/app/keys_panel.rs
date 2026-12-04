@@ -78,7 +78,7 @@ const ROWS: &[Row] = &[
 ];
 
 /// The vertical scrollbar's width in the panel.
-const SCROLLBAR: usize = 2;
+pub(super) const SCROLLBAR: usize = 2;
 
 type Cell = (char, Style);
 
@@ -179,7 +179,7 @@ impl App {
     }
 
     /// The panel's lines and whether they overflow (and so show the scrollbar).
-    fn keys_table(&self) -> (Vec<Vec<Cell>>, bool) {
+    pub(super) fn keys_table(&self) -> (Vec<Vec<Cell>>, bool) {
         let inner = (self.keys_panel_width() as usize).saturating_sub(3);
         let scrolled = table(inner.saturating_sub(SCROLLBAR));
         if scrolled.len() > usize::from(self.height) {
@@ -188,7 +188,7 @@ impl App {
         (table(inner), false)
     }
 
-    fn keys_max_scroll(&self) -> usize {
+    pub(super) fn keys_max_scroll(&self) -> usize {
         self.keys_table().0.len().saturating_sub(usize::from(self.height))
     }
 
@@ -208,7 +208,7 @@ impl App {
     }
 
     /// The thumb moves only when the scroll changed while the bar is shown.
-    fn sync_keys_scrollbar(&mut self, old: usize) {
+    pub(super) fn sync_keys_scrollbar(&mut self, old: usize) {
         if self.keys_scroll != old && self.keys_table().1 {
             self.keys_scrollbar = self.keys_scroll;
         }
@@ -255,7 +255,8 @@ pub(super) fn draw(app: &App, buf: &mut Buffer) {
     if scrollbar {
         let column = x + 2 + inner as u32;
         for offset in 0..SCROLLBAR as u32 {
-            paint_scrollbar_column(buf, column + offset, rect.y, height, lines.len(), height, app.keys_scrollbar as f32);
+            let color = app.bar_color(super::scrollbar_mouse::BarOwner::Keys);
+            paint_scrollbar_column(buf, column + offset, rect.y, height, lines.len(), height, app.keys_scrollbar as f32, color);
         }
     }
 }

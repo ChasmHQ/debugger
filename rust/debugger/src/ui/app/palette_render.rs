@@ -1,4 +1,4 @@
-use super::{paint_scrollbar, put, wrap_content, Buffer, Color, Style, TextContent};
+use super::{paint_scrollbar_column, put, wrap_content, Buffer, Color, Style, TextContent};
 use crate::ui::app::PaletteState;
 
 fn row(buf: &mut Buffer, y: i32, ch: char, style: &Style) {
@@ -7,7 +7,7 @@ fn row(buf: &mut Buffer, y: i32, ch: char, style: &Style) {
     }
 }
 
-pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
+pub(super) fn draw(app: &crate::ui::app::App, palette: &PaletteState, buf: &mut Buffer) {
     let w = i32::from(buf.area.width);
     // A true-colour theme gives the frame, the input and the options their own colours;
     // the ANSI themes keep Textual's literal black and green.
@@ -70,30 +70,21 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
         return;
     }
     row(buf, 7, ' ', &green);
-    let max_lines = ((buf.area.height as usize * 7 / 10).saturating_sub(2)).max(1);
-    let wrap = |width: i32| {
-        palette
-            .options
-            .iter()
-            .map(|o| {
-                // A theme hit has no help line.
-                if o.disabled || o.help.is_empty() {
-                    vec![]
-                } else {
-                    wrap_content(&TextContent::from_plain(o.help), width.max(1) as usize)
-                }
-            })
-            .collect::<Vec<_>>()
-    };
-    let mut help = wrap(w - 4);
-    let line_count = |help: &[Vec<TextContent>]| help.iter().map(|h| 1 + h.len()).sum::<usize>();
-    let scrollbar = line_count(&help) > max_lines;
-    if scrollbar {
-        help = wrap(w - 6);
-    }
-    let total = line_count(&help);
-    let selected_end: usize = palette.highlighted.map_or(0, |i| line_count(&help[..=i]));
-    let scroll = selected_end.saturating_sub(max_lines);
+    let layout = palette.list_layout(buf.area.width, buf.area.height);
+    let (max_lines, total, scrollbar) = (layout.max_lines, layout.total, layout.scrollbar);
+    let help: Vec<Vec<TextContent>> = palette
+        .options
+        .iter()
+        .map(|o| {
+            // A theme hit has no help line.
+            if o.disabled || o.help.is_empty() {
+                vec![]
+            } else {
+                wrap_content(&TextContent::from_plain(o.help), (w - if scrollbar { 6 } else { 4 }).max(1) as usize)
+            }
+        })
+        .collect();
+    let scroll = palette.scroll.round().max(0.0) as usize;
     let mut y = 8 - scroll as i32;
     for (i, (option, help)) in palette.options.iter().zip(help).enumerate() {
         let selected = palette.highlighted == Some(i);
@@ -156,7 +147,8 @@ pub(super) fn draw(palette: &PaletteState, buf: &mut Buffer) {
     }
     if scrollbar {
         for x in w.saturating_sub(2).max(0)..w {
-            paint_scrollbar(buf, x as u32, 8, max_lines, total, max_lines, scroll as f32);
+            let color = app.bar_color(crate::ui::app::scrollbar_mouse::BarOwner::Palette);
+            paint_scrollbar_column(buf, x as u32, 8, max_lines, total, max_lines, palette.scrollbar, color);
         }
     }
     row(buf, 8 + total.min(max_lines) as i32, '▁', &bottom_rule);

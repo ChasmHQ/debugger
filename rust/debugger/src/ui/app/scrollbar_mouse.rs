@@ -1,20 +1,29 @@
-//! Mouse interaction with the panes' vertical scrollbars. The hit regions follow
-//! `ScrollBarRender.render_bar`: track clicks page, the thumb captures the pointer,
-//! and movement uses `grabbed_position + delta * virtual_size / window_size`.
+//! Mouse interaction with the vertical scrollbars: the panes', the Keys panel's and the
+//! command palette's option list. The hit regions follow `ScrollBarRender.render_bar`:
+//! track clicks page, the thumb captures the pointer, and movement uses
+//! `grabbed_position + delta * virtual_size / window_size`.
 
 use super::{App, PANE_ORDER, pane_index, pane_metrics, pane_spec};
 use crate::ui::theme::Color;
 
+/// Which widget a scrollbar scrolls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum BarOwner {
+    Pane(usize),
+    Keys,
+    Palette,
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct ScrollbarDrag {
-    pub pane: usize,
+    pub owner: BarOwner,
     origin_y: u16,
     position: f32,
 }
 
 #[derive(Clone, Copy)]
 struct Bar {
-    pane: usize,
+    owner: BarOwner,
     y: u32,
     size: usize,
     virtual_size: usize,
@@ -23,7 +32,29 @@ struct Bar {
 
 impl App {
     fn scrollbar_at(&self, x: u16, y: u16) -> Option<Bar> {
-        if self.palette.is_some() || self.maximized {
+        let inside = |left: u32, width: u32, top: u32, height: usize| {
+            u32::from(x) >= left && u32::from(x) < left + width && u32::from(y) >= top && u32::from(y) < top + height as u32
+        };
+        if let Some(palette) = &self.palette {
+            // The modal palette screen takes every mouse event.
+            let layout = palette.list_layout(self.width, self.height);
+            let width = u32::from(self.width);
+            if layout.scrollbar && width >= 2 && inside(width - 2, 2, 8, layout.max_lines) {
+                return Some(Bar { owner: BarOwner::Palette, y: 8, size: layout.max_lines,
+                    virtual_size: layout.total, position: palette.scrollbar });
+            }
+            return None;
+        }
+        let keys_width = self.keys_panel_width();
+        if keys_width > 0 {
+            let (lines, scrollbar) = self.keys_table();
+            let column = u32::from(self.width) - keys_width + 2 + (keys_width - 3 - super::keys_panel::SCROLLBAR as u32);
+            if scrollbar && inside(column, super::keys_panel::SCROLLBAR as u32, 0, usize::from(self.height)) {
+                return Some(Bar { owner: BarOwner::Keys, y: 0, size: usize::from(self.height),
+                    virtual_size: lines.len(), position: self.keys_scrollbar as f32 });
+            }
+        }
+        if self.maximized {
             return None;
         }
         for id in PANE_ORDER.iter().rev() {
@@ -32,9 +63,8 @@ impl App {
             if geom.content_width == 0 || geom.content_height == 0 || pane.virtual_height <= geom.content_height {
                 continue;
             }
-            if u32::from(x) == geom.content_x + geom.content_width as u32 - 1
-                && u32::from(y) >= geom.content_y && u32::from(y) < geom.content_y + geom.content_height as u32 {
-                return Some(Bar { pane: pane_index(*id), y: geom.content_y, size: geom.content_height,
+            if inside(geom.content_x + geom.content_width as u32 - 1, 1, geom.content_y, geom.content_height) {
+                return Some(Bar { owner: BarOwner::Pane(pane_index(*id)), y: geom.content_y, size: geom.content_height,
                     virtual_size: pane.virtual_height, position: pane.scrollbar_position });
             }
         }
@@ -56,11 +86,12 @@ impl App {
         let row = (u32::from(y) - bar.y) as usize;
         let is_thumb = row >= start / 8 && (row < end / 8 || (row == end / 8 && end % 8 != 0));
         if is_thumb {
-            self.scrollbar_drag = Some(ScrollbarDrag { pane: bar.pane, origin_y: y, position: bar.position });
+            self.scrollbar_drag = Some(ScrollbarDrag { owner: bar.owner, origin_y: y, position: bar.position });
         } else {
-            let pane = &self.panes[bar.pane];
+            // `scroll_page_up/down`: one window height.
             let delta = if row < start / 8 { -(bar.size as f32) } else { bar.size as f32 };
-            self.scrollbar_to(bar.pane, pane.scroll_y + delta);
+            let current = self.scroll_of(bar.owner);
+            self.scrollbar_to(bar.owner, current + delta);
         }
         true
     }
@@ -68,12 +99,10 @@ impl App {
     pub(super) fn scrollbar_move(&mut self, x: u16, y: u16) -> bool {
         self.mouse_pointer = Some((x, y));
         if let Some(grab) = self.scrollbar_drag {
-            let id = PANE_ORDER[grab.pane];
-            let geom = pane_metrics(id, self.pane_region(id), self.show_lowlevel);
-            if geom.content_height > 0 {
+            if let Some(bar) = self.bar_geometry(grab.owner) {
                 let delta = i32::from(y) - i32::from(grab.origin_y);
-                let position = grab.position + delta as f32 * self.panes[grab.pane].virtual_height as f32 / geom.content_height as f32;
-                self.scrollbar_to(grab.pane, position);
+                let position = grab.position + delta as f32 * bar.virtual_size as f32 / bar.size as f32;
+                self.scrollbar_to(grab.owner, position);
             }
             return true;
         }
@@ -92,7 +121,53 @@ impl App {
         true
     }
 
-    fn scrollbar_to(&mut self, index: usize, position: f32) {
+    /// The visible size and the content size of a scrollbar's widget.
+    fn bar_geometry(&self, owner: BarOwner) -> Option<Bar> {
+        match owner {
+            BarOwner::Pane(index) => {
+                let id = PANE_ORDER[index];
+                let geom = pane_metrics(id, self.pane_region(id), self.show_lowlevel);
+                (geom.content_height > 0).then(|| Bar { owner, y: geom.content_y, size: geom.content_height,
+                    virtual_size: self.panes[index].virtual_height, position: self.panes[index].scrollbar_position })
+            }
+            BarOwner::Keys => Some(Bar { owner, y: 0, size: usize::from(self.height).max(1),
+                virtual_size: self.keys_table().0.len(), position: self.keys_scrollbar as f32 }),
+            BarOwner::Palette => {
+                let palette = self.palette.as_ref()?;
+                let layout = palette.list_layout(self.width, self.height);
+                Some(Bar { owner, y: 8, size: layout.max_lines, virtual_size: layout.total, position: palette.scrollbar })
+            }
+        }
+    }
+
+    fn scroll_of(&self, owner: BarOwner) -> f32 {
+        match owner {
+            BarOwner::Pane(index) => self.panes[index].scroll_y,
+            BarOwner::Keys => self.keys_scroll as f32,
+            BarOwner::Palette => self.palette.as_ref().map_or(0.0, |palette| palette.scroll),
+        }
+    }
+
+    fn scrollbar_to(&mut self, owner: BarOwner, position: f32) {
+        match owner {
+            BarOwner::Pane(index) => self.pane_scrollbar_to(index, position),
+            BarOwner::Keys => {
+                // The help panel's scroll offsets are whole lines.
+                let old = self.keys_scroll;
+                self.keys_scroll = position.clamp(0.0, self.keys_max_scroll() as f32).round() as usize;
+                self.sync_keys_scrollbar(old);
+            }
+            BarOwner::Palette => {
+                let (width, height) = (self.width, self.height);
+                if let Some(palette) = self.palette.as_mut() {
+                    let layout = palette.list_layout(width, height);
+                    palette.scroll_to(position, layout.total.saturating_sub(layout.max_lines) as f32, layout.scrollbar);
+                }
+            }
+        }
+    }
+
+    fn pane_scrollbar_to(&mut self, index: usize, position: f32) {
         let pane = &mut self.panes[index];
         let old = pane.scroll_y;
         pane.scroll_y = position.clamp(0.0, pane.max_scroll_y() as f32);
@@ -106,13 +181,18 @@ impl App {
         pane.update_marker(pane_spec(PANE_ORDER[index]).anchor_hint);
     }
 
-    pub(super) fn scrollbar_color(&self, index: usize) -> Color {
-        if self.scrollbar_drag.is_some_and(|grab| grab.pane == index) {
+    /// The thumb colour: grabbed, hovered or at rest.
+    pub(super) fn bar_color(&self, owner: BarOwner) -> Color {
+        if self.scrollbar_drag.is_some_and(|grab| grab.owner == owner) {
             return self.theme.scrollbar_active;
         }
-        if self.mouse_pointer.and_then(|(x, y)| self.scrollbar_at(x, y)).is_some_and(|bar| bar.pane == index) {
+        if self.mouse_pointer.and_then(|(x, y)| self.scrollbar_at(x, y)).is_some_and(|bar| bar.owner == owner) {
             return self.theme.scrollbar_hover;
         }
         self.theme.scrollbar
+    }
+
+    pub(super) fn scrollbar_color(&self, index: usize) -> Color {
+        self.bar_color(BarOwner::Pane(index))
     }
 }
