@@ -516,41 +516,39 @@ fn expected_cells(step: &Value) -> (Vec<Vec<ExpectedCell>>, usize, usize) {
     let mut rows = Vec::new();
     for row in screen["rows"].as_array().expect("rows") {
         let text: Vec<char> = row["text"].as_str().expect("row text").chars().collect();
-        let mut cells = Vec::new();
-        let mut offset = 0usize;
+        // Style of each character, from the recorded runs.
+        let mut char_styles: Vec<String> = Vec::with_capacity(text.len());
         for run in row["runs"].as_array().expect("runs") {
             let count = run[0].as_u64().expect("run count") as usize;
             let style = styles[run[1].as_u64().expect("style id") as usize]
                 .as_str()
                 .expect("style key")
                 .to_string();
-            for _ in 0..count {
-                let ch = *text.get(offset).unwrap_or_else(|| {
-                    panic!(
-                        "row runs exceed recorded text (offset {offset}, text len {})",
-                        text.len()
-                    )
+            char_styles.extend(std::iter::repeat_n(style, count));
+        }
+        assert_eq!(char_styles.len(), text.len(), "runs do not cover the recorded row text");
+        // A terminal receives the row as one string, so graphemes join across style runs
+        // (Textual also pads the row by its whole-line width); a grapheme takes the style
+        // of its first character.
+        let mut cells: Vec<ExpectedCell> = Vec::new();
+        let (spans, _) = chasm_debugger::ui::cells::split_graphemes(&text);
+        for span in spans {
+            let symbol: String = text[span.start..span.end].iter().collect();
+            if span.width == 0 {
+                // A zero-width grapheme joins the glyph before it, as a terminal draws it.
+                let glyph_x = cells.last().map(|cell: &ExpectedCell| cell.glyph_x).expect("zero-width glyph at row start");
+                cells[glyph_x].symbol.push_str(&symbol);
+                continue;
+            }
+            let glyph_x = cells.len();
+            for column in 0..span.width {
+                cells.push(ExpectedCell {
+                    symbol: if column == 0 { symbol.clone() } else { " ".to_string() },
+                    style: char_styles[span.start].clone(),
+                    glyph_x,
                 });
-                let mut utf8 = [0; 4];
-                let columns = ratatui::text::Span::raw(&*ch.encode_utf8(&mut utf8)).width();
-                offset += 1;
-                if columns == 0 {
-                    // A combining mark joins the glyph before it, as a terminal draws it.
-                    let glyph_x = cells.last().map(|cell: &ExpectedCell| cell.glyph_x).expect("zero-width glyph at row start");
-                    cells[glyph_x].symbol.push(ch);
-                    continue;
-                }
-                let glyph_x = cells.len();
-                for column in 0..columns {
-                    cells.push(ExpectedCell {
-                        symbol: if column == 0 { ch.to_string() } else { " ".to_string() },
-                        style: style.clone(),
-                        glyph_x,
-                    });
-                }
             }
         }
-        assert_eq!(offset, text.len(), "runs do not cover the recorded row text");
         rows.push(cells);
     }
     (rows, width, step["height"].as_u64().unwrap() as usize)

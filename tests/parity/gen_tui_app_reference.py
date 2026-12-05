@@ -712,6 +712,20 @@ class FakeCommands:
             # Wide (CJK, emoji) and zero-width (combining) cells in the log.
             result.lines.append("$2 = \"名前 🙂 cafe\u0301 ok\"")
             result.notice = "label 名前🙂 copied"
+        elif line == "p glyphs":
+            # Sequences Rich measures per grapheme: ZWJ, flags, keycaps, VS16/VS15, skin
+            # tones, stacked marks, Hangul jamo and a tag sequence.
+            result.lines.extend(
+                [
+                    "family 👨‍👩‍👧 end",
+                    "flag 🇯🇵 keycap 1️⃣ heart ❤️ text ❤︎ end",
+                    "tone 👍🏽 marks á̂̃ jamo 각 end",
+                    "[red]styled e[/red]́[blue] split mark[/blue] 🙂[green]‍[/green]🙂 end",
+                    "wide 名前 full ＡＢ tag 🏴󠁧󠁢󠁥󠁮󠁧󠁿 end",
+                    "edge " + "🙂" * 40,
+                ]
+            )
+            result.notice = "glyphs 👨‍👩‍👧 🇯🇵 1️⃣"
         elif line == "p balances[who]":
             result.lines.append("2000000000000000000")
         elif line == "copy p owner":
@@ -1673,6 +1687,29 @@ WIDE_ACTIONS: list[dict] = [
     {"kind": "resize", "width": 60, "height": 20, "label": "narrow with wide text"},
 ]
 
+GRAPHEME_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "keys", "keys": list("p glyphs") + ["enter"], "label": "complex sequences in the log and toast"},
+    {"kind": "resize", "width": 60, "height": 20, "label": "narrow, cutting through graphemes"},
+    {"kind": "resize", "width": 33, "height": 16, "label": "very narrow"},
+    {"kind": "resize", "width": 150, "height": 46, "label": "wide again"},
+    {"kind": "paste", "text": "👨‍👩‍👧x🇯🇵y1️⃣z", "label": "paste sequences into the prompt"},
+    # Textual moves the cursor by code point and styles that one character, which splits a
+    # joined sequence into separate strip segments whose widths no longer add up; only
+    # cursor positions outside joined sequences are compared.
+    {"kind": "keys", "keys": ["ctrl+u"], "label": "clear the prompt"},
+    {"kind": "paste", "text": "🇯🇵名前éx", "label": "paste a flag, CJK and a mark"},
+    {"kind": "keys", "keys": ["home", "right"], "label": "cursor between the flag's halves"},
+    {"kind": "keys", "keys": ["right", "right"], "label": "cursor after the flag"},
+    {"kind": "keys", "keys": ["shift+right", "shift+right"], "label": "select across wide characters"},
+    {"kind": "keys", "keys": ["right", "right"], "label": "cursor inside a base and mark"},
+    {"kind": "keys", "keys": ["end", "left"], "label": "cursor before the last character"},
+    {"kind": "drag", "x1": 3, "y1": 33, "x2": 40, "y2": 36, "label": "select across the sequences"},
+    {"kind": "advance", "seconds": 4, "label": "copy toast expires"},
+    {"kind": "keys", "keys": ["ctrl+u"], "label": "clear the prompt again"},
+    {"kind": "screenshot", "keys": ["super+p", *"screen", "enter"], "label": "screenshot of the sequences"},
+]
+
 STARTUP_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "after startup queue"},
 ]
@@ -1697,6 +1734,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("palette_60x16", 60, 16, [], SMALL_PALETTE_ACTIONS)),
         asyncio.run(build_and_run_case("toast_150x46", 150, 46, [], TOAST_ACTIONS)),
         asyncio.run(build_and_run_case("wide_150x46", 150, 46, [], WIDE_ACTIONS)),
+        asyncio.run(build_and_run_case("graphemes_150x46", 150, 46, [], GRAPHEME_ACTIONS)),
         asyncio.run(build_and_run_case("input_150x46", 150, 46, [], INPUT_ACTIONS)),
         asyncio.run(build_and_run_case("maximize_100x30", 100, 30, [], MAXIMIZE_ACTIONS)),
         asyncio.run(build_and_run_case("keys_150x46", 150, 46, [], KEYS_ACTIONS)),

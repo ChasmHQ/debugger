@@ -48,7 +48,7 @@ piece is compared against. The Python frontend on branch `rust-debugger-parity`
 | `cheats.json` | 367 cheatcode calls covering all 229 registered selectors, their specs, `_fmt`/listing/`cheat_name`, argument parse/encode/format (48 typed arguments as `_cheat_arg` builds them: evaluated arrays, `bytes`/`bytesN`, void calls, out-of-range ints, notes), and the full mutable cheat state after every call | `tests/parity/gen_cheats_reference.py` |
 | `commands_live.json` | 311 debugger commands across 6 Bank/Callee scenarios (every verb and alias in the seven groups, 68 recorded error paths, breakpoints/watchpoints, moves, writes, disassembly windows, `x` continuation, displays, help topics) with each result and the snapshot after it | `tests/parity/gen_command_transcripts.py` |
 | `provenance.json` | the `provenance`/`why` verbs over a Bank/Callee forward run (enable, next/continue/finish/step, out-of-range and negative indices, the `KeyError: 'via'` early-return quirk, stale records after `off`, restart dropping records while keeping the flag) plus direct event→record→`why_stack` sequences at several depths, the recorder's enabled/truncate/clear states and `structlog` windows | `tests/parity/gen_provenance_reference.py` |
-| `tui_app.json` | 21 cases, 480 steps, 2,553,020 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel and its scrollbar, palette list scrolling, drag auto-scroll, ANSI theme switching, every true-colour theme (nord and textual-light through every chrome role, the other 17 through the panes and the palette backdrop), screenshot success/failure/Unicode, and pane scrollbar paging/thumb dragging. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
+| `tui_app.json` | 22 cases, 497 steps, 2,658,248 styled cells: fullscreen at 150x46 and 230x46, resize, startup commands, palette/toasts, CJK/emoji/combining marks, prompt editing/selection/paste/scroll, Maximize/Minimize, Keys panel and its scrollbar, palette list scrolling, drag auto-scroll, ANSI theme switching, every true-colour theme (nord and textual-light through every chrome role, the other 17 through the panes and the palette backdrop), screenshot success/failure/Unicode, and pane scrollbar paging/thumb dragging. Every cell and cursor plus focus, history, scroll/anchors, selections, notifications and lifecycle state. SVG images are compared structurally after expanding runs into glyphs and cell backgrounds (`compare_svg.py`), not by generated segment IDs | `tests/parity/gen_tui_app_reference.py` |
 | `assembly.json` | the inline-assembly surface: `has_builtin_head`/`lexes` over valid, invalid and ambiguous lines, the builtin listing, and `run` transcripts for arithmetic, memory, storage, calldata, keccak and the failure paths, each with the rows it returned and the VM state after it | `tests/parity/gen_assembly_reference.py` |
 | `bip39.json` | `deriveKey` in all nine eth-account wordlists (two indices plus padded spacing each), NFC-typed Spanish/French/Korean phrases that NFKD must decompose, a phrase of characters both Chinese lists share (resolved to simplified), and the refusals: unknown word, ambiguous language, bad checksum, empty phrase, unexpanded prefixes | `tests/parity/gen_bip39_reference.py` |
 | `doctor.json` | `doctor` in four environments (as found, a working `CHASM_SOLC` override, a broken one, and `CHASM_NO_CACHE` listed among the overrides): exit code and stdout bytes, CRLF included; only the interpreter line is normalised | `tests/parity/gen_doctor_reference.py` |
@@ -379,9 +379,16 @@ bound on this pass:
   drag past the last line selects to its end. Horizontal scrollbar rendering remains
   a gap. Palette input still has its
   older scalar editing path rather than all prompt selection/paste semantics.
-- **TUI, character width:** CJK, emoji and combining marks in the log, prompt and
-  toasts are gated. The width table is an approximation, not Rich's full Unicode
-  table; complex emoji sequences and marks across styled runs are not fully pinned.
+- **TUI, character width:** widths follow Rich 14's per-grapheme measure, with the
+  table generated from Rich itself (`gen_cell_table.py`, Unicode 17): ZWJ sequences,
+  flags, keycaps, VS16/VS15, skin tones, stacked marks, Hangul jamo, tag sequences,
+  and a mark that lands in its own style run all match, in the log, prompt, toasts,
+  wrapping, cursor position and screenshots (a 17-step case). Textual styles single
+  characters, so a cursor or selection inside a joined sequence splits its strip
+  segments and their widths stop adding up; the gate does not place the cursor
+  inside one. The mutation pass rejects 9 of 10 mutants; the survivor (a
+  zero-width character updating the VS16 target) only differs for a VS16 that follows
+  a zero-width mark.
 - **TUI, cursor:** Textual's `app.cursor_position` is stale until the input value
   changes, so the gate compares `prompt.cursor_screen_offset`; both values are recorded.
 - **TUI, real terminal:** `tests/parity/smoke_conpty.py` runs `chasm-native run` for a

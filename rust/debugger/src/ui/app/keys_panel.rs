@@ -87,7 +87,7 @@ fn cells(text: &str, style: &Style) -> Vec<Cell> {
 }
 
 fn cell_len(text: &str) -> usize {
-    text.chars().map(crate::ui::layout::character_width).sum()
+    crate::ui::cells::cell_len(&text.chars().collect::<Vec<_>>())
 }
 
 /// Rich's word wrap for one description: greedy, words split on single spaces.

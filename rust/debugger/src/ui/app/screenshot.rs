@@ -196,7 +196,7 @@ pub fn export_svg(buffer: &Buffer, title: &str) -> String {
             let cell = &buffer[(x as u16, y as u16)];
             let style = CellStyle { fg: cell.fg, bg: cell.bg, modifiers: cell.modifier };
             let symbol = cell.symbol().to_string();
-            let cells = symbol.chars().map(crate::ui::layout::character_width).sum::<usize>().max(1);
+            let cells = crate::ui::cells::cell_len(&symbol.chars().collect::<Vec<_>>()).max(1);
             match runs.last_mut() {
                 Some((last, text, length)) if *last == style => {
                     text.push_str(&symbol);

@@ -271,47 +271,49 @@ pub(super) fn paint_line(
     base: &Style,
     selection: Option<(usize, usize)>,
 ) -> usize {
-    // Each character takes its cell width: a wide glyph covers two columns (the second
-    // left blank, as a terminal draws it) and a zero-width mark joins the glyph before.
+    // Rich cuts a line into graphemes: a wide glyph covers two columns (the second left
+    // blank, as a terminal draws it) and the marks, joiners and selectors that follow a
+    // character share its cell. The grapheme's style is its first character's.
+    let chars = line.chars();
+    let (spans, _) = crate::ui::cells::split_graphemes(chars);
     let mut column = 0usize;
-    let mut last: Option<i32> = None;
-    for (index, ch) in line.chars().iter().enumerate() {
-        let cells = char_cell_width(*ch);
+    for span in spans {
+        let cells = span.width;
         if cells == 0 {
-            if let Some(at) = last {
-                append_mark(buf, at, y, *ch);
-            }
+            // Nothing is drawn for a grapheme with no width.
             continue;
         }
         if column + cells > width {
             break;
         }
-        let mut style = style_at(line, index, base);
+        let mut style = style_at(line, span.start, base);
         if let Some((start, end)) = selection {
-            if index >= start && index < end {
+            if span.start >= start && span.start < end {
                 style = select(&style);
             }
         }
         let at = x + column as i32;
-        put(buf, at, y, *ch, &style);
+        put_grapheme(buf, at, y, &chars[span.start..span.end], &style);
         for extra in 1..cells {
             put(buf, at + extra as i32, y, ' ', &style);
         }
-        last = Some(at);
         column += cells;
     }
     column
 }
 
-/// Add a combining mark to the glyph already in a cell.
-fn append_mark(buf: &mut Buffer, x: i32, y: i32, mark: char) {
-    let area = buf.area;
-    if x < area.x as i32 || y < area.y as i32 || x >= area.x as i32 + area.width as i32 || y >= area.y as i32 + area.height as i32 {
-        return;
+/// Draw a whole grapheme (its base character and everything joined to it) in one cell.
+pub(super) fn put_grapheme(buf: &mut Buffer, x: i32, y: i32, grapheme: &[char], style: &Style) {
+    let Some(&first) = grapheme.first() else { return };
+    put(buf, x, y, first, style);
+    if grapheme.len() > 1 {
+        let area = buf.area;
+        if x < area.x as i32 || y < area.y as i32 || x >= area.x as i32 + area.width as i32 || y >= area.y as i32 + area.height as i32 {
+            return;
+        }
+        let symbol: String = grapheme.iter().collect();
+        buf[(x as u16, y as u16)].set_symbol(&symbol);
     }
-    let cell = &mut buf[(x as u16, y as u16)];
-    let symbol = format!("{}{mark}", cell.symbol());
-    cell.set_symbol(&symbol);
 }
 
 // ==================================================================
@@ -324,7 +326,7 @@ fn char_cell_width(ch: char) -> usize {
 }
 
 pub fn content_cell_length(chars: &[char]) -> usize {
-    chars.iter().map(|ch| char_cell_width(*ch)).sum()
+    crate::ui::cells::cell_len(chars)
 }
 
 /// `Content.divide(offsets)`: split a line at character offsets, keeping spans.
@@ -889,15 +891,16 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
         // The strip is one cell wider, but the content region clips it.
         let visible = content_width;
         let mut column = 0usize;
-        for (index, ch) in value.iter().enumerate() {
-            let cells = char_cell_width(*ch);
+        let (spans, _) = crate::ui::cells::split_graphemes(&value);
+        for span in spans {
+            let cells = span.width;
+            let index = span.start;
             if cells == 0 {
-                if column > scroll && column <= scroll + visible {
-                    append_mark(buf, content_x as i32 + (column - scroll) as i32 - 1, content_y as i32, *ch);
-                }
                 continue;
             }
             let mut style = base.clone();
+            // Textual styles single characters and a cell shows the style of its first
+            // one, so the selection and the cursor follow the grapheme's first character.
             if app.prompt_focused && index >= start && index < end {
                 style = layer(&style, &selection_style);
             }
@@ -907,8 +910,12 @@ fn paint_prompt(app: &App, buf: &mut Buffer, rect: Rect) {
             for cell in 0..cells {
                 let at = column + cell;
                 if at >= scroll && at < scroll + visible {
-                    let symbol = if cell == 0 && (column >= scroll) { *ch } else { ' ' };
-                    put(buf, content_x as i32 + (at - scroll) as i32, content_y as i32, symbol, &style);
+                    let x = content_x as i32 + (at - scroll) as i32;
+                    if cell == 0 && column >= scroll {
+                        put_grapheme(buf, x, content_y as i32, &value[span.start..span.end], &style);
+                    } else {
+                        put(buf, x, content_y as i32, ' ', &style);
+                    }
                 }
             }
             column += cells;

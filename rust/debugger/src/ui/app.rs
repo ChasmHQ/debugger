@@ -661,13 +661,14 @@ impl Prompt {
 
     /// `_cursor_offset`: the cursor's cell, one past the text when at the end.
     pub fn cursor_offset(&self) -> usize {
-        let cells: usize = self.value[..self.cursor()].iter().map(|ch| char_width(*ch)).sum();
+        // `_position_to_cell`: the width of the text before the cursor, measured as a string.
+        let cells = crate::ui::cells::cell_len(&self.value[..self.cursor()]);
         cells + usize::from(self.cursor() == self.value.len())
     }
 
     /// `content_width`: the value's cells plus one for the end cursor.
     fn content_width(&self) -> usize {
-        self.value.iter().map(|ch| char_width(*ch)).sum::<usize>() + 1
+        crate::ui::cells::cell_len(&self.value) + 1
     }
 
     /// `scroll_to_region(Region(cursor_offset, 0, 1, 1))` in a `width`-cell window.
@@ -2010,10 +2011,6 @@ impl App {
 }
 
 /// Rich's `cell_len` for one character.
-fn char_width(ch: char) -> usize {
-    crate::ui::layout::character_width(ch)
-}
-
 /// `escape_markup` from `tui/app.py`: brackets inside echoed text are escaped.
 pub fn escape_markup(text: &str) -> String {
     text.replace('[', "\\[")
