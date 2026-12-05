@@ -27,7 +27,7 @@ impl CommandExecutor for Gated {
         self.started.send(line.to_string()).unwrap();
         // A bounded wait, so a test that fails before releasing the command cannot hang.
         let released = self.release.lock().unwrap().recv_timeout(Duration::from_secs(20));
-        if released.is_err() && line != "step" {
+        if released.is_err() {
             panic!("the test never released {line:?}");
         }
         if line == "boom" {
@@ -154,9 +154,15 @@ fn a_worker_that_vanishes_does_not_wedge_the_prompt() {
     };
     let mut app = App::new(Box::new(executor), InitialEvent::Paused, Vec::new(), 100, 30);
     type_command(&mut app, "step");
-    app.spawn_effects();
-    wait_for(&mut app);
+    // Take the queued command without running it, and leave a worker that is already gone.
+    app.take_effects();
+    app.orphan_worker();
+    assert!(app.busy && app.worker_running());
+    assert!(app.poll_worker(), "a vanished worker is reported once");
+    // One report, then nothing: a second poll must not report again.
+    assert!(!app.poll_worker(), "the vanished worker was reported twice");
     assert!(!app.busy && !app.worker_running());
+    assert!(screen(&app).contains("the command worker stopped"));
 }
 
 #[test]

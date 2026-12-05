@@ -916,7 +916,6 @@ impl App {
         for effect in effects {
             match effect {
                 Effect::RunCommand { line, echo } => {
-                    self.pending_echo = Some(echo);
                     let executor = std::sync::Arc::clone(&self.executor);
                     let (sender, receiver) = std::sync::mpsc::channel();
                     self.worker = Some(receiver);
@@ -942,6 +941,15 @@ impl App {
                 Effect::Bell => self.bells += 1,
             }
         }
+    }
+
+    /// Test seam: replace the worker with one that is gone without having reported, as
+    /// when its thread is killed outside `catch_unwind`.
+    #[doc(hidden)]
+    pub fn orphan_worker(&mut self) {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        drop(sender);
+        self.worker = Some(receiver);
     }
 
     /// Whether a command is still running on the worker thread.

@@ -361,14 +361,20 @@ bound on this pass:
   layout, so each pane renders at the clamped 12-column width and scrolls the anchor
   row to the top, which reads as a user scroll. The port reproduces that first frame
   (`App::prelayout`); the next stop re-anchors as usual.
-- **TUI, worker model:** the terminal driver runs commands synchronously. It draws
-  `running ...` before a blocking command, but the Textual worker keeps repainting
-  during `continue`; state at command boundaries is identical. Moving the executor to
-  a worker thread is blocked by `LiveSession`, which holds `Rc` caches (`PcMap`,
-  `Disassembly`, `decl_pcs`) and boxed trait objects (`CheatHandler`,
-  `TransactionDriver`, `ExpressionEvaluator`, `CheatExecutor`, `AssemblyRunner`,
-  `RestartFactory`, `Clipboard`) that are not `Send`. Making `LiveExecutor` `Send` is
-  a refactor of the session's ownership, not a driver change, so it is left open.
+- **TUI, worker model:** commands run on a worker thread (`App::spawn_effects`), as
+  Textual's `@work(thread=True)` `_execute` does. The loop keeps painting
+  `running ...`, reads keys and mouse, and ticks toasts and auto-scroll while
+  `continue` runs; a second command is refused with a bell; `poll_worker` delivers the
+  result like `CommandDone`. A panic in a command, or a worker that vanishes, becomes
+  an error line and clears `busy`, so the prompt is never wedged. Pane refreshes wait
+  for the running command, as Textual queues `_gather` behind it. This needed the
+  whole session to be `Send`: `Rc` caches became `Arc`, the condition hook's
+  `Rc<RefCell<Evaluator>>` an `Arc<Mutex<..>>`, and every boxed trait object
+  (`CheatHandler`, `TransactionDriver`, `ExpressionEvaluator`, `CheatExecutor`,
+  `AssemblyRunner`, `RestartFactory`, `Clipboard`, `CommandExecutor`) is `Send`.
+  The gate cannot record a wall-clock repaint, so `tests/worker_thread.rs` pins the
+  behaviour with a gated executor (5 mutants, all rejected, after a first run
+  showed a survivor in the vanished-worker path).
 - **TUI, input and mouse:** prompt selection, horizontal scrolling, word motion,
   cut, local clipboard paste and bracketed paste are gated. Live drag highlight and
   copying on release are gated across source, low-level panes, columns and the log,
