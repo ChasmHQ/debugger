@@ -363,7 +363,12 @@ bound on this pass:
   (`App::prelayout`); the next stop re-anchors as usual.
 - **TUI, worker model:** the terminal driver runs commands synchronously. It draws
   `running ...` before a blocking command, but the Textual worker keeps repainting
-  during `continue`; state at command boundaries is identical.
+  during `continue`; state at command boundaries is identical. Moving the executor to
+  a worker thread is blocked by `LiveSession`, which holds `Rc` caches (`PcMap`,
+  `Disassembly`, `decl_pcs`) and boxed trait objects (`CheatHandler`,
+  `TransactionDriver`, `ExpressionEvaluator`, `CheatExecutor`, `AssemblyRunner`,
+  `RestartFactory`, `Clipboard`) that are not `Send`. Making `LiveExecutor` `Send` is
+  a refactor of the session's ownership, not a driver change, so it is left open.
 - **TUI, input and mouse:** prompt selection, horizontal scrolling, word motion,
   cut, local clipboard paste and bracketed paste are gated. Live drag highlight and
   copying on release are gated across source, low-level panes, columns and the log,
