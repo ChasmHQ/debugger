@@ -209,6 +209,60 @@ CommandPalette._stop_no_matches_countdown = _stop_no_matches  # type: ignore[met
 CommandPalette._start_busy_countdown = lambda self: None  # type: ignore[method-assign]
 
 
+# Selection auto-scroll runs on a 60 FPS interval; the gate drives its ticks by hand.
+AUTO_SCROLL_TIMERS: list[Any] = []
+
+
+class ManualTimer:
+    def __init__(self, callback: Any) -> None:
+        self.callback = callback
+        self.stopped = False
+
+    def stop(self) -> None:
+        self.stopped = True
+
+
+def _install_manual_auto_scroll() -> None:
+    from textual.screen import Screen
+
+    original = Screen.set_interval
+
+    def set_interval(self, interval, callback, *args, **kwargs):  # noqa: ANN001
+        if getattr(getattr(callback, "func", None), "__name__", "") == "_auto_scroll_y":
+            timer = ManualTimer(callback)
+            AUTO_SCROLL_TIMERS.append(timer)
+            return timer
+        return original(self, interval, callback, *args, **kwargs)
+
+    Screen.set_interval = set_interval  # type: ignore[method-assign]
+
+
+_install_manual_auto_scroll()
+
+# `Pilot.hover` posts every move with a zero delta; a real terminal reports the change
+# since the previous move, which is what decides whether a drag may auto-scroll.
+_LAST_POINTER: dict[str, Any] = {"y": None, "enabled": False}
+
+
+def _install_pointer_delta() -> None:
+    import textual.pilot as textual_pilot
+
+    original = textual_pilot._get_mouse_message_arguments
+
+    def with_delta(target, offset=(0, 0), **kwargs):  # noqa: ANN001
+        arguments = original(target, offset, **kwargs)
+        if _LAST_POINTER["enabled"]:
+            previous = _LAST_POINTER["y"]
+            arguments["delta_y"] = 0 if previous is None else arguments["screen_y"] - previous
+            _LAST_POINTER["y"] = arguments["screen_y"]
+        return arguments
+
+    textual_pilot._get_mouse_message_arguments = with_delta
+
+
+_install_pointer_delta()
+
+
 def advance_clock(app: Any, seconds: float) -> None:
     CLOCK.now += seconds
     screen = app.screen
@@ -932,6 +986,10 @@ async def build_and_run_case(
     }
 
     CLOCK.now = 1_000_000.0
+    # Only the auto-scroll case reports pointer deltas; the others keep Pilot's zero.
+    _LAST_POINTER["enabled"] = any(action["kind"] == "auto_scroll_tick" for action in actions)
+    _LAST_POINTER["y"] = None
+    AUTO_SCROLL_TIMERS.clear()
     CLIPBOARD.fail = None
     CLIPBOARD.tool = "pbcopy"
     _textual_app.user_downloads_path = lambda: SCREENSHOT_DIR
@@ -975,7 +1033,17 @@ async def build_and_run_case(
             elif kind == "mouse_down":
                 await pilot.mouse_down(None, (action["x"], action["y"]))
             elif kind == "mouse_move":
+                previous = _LAST_POINTER["y"]
                 await pilot.hover(None, (action["x"], action["y"]))
+                if _LAST_POINTER["enabled"]:
+                    # Recorded so the native gate replays the same terminal delta.
+                    action["delta_y"] = 0 if previous is None else action["y"] - previous
+            elif kind == "auto_scroll_tick":
+                for _ in range(action.get("count", 1)):
+                    for timer in AUTO_SCROLL_TIMERS:
+                        if not timer.stopped:
+                            timer.callback()
+                    await pilot.pause()
             elif kind == "mouse_up":
                 await pilot.mouse_up(None, (action["x"], action["y"]))
             elif kind == "drag":
@@ -1403,6 +1471,56 @@ RGB_SWEEP_ACTIONS: list[dict] = [{"kind": "settle", "label": "first stop"}] + [
                  {"kind": "keys", "keys": ["escape"], "label": f"{name}: close palette"})
 ]
 
+AUTO_SCROLL_ACTIONS: list[dict] = [
+    {"kind": "settle", "label": "first stop"},
+    {"kind": "mouse_down", "x": 5, "y": 3, "label": "start a selection"},
+    {"kind": "mouse_move", "x": 10, "y": 8, "label": "move inside the pane"},
+    {"kind": "mouse_move", "x": 10, "y": 14, "label": "enter the lower band"},
+    {"kind": "auto_scroll_tick", "count": 3, "label": "three frames"},
+    {"kind": "mouse_move", "x": 12, "y": 14, "label": "horizontal move keeps scrolling"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "two more frames"},
+    {"kind": "mouse_move", "x": 12, "y": 15, "label": "the bottom edge scrolls faster"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "fast frames"},
+    {"kind": "mouse_move", "x": 12, "y": 12, "label": "leave the band"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "no more scrolling"},
+    {"kind": "mouse_move", "x": 10, "y": 2, "label": "enter the upper band"},
+    {"kind": "auto_scroll_tick", "count": 4, "label": "scroll up"},
+    {"kind": "mouse_move", "x": 10, "y": 3, "label": "second row of the upper band"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "slower upward"},
+    {"kind": "mouse_up", "x": 10, "y": 3, "label": "release and copy"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "the timer stopped with the release"},
+    {"kind": "advance", "seconds": 4, "label": "copy toast expires"},
+    {"kind": "wheel", "x": 10, "y": 5, "count": 40, "label": "scroll the source to its end"},
+    {"kind": "mouse_down", "x": 5, "y": 12, "label": "start near the end"},
+    {"kind": "mouse_move", "x": 10, "y": 15, "label": "lower band without room to scroll"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "nothing to scroll"},
+    {"kind": "mouse_up", "x": 10, "y": 15, "label": "release without scrolling"},
+    {"kind": "wheel", "x": 10, "y": 5, "down": False, "count": 40, "label": "scroll the source to its top"},
+    {"kind": "mouse_down", "x": 5, "y": 6, "label": "start at the top"},
+    {"kind": "mouse_move", "x": 10, "y": 2, "label": "upper band without room to scroll"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "nothing above"},
+    {"kind": "mouse_move", "x": 10, "y": 8, "label": "back inside"},
+    {"kind": "mouse_move", "x": 10, "y": 15, "label": "lower band scrolls from the top"},
+    {"kind": "mouse_up", "x": 10, "y": 15, "label": "release while auto-scrolling"},
+    {"kind": "mouse_down", "x": 5, "y": 6, "label": "start for the edge cases"},
+    {"kind": "mouse_move", "x": 10, "y": 3, "label": "second row of the upper band"},
+    {"kind": "auto_scroll_tick", "count": 60, "label": "scroll to the very top"},
+    {"kind": "mouse_move", "x": 10, "y": 2, "label": "upper band with the pane at its top"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "the timer stopped at the top"},
+    {"kind": "mouse_move", "x": 10, "y": 15, "label": "lower band scrolls again"},
+    {"kind": "auto_scroll_tick", "count": 300, "label": "scroll to the very bottom"},
+    {"kind": "mouse_move", "x": 10, "y": 14, "label": "lower band with the pane at its end"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "the timer stopped at the end"},
+    {"kind": "mouse_up", "x": 10, "y": 14, "label": "release at the end"},
+    {"kind": "auto_scroll_tick", "count": 3, "label": "the release stopped the timer"},
+    {"kind": "mouse_move", "x": 10, "y": 16, "label": "a move after release changes nothing"},
+    {"kind": "auto_scroll_tick", "count": 1, "label": "still stopped"},
+    {"kind": "mouse_down", "x": 105, "y": 3, "label": "start in the call stack"},
+    {"kind": "mouse_move", "x": 110, "y": 7, "label": "a pane that does not scroll"},
+    {"kind": "auto_scroll_tick", "count": 2, "label": "no scroll there either"},
+    {"kind": "mouse_up", "x": 110, "y": 7, "label": "release in the call stack"},
+]
+
 SCREENSHOT_ACTIONS: list[dict] = [
     {"kind": "settle", "label": "first stop"},
     {"kind": "keys", "keys": ["f7", "a", "b"], "label": "step and type"},
@@ -1589,6 +1707,7 @@ def main() -> None:
         asyncio.run(build_and_run_case("theme_nord_100x30", 100, 30, [], rgb_theme_actions("nord", False))),
         asyncio.run(build_and_run_case("theme_light_100x30", 100, 30, [], rgb_theme_actions("textual-light", True))),
         asyncio.run(build_and_run_case("theme_sweep_100x30", 100, 30, [], RGB_SWEEP_ACTIONS)),
+        asyncio.run(build_and_run_case("autoscroll_150x46", 150, 46, [], AUTO_SCROLL_ACTIONS)),
         asyncio.run(build_and_run_case("overlay_scrollbars_150x46", 150, 46, [], OVERLAY_SCROLLBAR_ACTIONS)),
     ]
     document = {

@@ -760,6 +760,9 @@ pub struct App {
     mouse_pointer: Option<(u16, u16)>,
     scrollbar_pressed: bool,
     scrollbar_drag: Option<scrollbar_mouse::ScrollbarDrag>,
+    /// `Screen._auto_select_scroll_timer`: the pane a selection drag is scrolling.
+    auto_scroll: Option<scrollbar_mouse::AutoScroll>,
+    auto_scroll_elapsed: std::time::Duration,
     /// True while `on_mount` refreshes the panes before Textual has laid them out.
     prelayout: bool,
 }
@@ -816,6 +819,8 @@ impl App {
             mouse_pointer: None,
             scrollbar_pressed: false,
             scrollbar_drag: None,
+            auto_scroll: None,
+            auto_scroll_elapsed: std::time::Duration::ZERO,
             prelayout: false,
         };
         app.mount(first_event, startup_commands);
@@ -1774,11 +1779,20 @@ impl App {
 
     /// Mouse movement updates the highlight without copying it yet.
     pub fn mouse_move(&mut self, x: u16, y: u16) {
+        self.mouse_move_delta(x, y, 0);
+    }
+
+    /// A move with the terminal's vertical delta; Textual only starts auto-scrolling a
+    /// selection on a move that went up or down.
+    pub fn mouse_move_delta(&mut self, x: u16, y: u16, delta_y: i32) {
         if self.scrollbar_move(x, y) || self.palette.is_some() { return; }
         self.update_drag(x, y);
+        self.check_auto_scroll(x, y, delta_y);
     }
 
     pub fn mouse_up(&mut self, x: u16, y: u16) {
+        // `_selecting` ends with every release, which stops the timer.
+        self.auto_scroll = None;
         if self.scrollbar_up(x, y) || self.palette.is_some() { return; }
         if self.drag_pointer.is_none() {
             // The press went to another screen (the palette): nothing clears, but
@@ -1892,9 +1906,12 @@ impl App {
             } else {
                 &pane.lines
             };
+            // Below the last line the offset lands in the empty rest of the widget, and
+            // the selection runs to the end of the text above it.
+            let below = line >= lines.len();
             let line = line.min(lines.len().saturating_sub(1));
             let length = lines.get(line).map(TextContent::len).unwrap_or(0);
-            let character = character.min(length);
+            let character = if below { length } else { character.min(length) };
             return Some((pane_index(*id), line, character));
         }
         None

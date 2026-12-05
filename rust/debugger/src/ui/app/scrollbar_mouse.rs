@@ -6,6 +6,18 @@
 use super::{App, PANE_ORDER, pane_index, pane_metrics, pane_spec};
 use crate::ui::theme::Color;
 
+/// A running selection auto-scroll: the pane and the lines each frame moves it.
+#[derive(Clone, Copy)]
+pub(super) struct AutoScroll {
+    pane: usize,
+    lines: f64,
+}
+
+/// `App.SELECT_AUTO_SCROLL_LINES` and `SELECT_AUTO_SCROLL_SPEED / MAX_FPS`.
+const AUTO_SCROLL_LINES: i64 = 3;
+const AUTO_SCROLL_SPEED: f64 = 60.0;
+const FRAME_RATE: f64 = 60.0;
+
 /// Which widget a scrollbar scrolls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum BarOwner {
@@ -69,6 +81,93 @@ impl App {
             }
         }
         None
+    }
+
+    /// `Screen._check_auto_scroll`: a drag in the top or bottom band of a scrollable pane
+    /// scrolls it, faster the nearer the edge.
+    pub(super) fn check_auto_scroll(&mut self, x: u16, y: u16, delta_y: i32) {
+        if self.drag_anchor.is_none() {
+            return;
+        }
+        if self.auto_scroll.is_none() && delta_y.abs() < 1 {
+            // A horizontal move: the user does not want to scroll.
+            return;
+        }
+        let (x, y) = (i64::from(x), i64::from(y));
+        for id in PANE_ORDER.iter().rev() {
+            let rect = self.pane_region(*id);
+            if rect.width == 0 || rect.height == 0 {
+                continue;
+            }
+            if x < i64::from(rect.x) || x >= i64::from(rect.x + rect.width) || y < i64::from(rect.y) || y >= i64::from(rect.y + rect.height) {
+                continue;
+            }
+            let geom = pane_metrics(*id, rect, self.show_lowlevel);
+            let index = pane_index(*id);
+            let pane = &self.panes[index];
+            if pane.virtual_height > geom.content_height && geom.content_height > 0 {
+                let (left, width) = (i64::from(geom.content_x), geom.content_width as i64);
+                let (top, height) = (i64::from(geom.content_y), geom.content_height as i64);
+                if x >= left && x < left + width {
+                    // `get_auto_scroll_regions`: each band stays inside its half.
+                    let up_end = top + AUTO_SCROLL_LINES.min(height / 2);
+                    let down_start = (top + height - AUTO_SCROLL_LINES).max(top + height / 2);
+                    if y >= top && y < up_end {
+                        if pane.scroll_y > 0.0 {
+                            let speed = (AUTO_SCROLL_LINES - (y - top)) as f64 / AUTO_SCROLL_LINES as f64;
+                            if speed != 0.0 {
+                                self.start_auto_scroll(index, -1.0, speed);
+                                return;
+                            }
+                        }
+                    } else if y >= down_start && y < top + height && pane.scroll_y < pane.max_scroll_y() as f32 {
+                        let speed = (y - down_start) as f64 / AUTO_SCROLL_LINES as f64;
+                        if speed != 0.0 {
+                            self.start_auto_scroll(index, 1.0, speed);
+                            return;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+        self.auto_scroll = None;
+    }
+
+    /// `Screen._start_auto_scroll`: replace the timer and scroll once straight away.
+    fn start_auto_scroll(&mut self, pane: usize, direction: f64, speed: f64) {
+        self.auto_scroll = Some(AutoScroll { pane, lines: direction * (AUTO_SCROLL_SPEED / FRAME_RATE) * speed });
+        self.auto_scroll_elapsed = std::time::Duration::ZERO;
+        self.auto_scroll_tick();
+    }
+
+    /// One timer callback: scroll the pane. `_update_select` re-applies the select
+    /// state, whose end was resolved at the last pointer move, so the highlight itself
+    /// only changes on the next move.
+    pub fn auto_scroll_tick(&mut self) {
+        let Some(scroll) = self.auto_scroll else { return };
+        if self.drag_anchor.is_none() {
+            return;
+        }
+        let position = f64::from(self.panes[scroll.pane].scroll_y) + scroll.lines;
+        self.pane_scrollbar_to(scroll.pane, position as f32);
+    }
+
+    /// Drive the 60 FPS timer from elapsed wall-clock time.
+    pub fn advance_auto_scroll(&mut self, elapsed: std::time::Duration) {
+        if self.auto_scroll.is_none() {
+            return;
+        }
+        self.auto_scroll_elapsed += elapsed;
+        let frame = std::time::Duration::from_secs_f64(1.0 / FRAME_RATE);
+        while self.auto_scroll_elapsed >= frame && self.auto_scroll.is_some() {
+            self.auto_scroll_elapsed -= frame;
+            self.auto_scroll_tick();
+        }
+    }
+
+    pub fn auto_scrolling(&self) -> bool {
+        self.auto_scroll.is_some()
     }
 
     pub(super) fn scrollbar_down(&mut self, x: u16, y: u16) -> bool {
@@ -167,7 +266,7 @@ impl App {
         }
     }
 
-    fn pane_scrollbar_to(&mut self, index: usize, position: f32) {
+    pub(super) fn pane_scrollbar_to(&mut self, index: usize, position: f32) {
         let pane = &mut self.panes[index];
         let old = pane.scroll_y;
         pane.scroll_y = position.clamp(0.0, pane.max_scroll_y() as f32);

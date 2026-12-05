@@ -896,9 +896,23 @@ fn run_action(app: &mut App, clipboard: &mut FakeClipboard, step: &Value) {
             app.mouse_up(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16);
         }
         "mouse_down" => app.mouse_down(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
-        "mouse_move" => app.mouse_move(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16),
+        "mouse_move" => app.mouse_move_delta(
+            action["x"].as_u64().unwrap() as u16,
+            action["y"].as_u64().unwrap() as u16,
+            action["delta_y"].as_i64().unwrap_or(0) as i32,
+        ),
+        "auto_scroll_tick" => {
+            for _ in 0..action["count"].as_u64().unwrap_or(1) {
+                app.auto_scroll_tick();
+            }
+        }
         "mouse_up" => {
             copy_count = 1;
+            // `Pilot.mouse_up` posts a MouseMove at the release point first; a real
+            // terminal reports the release alone, so only the gate replays the move.
+            if action["delta_y"].is_i64() || app.auto_scrolling() {
+                app.mouse_move_delta(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16, 0);
+            }
             app.mouse_up(action["x"].as_u64().unwrap() as u16, action["y"].as_u64().unwrap() as u16);
         }
         "drag" => {

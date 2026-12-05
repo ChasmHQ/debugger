@@ -181,9 +181,11 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
     let mut last_tick = Instant::now();
+    let mut last_row: Option<u16> = None;
     let mut sync_clock = |app: &mut App| {
         let now = Instant::now();
         app.advance_time(now - last_tick);
+        app.advance_auto_scroll(now - last_tick);
         last_tick = now;
     };
 
@@ -204,7 +206,10 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                 break;
             }
             let blink_in = Duration::from_millis(500);
-            let timeout = app.next_toast_expiry().unwrap_or(blink_in).min(blink_in);
+            let mut timeout = app.next_toast_expiry().unwrap_or(blink_in).min(blink_in);
+            if app.auto_scrolling() {
+                timeout = timeout.min(Duration::from_millis(1000 / 60));
+            }
             if !event::poll(timeout)? {
                 if timeout == blink_in {
                     app.cursor_visible = !app.cursor_visible;
@@ -225,7 +230,7 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                 }
                 Event::Resize(width, height) => app.resize(width, height),
                 Event::Paste(text) => app.paste(&text),
-                Event::Mouse(mouse) => match mouse.kind {
+                Event::Mouse(mouse) => { let previous_row = last_row; last_row = Some(mouse.row); match mouse.kind {
                     MouseEventKind::ScrollUp => app.wheel(mouse.column, mouse.row, false),
                     MouseEventKind::ScrollDown => app.wheel(mouse.column, mouse.row, true),
                     MouseEventKind::Down(MouseButton::Left) => {
@@ -235,10 +240,11 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                         app.mouse_up(mouse.column, mouse.row)
                     }
                     MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Moved => {
-                        app.mouse_move(mouse.column, mouse.row)
+                        let delta = previous_row.map_or(0, |row| i32::from(mouse.row) - i32::from(row));
+                        app.mouse_move_delta(mouse.column, mouse.row, delta)
                     }
                     _ => {}
-                },
+                } }
                 _ => {}
             }
         }
