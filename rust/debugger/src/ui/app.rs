@@ -79,7 +79,7 @@ pub struct GatheredPaneData {
 /// breakpoints and gas by it), and `gather` the single VM trip the panes read from.
 /// The real implementation is `CommandProcessor`/`DebugSession`; the parity test replays
 /// recorded values through the same trait.
-pub trait CommandExecutor {
+pub trait CommandExecutor: Send {
     fn execute(&mut self, line: &str) -> CommandResult;
     fn snapshot(&self) -> Option<&FrameView>;
     fn file_id(&self) -> i64;
@@ -712,11 +712,14 @@ pub use palette::{PaletteKind, PaletteOption, PaletteState};
 
 /// The fullscreen app state.
 pub struct App {
-    executor: Box<dyn CommandExecutor>,
+    /// Shared with the command worker thread; the UI thread only locks it between commands.
+    executor: std::sync::Arc<std::sync::Mutex<Box<dyn CommandExecutor>>>,
     pub width: u16,
     pub height: u16,
     pub show_lowlevel: bool,
     pub busy: bool,
+    /// `@work(thread=True)` `_execute`: the command in flight on the worker thread.
+    worker: Option<std::sync::mpsc::Receiver<CommandResult>>,
     pub status_running: bool,
     pub quit_requested: bool,
     pub detached: bool,
@@ -777,12 +780,14 @@ impl App {
         width: u16,
         height: u16,
     ) -> Self {
+        let executor = std::sync::Arc::new(std::sync::Mutex::new(executor));
         let mut app = Self {
             executor,
             width,
             height,
             show_lowlevel: true,
             busy: false,
+            worker: None,
             status_running: false,
             quit_requested: false,
             detached: false,
@@ -828,22 +833,36 @@ impl App {
         app
     }
 
+    /// The executor, locked. A command running on the worker thread holds the lock, so
+    /// this waits for it; the UI never reads the session mid-command.
+    fn exec(&self) -> std::sync::MutexGuard<'_, Box<dyn CommandExecutor>> {
+        // A command that panicked poisons the lock; the worker already turned that into an
+        // error line, and the session is as usable as Python's after a caught exception.
+        self.executor.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     /// `session.exit_error` once the app has quit.
     pub fn exit_error(&self) -> Option<String> {
-        self.executor.exit_error()
+        self.exec().exit_error()
     }
 
     // ---------------------------------------------------------------- mount
 
     fn mount(&mut self, first_event: InitialEvent, startup_commands: Vec<String>) {
         self.write_log("[bold]Chasm[/bold]  Solidity/EVM debugger on REVM");
-        self.frame = self.executor.snapshot().cloned();
-        self.file_id = self.executor.file_id();
-        self.finished = self.executor.finished();
+        {
+            let executor = self.exec();
+            let (frame, file_id, finished) = (executor.snapshot().cloned(), executor.file_id(), executor.finished());
+            drop(executor);
+            self.frame = frame;
+            self.file_id = file_id;
+            self.finished = finished;
+        }
         match first_event {
             InitialEvent::Paused => {
                 if let Some(frame) = self.frame.clone() {
-                    for line in self.executor.describe_stop(&frame) {
+                    let lines = self.exec().describe_stop(&frame);
+                    for line in lines {
                         self.write_log(&line);
                     }
                 }
@@ -885,7 +904,66 @@ impl App {
     pub fn detach(&mut self) {
         if !self.detached {
             self.detached = true;
-            self.executor.detach();
+            self.exec().detach();
+        }
+    }
+
+    /// Start every queued command on the worker thread and handle the other effects
+    /// at once. The driver keeps painting while the command runs and collects the
+    /// result with [`App::poll_worker`], as Textual's `CommandDone` message does.
+    pub fn spawn_effects(&mut self) {
+        let effects = self.take_effects();
+        for effect in effects {
+            match effect {
+                Effect::RunCommand { line, echo } => {
+                    self.pending_echo = Some(echo);
+                    let executor = std::sync::Arc::clone(&self.executor);
+                    let (sender, receiver) = std::sync::mpsc::channel();
+                    self.worker = Some(receiver);
+                    std::thread::spawn(move || {
+                        // `_execute` turns anything that escapes into an error line, since a
+                        // worker that never reports would leave `busy` set for good.
+                        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            executor.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).execute(&line)
+                        }));
+                        let result = outcome.unwrap_or_else(|panic| {
+                            let reason = panic
+                                .downcast_ref::<&str>()
+                                .map(|text| (*text).to_string())
+                                .or_else(|| panic.downcast_ref::<String>().cloned())
+                                .unwrap_or_else(|| "the command panicked".to_string());
+                            CommandResult { error: Some(format!("panic: {reason}")), ..CommandResult::default() }
+                        });
+                        let _ = sender.send(result);
+                    });
+                }
+                Effect::Copy(text) => self.copied.push(text),
+                Effect::Quit => self.quit_requested = true,
+                Effect::Bell => self.bells += 1,
+            }
+        }
+    }
+
+    /// Whether a command is still running on the worker thread.
+    pub fn worker_running(&self) -> bool {
+        self.worker.is_some()
+    }
+
+    /// `_on_command_done` for a worker that has finished; `true` when one did.
+    pub fn poll_worker(&mut self) -> bool {
+        let Some(receiver) = &self.worker else { return false };
+        match receiver.try_recv() {
+            Ok(result) => {
+                self.worker = None;
+                self.finish_command(result);
+                true
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => false,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.worker = None;
+                self.finish_command(CommandResult { error: Some("the command worker stopped".to_string()), ..CommandResult::default() });
+                true
+            }
         }
     }
 
@@ -903,7 +981,7 @@ impl App {
                 match effect {
                     Effect::RunCommand { line, echo } => {
                         self.pending_echo = Some(echo);
-                        let result = self.executor.execute(&line);
+                        let result = self.exec().execute(&line);
                         sync_clock(self);
                         self.finish_command(result);
                     }
@@ -1062,17 +1140,27 @@ impl App {
     // ---------------------------------------------------------------- panes
 
     pub fn refresh_panes(&mut self) {
+        if self.worker.is_some() {
+            // The command in flight owns the session; its `CommandDone` refreshes the
+            // panes (Textual queues the gather behind it on the same VM thread).
+            return;
+        }
         self.status_running = false;
-        self.frame = self.executor.snapshot().cloned();
-        self.file_id = self.executor.file_id();
-        self.finished = self.executor.finished();
+        {
+            let executor = self.exec();
+            let (frame, file_id, finished) = (executor.snapshot().cloned(), executor.file_id(), executor.finished());
+            drop(executor);
+            self.frame = frame;
+            self.file_id = file_id;
+            self.finished = finished;
+        }
         let Some(frame) = self.frame.clone() else {
             return;
         };
         if self.finished {
             return;
         }
-        let gathered = self.executor.gather(&frame);
+        let gathered = self.exec().gather(&frame);
         self.apply_pane_data(&frame, gathered);
     }
 
@@ -1081,16 +1169,16 @@ impl App {
         let source_text = frame
             .source_key
             .as_deref()
-            .and_then(|key| self.executor.source_text(key));
+            .and_then(|key| self.exec().source_text(key));
         let breakpoints: BTreeSet<usize> = self
-            .executor
+            .exec()
             .breakpoints()
             .into_iter()
             .filter(|bp| bp.file_id == self.file_id && bp.line > 0)
             .map(|bp| bp.line)
             .collect();
         let gas_by_line: BTreeMap<usize, u64> = self
-            .executor
+            .exec()
             .gas_by_line()
             .into_iter()
             .filter(|((file_id, _), _)| *file_id == self.file_id)
@@ -1391,7 +1479,7 @@ impl App {
         }
         let line = frame.line;
         let existing = self
-            .executor
+            .exec()
             .breakpoints()
             .into_iter()
             .find(|bp| bp.file_id == self.file_id && bp.line == line);

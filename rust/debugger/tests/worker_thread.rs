@@ -1,0 +1,179 @@
+//! The command worker: a long command runs off the UI thread, so the app keeps painting
+//! `running ...` and handling keys while it runs, and delivers the result afterwards
+//! (Textual's `@work(thread=True)` `_execute` and its `CommandDone`).
+
+use std::collections::BTreeMap;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use chasm_debugger::ui::app::render::draw;
+use chasm_debugger::ui::app::{
+    App, BreakpointView, CommandExecutor, CommandResult, GatheredPaneData, InitialEvent, KeyCode, KeyEvent,
+};
+use chasm_debugger::ui::layout::FrameView;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+
+/// An executor whose commands wait for the test to release them, in order.
+struct Gated {
+    frame: FrameView,
+    started: Sender<String>,
+    release: Arc<Mutex<Receiver<()>>>,
+}
+
+impl CommandExecutor for Gated {
+    fn execute(&mut self, line: &str) -> CommandResult {
+        self.started.send(line.to_string()).unwrap();
+        // A bounded wait, so a test that fails before releasing the command cannot hang.
+        let released = self.release.lock().unwrap().recv_timeout(Duration::from_secs(20));
+        if released.is_err() && line != "step" {
+            panic!("the test never released {line:?}");
+        }
+        if line == "boom" {
+            panic!("the evm exploded");
+        }
+        CommandResult { lines: vec![format!("ran {line}")], ..CommandResult::default() }
+    }
+    fn snapshot(&self) -> Option<&FrameView> {
+        Some(&self.frame)
+    }
+    fn file_id(&self) -> i64 {
+        0
+    }
+    fn finished(&self) -> bool {
+        false
+    }
+    fn describe_stop(&mut self, _frame: &FrameView) -> Vec<String> {
+        Vec::new()
+    }
+    fn gather(&mut self, _frame: &FrameView) -> GatheredPaneData {
+        GatheredPaneData::default()
+    }
+    fn source_text(&self, _key: &str) -> Option<String> {
+        Some(String::new())
+    }
+    fn breakpoints(&self) -> Vec<BreakpointView> {
+        Vec::new()
+    }
+    fn gas_by_line(&self) -> BTreeMap<(i64, usize), u64> {
+        BTreeMap::new()
+    }
+}
+
+fn app() -> (App, Receiver<String>, Sender<()>) {
+    let (started, started_rx) = channel();
+    let (release_tx, release_rx) = channel();
+    let executor = Gated {
+        frame: FrameView { line: 1, source_key: Some("A.sol".to_string()), ..FrameView::default() },
+        started,
+        release: Arc::new(Mutex::new(release_rx)),
+    };
+    let app = App::new(Box::new(executor), InitialEvent::Paused, Vec::new(), 100, 30);
+    (app, started_rx, release_tx)
+}
+
+fn screen(app: &App) -> String {
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 100, 30));
+    draw(app, &mut buffer);
+    (0..30)
+        .map(|y| (0..100).map(|x| buffer[(x, y)].symbol().to_string()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn type_command(app: &mut App, text: &str) {
+    for ch in text.chars() {
+        app.handle_key(KeyEvent { code: KeyCode::Char(ch), ctrl: false, shift: false, alt: false, super_key: false });
+    }
+    app.handle_key(KeyEvent { code: KeyCode::Enter, ctrl: false, shift: false, alt: false, super_key: false });
+}
+
+fn wait_for(app: &mut App) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !app.poll_worker() {
+        assert!(Instant::now() < deadline, "the worker never reported");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn the_ui_keeps_painting_while_a_command_runs() {
+    let (mut app, started, release) = app();
+    type_command(&mut app, "continue");
+    app.spawn_effects();
+    assert_eq!(started.recv_timeout(Duration::from_secs(10)).unwrap(), "continue");
+
+    // The command is still running: the status bar says so and the UI is not blocked.
+    assert!(app.busy && app.worker_running());
+    assert!(screen(&app).contains("running ..."), "the status bar shows the running state");
+    assert!(!app.poll_worker(), "no result yet");
+
+    // Typing still edits the prompt, and a second command is refused with a bell.
+    for ch in "abc".chars() {
+        app.handle_key(KeyEvent { code: KeyCode::Char(ch), ctrl: false, shift: false, alt: false, super_key: false });
+    }
+    assert_eq!(app.prompt.value(), "abc");
+    app.handle_key(KeyEvent { code: KeyCode::Enter, ctrl: false, shift: false, alt: false, super_key: false });
+    app.spawn_effects();
+    assert_eq!(app.bells, 1, "the busy guard rings the bell");
+    assert!(started.try_recv().is_err(), "the second command did not start");
+
+    // Resizing, toggling the low-level panes and drawing mid-command must not wait on
+    // the busy session; if they did, this scoped thread would never report back.
+    let (done_tx, done_rx) = channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            app.resize(80, 24);
+            app.handle_key(KeyEvent { code: KeyCode::F(2), ctrl: false, shift: false, alt: false, super_key: false });
+            app.refresh_panes();
+            done_tx.send(()).unwrap();
+        });
+        done_rx.recv_timeout(Duration::from_secs(5)).expect("the UI must not wait for the running command");
+    });
+
+    release.send(()).unwrap();
+    wait_for(&mut app);
+    assert!(!app.busy && !app.worker_running());
+    let shown = screen(&app);
+    assert!(shown.contains("ran continue"), "the output lands in the log:\n{shown}");
+    assert!(shown.contains("(chasm) continue"), "the echo is added when the command is done:\n{shown}");
+}
+
+#[test]
+fn a_worker_that_vanishes_does_not_wedge_the_prompt() {
+    // The executor's thread dies without reporting (the sender is dropped): `busy` must
+    // clear, or the prompt would ignore every key from then on.
+    let (started, _started_rx) = channel();
+    let (release_tx, release_rx) = channel::<()>();
+    drop(release_tx);
+    let executor = Gated {
+        frame: FrameView { line: 1, source_key: Some("A.sol".to_string()), ..FrameView::default() },
+        started,
+        release: Arc::new(Mutex::new(release_rx)),
+    };
+    let mut app = App::new(Box::new(executor), InitialEvent::Paused, Vec::new(), 100, 30);
+    type_command(&mut app, "step");
+    app.spawn_effects();
+    wait_for(&mut app);
+    assert!(!app.busy && !app.worker_running());
+}
+
+#[test]
+fn a_panicking_command_becomes_an_error_line() {
+    let (mut app, started, release) = app();
+    type_command(&mut app, "boom");
+    app.spawn_effects();
+    started.recv_timeout(Duration::from_secs(10)).unwrap();
+    release.send(()).unwrap();
+    wait_for(&mut app);
+    assert!(!app.busy, "a dead worker must not leave the prompt wedged");
+    assert!(screen(&app).contains("panic: the evm exploded"));
+    // The session is still usable afterwards.
+    type_command(&mut app, "next");
+    app.spawn_effects();
+    started.recv_timeout(Duration::from_secs(10)).unwrap();
+    release.send(()).unwrap();
+    wait_for(&mut app);
+    assert!(screen(&app).contains("ran next"));
+}

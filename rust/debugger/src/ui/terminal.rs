@@ -7,9 +7,9 @@
 //! blocks until input, a toast expiry, or a cursor blink, and every
 //! event redraws the frame.
 //!
-//! Commands run through [`App::execute_effects`] on the driver thread. Python runs them
-//! on a Textual worker so the UI keeps repainting during a long `continue`; the recorded
-//! screens are all at command boundaries, and the state transitions are identical.
+//! Commands run on a worker thread ([`App::spawn_effects`]), as Python runs them on a
+//! Textual worker, so the UI keeps painting `running ...` and reading input during a long
+//! `continue`; [`App::poll_worker`] delivers the result like `CommandDone`.
 
 use std::io::{self, Write};
 use std::panic;
@@ -192,7 +192,13 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
     let result = (|| -> io::Result<()> {
         loop {
             sync_clock(app);
-            app.execute_effects_timed(&mut sync_clock);
+            // Commands run on a worker thread, so the loop keeps painting and reading
+            // input while `continue` runs; the result is collected as `CommandDone`.
+            app.spawn_effects();
+            while app.poll_worker() {
+                sync_clock(app);
+                app.spawn_effects();
+            }
             for text in app.take_copied() {
                 let result = crate::clipboard::copy(&text);
                 if result.is_err() {
@@ -207,6 +213,9 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
             }
             let blink_in = Duration::from_millis(500);
             let mut timeout = app.next_toast_expiry().unwrap_or(blink_in).min(blink_in);
+            if app.worker_running() {
+                timeout = timeout.min(Duration::from_millis(16));
+            }
             if app.auto_scrolling() {
                 timeout = timeout.min(Duration::from_millis(1000 / 60));
             }
@@ -221,11 +230,6 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                 Event::Key(key) => {
                     if let Some(key) = translate_key(key) {
                         app.handle_key(key);
-                        if app.busy {
-                            // Show `running ...` before a blocking command, as the
-                            // Textual worker leaves the UI painting while the EVM runs.
-                            terminal.draw(|frame| crate::ui::app::render::draw_frame(app, frame))?;
-                        }
                     }
                 }
                 Event::Resize(width, height) => app.resize(width, height),

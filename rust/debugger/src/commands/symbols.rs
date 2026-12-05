@@ -7,7 +7,7 @@
 //! `dispatch.py` is ported beside this module ([`super::dispatch`]) because these verbs
 //! are its only consumer.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::artifact::Artifact;
 use crate::commands::dispatch::{Entry, entries, find_selector};
@@ -74,7 +74,7 @@ fn signature_listing(artifact: &Artifact) -> CommandResult {
 pub fn info_address(proc: &mut CommandProcessor, args: &[String]) -> CmdResult {
     let (contract, target) = split_contract(&args.join(""));
     let (artifact, code) = address_code(proc, &contract, &target)?;
-    let disassembly: Rc<Disassembly> = proc.session.code_index().disassembly_shared(&code).clone();
+    let disassembly: Arc<Disassembly> = proc.session.code_index().disassembly_shared(&code).clone();
     if target.is_empty() {
         return Ok(address_listing(artifact.as_ref(), &disassembly));
     }

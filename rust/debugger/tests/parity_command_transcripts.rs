@@ -8,9 +8,9 @@
 //! supplied through the processor's traits from the recorded stub answers, exactly as the
 //! generator stubbed them on the Python side.
 
-use std::cell::RefCell;
+use std::sync::Mutex;
 use std::collections::{HashMap, VecDeque};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use chasm_debugger::commands::processor::{
     AsmRow, AssemblyRunner, CheatArgument, CheatExecutor, Clipboard, CommandEventRecord,
@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 mod common;
 use common::*;
 
-type Queue = Rc<RefCell<VecDeque<Value>>>;
+type Queue = Arc<Mutex<VecDeque<Value>>>;
 
 fn parity_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity/reference")
@@ -39,11 +39,11 @@ fn reference() -> Value {
 }
 
 fn queue(items: &Value) -> Queue {
-    Rc::new(RefCell::new(items.as_array().cloned().unwrap_or_default().into()))
+    Arc::new(Mutex::new(items.as_array().cloned().unwrap_or_default().into()))
 }
 
 fn pop(queue: &Queue, what: &str) -> Value {
-    queue.borrow_mut().pop_front().unwrap_or_else(|| panic!("unexpected {what}: the recorded queue is empty"))
+    queue.lock().unwrap().pop_front().unwrap_or_else(|| panic!("unexpected {what}: the recorded queue is empty"))
 }
 
 fn text(value: &Value, key: &str) -> String {
@@ -417,7 +417,7 @@ fn run_scenario(scenario: &Value, stop_at_start: bool, console_address: Address)
         ("clipboard", &clipboard),
         ("restart", &restarts),
     ] {
-        assert!(queue.borrow().is_empty(), "{name}: {label} queue has {} unused entr(ies)", queue.borrow().len());
+        assert!(queue.lock().unwrap().is_empty(), "{name}: {label} queue has {} unused entr(ies)", queue.lock().unwrap().len());
     }
 
     processor.session.detach();

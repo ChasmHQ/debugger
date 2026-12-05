@@ -1,7 +1,7 @@
 //! Differential replay of session frame transitions, the backtrace and breakpoint hits.
 
 use std::collections::{BTreeMap, HashMap};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use chasm_debugger::artifact::Artifact;
 use chasm_debugger::breakpoints::BreakpointSet;
@@ -120,8 +120,8 @@ fn frame_at(workshop: &Workshop, address: Address, pc: usize, internals: Vec<Int
         artifact_name: Some(workshop.artifact.name.clone()),
         artifact_source_key: Some(workshop.artifact.source_key.clone()),
         pc,
-        pc_map: Some(Rc::new(PcMap::new(&workshop.artifact.deployed_bytecode, &workshop.artifact.deployed_source_map, &workshop.line_indexes))),
-        decl_pcs: Rc::new(workshop.declarations.clone()),
+        pc_map: Some(Arc::new(PcMap::new(&workshop.artifact.deployed_bytecode, &workshop.artifact.deployed_source_map, &workshop.line_indexes))),
+        decl_pcs: Arc::new(workshop.declarations.clone()),
         internal: internals,
     }
 }

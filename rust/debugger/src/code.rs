@@ -10,7 +10,7 @@
 //! than duplicated here.
 
 use std::collections::{BTreeMap, HashMap};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use revm::primitives::keccak256;
 
@@ -32,9 +32,9 @@ pub struct CodeIndex {
     project: Project,
     line_indexes: HashMap<i64, LineIndex>,
     artifact_cache: HashMap<[u8; 33], Option<String>>,
-    pcmap_cache: HashMap<[u8; 33], Option<Rc<PcMap>>>,
-    disasm_cache: HashMap<[u8; 33], Rc<Disassembly>>,
-    decl_cache: HashMap<[u8; 33], Rc<BTreeMap<usize, LocalVar>>>,
+    pcmap_cache: HashMap<[u8; 33], Option<Arc<PcMap>>>,
+    disasm_cache: HashMap<[u8; 33], Arc<Disassembly>>,
+    decl_cache: HashMap<[u8; 33], Arc<BTreeMap<usize, LocalVar>>>,
 }
 
 impl CodeIndex {
@@ -73,23 +73,23 @@ impl CodeIndex {
         let key = code_key(code, is_create);
         if !self.pcmap_cache.contains_key(&key) {
             let source_map = if is_create { &artifact.source_map } else { &artifact.deployed_source_map };
-            let pcmap = (!source_map.is_empty()).then(|| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
+            let pcmap = (!source_map.is_empty()).then(|| Arc::new(PcMap::new(code, source_map, &self.line_indexes)));
             self.pcmap_cache.insert(key, pcmap);
         }
         self.pcmap_cache.get(&key).and_then(|cached| cached.as_deref())
     }
 
     /// Shared pc map, so a live frame can hold it while the index caches it.
-    pub fn pcmap_shared(&mut self, code: &[u8], artifact: Option<&Artifact>, is_create: bool) -> Option<Rc<PcMap>> {
+    pub fn pcmap_shared(&mut self, code: &[u8], artifact: Option<&Artifact>, is_create: bool) -> Option<Arc<PcMap>> {
         let source_map = artifact.map(|artifact| if is_create { artifact.source_map.clone() } else { artifact.deployed_source_map.clone() })?;
         self.pcmap_from_map(code, Some(&source_map), is_create)
     }
 
     /// Build or reuse the pc map for a code object from its source map text.
-    pub fn pcmap_from_map(&mut self, code: &[u8], source_map: Option<&str>, is_create: bool) -> Option<Rc<PcMap>> {
+    pub fn pcmap_from_map(&mut self, code: &[u8], source_map: Option<&str>, is_create: bool) -> Option<Arc<PcMap>> {
         let key = code_key(code, is_create);
         if !self.pcmap_cache.contains_key(&key) {
-            let pcmap = source_map.filter(|source_map| !source_map.is_empty()).map(|source_map| Rc::new(PcMap::new(code, source_map, &self.line_indexes)));
+            let pcmap = source_map.filter(|source_map| !source_map.is_empty()).map(|source_map| Arc::new(PcMap::new(code, source_map, &self.line_indexes)));
             self.pcmap_cache.insert(key, pcmap);
         }
         self.pcmap_cache.get(&key).and_then(Clone::clone)
@@ -99,19 +99,19 @@ impl CodeIndex {
         self.disassembly_shared(code).as_ref()
     }
 
-    pub fn disassembly_shared(&mut self, code: &[u8]) -> &Rc<Disassembly> {
+    pub fn disassembly_shared(&mut self, code: &[u8]) -> &Arc<Disassembly> {
         let key = code_key(code, false);
-        self.disasm_cache.entry(key).or_insert_with(|| Rc::new(Disassembly::new(code)))
+        self.disasm_cache.entry(key).or_insert_with(|| Arc::new(Disassembly::new(code)))
     }
 
     /// pc -> local declaration for this code object, built once and shared.
-    pub fn declarations_shared(&mut self, code: &[u8], pcmap: Option<&PcMap>, is_create: bool, locals: &LocalsIndex) -> Rc<BTreeMap<usize, LocalVar>> {
+    pub fn declarations_shared(&mut self, code: &[u8], pcmap: Option<&PcMap>, is_create: bool, locals: &LocalsIndex) -> Arc<BTreeMap<usize, LocalVar>> {
         let key = code_key(code, is_create);
         if !self.decl_cache.contains_key(&key) {
             let declarations = pcmap.map(|pcmap| declaration_pcs(pcmap, locals)).unwrap_or_default();
-            self.decl_cache.insert(key, Rc::new(declarations));
+            self.decl_cache.insert(key, Arc::new(declarations));
         }
-        Rc::clone(self.decl_cache.get(&key).expect("declarations cached"))
+        Arc::clone(self.decl_cache.get(&key).expect("declarations cached"))
     }
 
     /// Snap a source line to the nearest line with code and return its pcs.

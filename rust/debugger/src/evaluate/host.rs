@@ -5,8 +5,7 @@
 //! session hands the hook its engine, frame and readable locals through `ConditionHook`
 //! instead, so nothing here needs a second borrow of the session.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use chasm_revm_core::DebugEngine;
 use revm::primitives::{Bytes, U256};
@@ -123,14 +122,14 @@ pub fn evaluate_in_session(session: &mut LiveSession, evaluator: &mut Evaluator,
 
 /// The breakpoint-condition hook: Python's `make_eval_hook(evaluator)` with
 /// `want_bool=True` and the frame's locals as bindings.
-pub fn condition_hook(evaluator: Rc<RefCell<Evaluator>>, project: Project) -> Box<ConditionHook> {
+pub fn condition_hook(evaluator: Arc<Mutex<Evaluator>>, project: Project) -> Box<ConditionHook> {
     Box::new(move |engine: &DebugEngine, frame: &EvmFrameState, locals: &[LocalValue], expression: &str| {
         let artifact = frame.artifact_name.as_ref().and_then(|name| project.artifacts.values().find(|artifact| &artifact.name == name));
         let gas_remaining = engine.snapshot().map(|raw| raw.gas_remaining).unwrap_or(0);
         let mut host = EngineHost { engine, sender: frame.sender, value: frame.value, gas_remaining };
         let eval_frame = EvalFrame { artifact, calldata: &frame.calldata, sender: frame.sender, value: frame.value };
         let bindings = available_locals(locals);
-        let mut evaluator = evaluator.borrow_mut();
+        let mut evaluator = evaluator.lock().expect("the evaluator lock is never poisoned");
         match evaluator.evaluate(&mut host, &eval_frame, expression, false, true, &bindings) {
             Ok(crate::evaluate::evaluator::EvalOutcome::Bool(holds)) => Ok(holds),
             Ok(_) => Ok(true),

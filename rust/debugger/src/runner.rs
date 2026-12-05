@@ -229,7 +229,7 @@ fn run_foundry(parsed: &Parsed, script: &str) -> i32 {
 /// are evaluated against the paused frame. Without it every condition would hold.
 pub fn install_condition_hook(session: &mut crate::session::evm::LiveSession) {
     let project = session.project().clone();
-    let evaluator = std::rc::Rc::new(std::cell::RefCell::new(crate::evaluate::evaluator::Evaluator::new(project.clone())));
+    let evaluator = std::sync::Arc::new(std::sync::Mutex::new(crate::evaluate::evaluator::Evaluator::new(project.clone())));
     session.set_condition_hook(crate::evaluate::host::condition_hook(evaluator, project));
 }
 

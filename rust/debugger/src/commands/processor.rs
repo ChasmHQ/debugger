@@ -129,7 +129,7 @@ impl EvalOutcome {
 }
 
 /// Solidity expression evaluation at a breakpoint. Ported from `evaluate.Evaluator`.
-pub trait ExpressionEvaluator {
+pub trait ExpressionEvaluator: Send {
     fn evaluate(&mut self, session: &mut LiveSession, expression: &str, keep: bool, frame: Option<usize>, internal: Option<usize>) -> Result<EvalOutcome, String>;
 
     /// Backs `ptype`. Python's `Evaluator.type_of` falls out of the same inference, so
@@ -205,7 +205,7 @@ pub struct CheatArgument {
 }
 
 /// The Foundry cheatcode engine behind `vm.<name>(...)`.
-pub trait CheatExecutor {
+pub trait CheatExecutor: Send {
     /// Python's `is_cheat_literal`.
     fn is_literal(&self, text: &str) -> bool;
     /// Python's `encode_cheat_call`: parse the literals, pick the overload, encode.
@@ -225,7 +225,7 @@ pub struct AsmRow {
 }
 
 /// Inline assembly at the prompt.
-pub trait AssemblyRunner {
+pub trait AssemblyRunner: Send {
     /// Python's `has_builtin_head`.
     fn has_builtin_head(&self, line: &str) -> bool;
     /// Python's `lexes`.
@@ -235,12 +235,12 @@ pub trait AssemblyRunner {
 }
 
 /// `reset` / `run`: re-run the target script, with or without new arguments.
-pub trait RestartFactory {
+pub trait RestartFactory: Send {
     fn restart(&mut self, session: &mut LiveSession, argv: Option<Vec<String>>) -> Result<SessionEvent, String>;
 }
 
 /// The system clipboard, as `misc.cmd_copy` calls it.
-pub trait Clipboard {
+pub trait Clipboard: Send {
     /// Put `text` on the clipboard and return the tool used, or the failure text.
     fn copy(&mut self, text: &str) -> Result<String, String>;
 }

@@ -193,3 +193,12 @@ impl CommandExecutor for LiveExecutor {
         self.processor.session.exit_error.clone()
     }
 }
+
+#[cfg(test)]
+mod send_probe {
+    fn assert_send<T: Send>() {}
+    #[test]
+    fn live_executor_is_send() {
+        assert_send::<super::LiveExecutor>();
+    }
+}

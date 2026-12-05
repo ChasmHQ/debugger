@@ -8,7 +8,7 @@
 //! JUMP and only show up in the source map's `i`/`o` jump markers.
 
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use revm::primitives::{Address, U256};
 
@@ -38,9 +38,9 @@ pub struct EvmFrameState {
     /// Program counter of the frame's next instruction (the engine reports it pre-op),
     /// matching Python's `computation.code.program_counter`.
     pub pc: usize,
-    pub pc_map: Option<Rc<PcMap>>,
+    pub pc_map: Option<Arc<PcMap>>,
     /// pc -> the local variable that instruction allocates.
-    pub decl_pcs: Rc<BTreeMap<usize, LocalVar>>,
+    pub decl_pcs: Arc<BTreeMap<usize, LocalVar>>,
     pub internal: Vec<InternalFrame>,
 }
 

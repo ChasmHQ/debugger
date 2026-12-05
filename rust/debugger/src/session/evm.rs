@@ -93,14 +93,14 @@ pub enum HostReply {
 
 /// The cheatcode seam: Python's `apply_cheat` lives behind this, so the session core
 /// does not depend on the cheatcode table. Console and unknown addresses never reach it.
-pub trait CheatHandler {
+pub trait CheatHandler: Send {
     fn apply(&mut self, engine: &DebugEngine, caller: Address, data: &[u8]) -> HostReply;
 }
 
 /// What drives a multi-transaction target: Python's `RevmTestsDriver` runs deploy,
 /// `setUp` and each selected test inside one session run, so `continue` from one test's
 /// last pause lands on the next test's breakpoint instead of "program finished".
-pub trait TransactionDriver {
+pub trait TransactionDriver: Send {
     /// Called when a transaction finishes. Return `Ok(true)` after queueing the next
     /// transaction to keep the current resume going, `Ok(false)` when the target is done,
     /// or `Err` when the target itself failed (recorded as `exit_error`).
@@ -109,7 +109,7 @@ pub trait TransactionDriver {
 
 /// Evaluates a breakpoint condition in the paused frame: the engine (paused), the frame,
 /// its readable locals, and the condition text.
-pub type ConditionHook = dyn FnMut(&DebugEngine, &EvmFrameState, &[LocalValue], &str) -> Result<bool, String>;
+pub type ConditionHook = dyn FnMut(&DebugEngine, &EvmFrameState, &[LocalValue], &str) -> Result<bool, String> + Send;
 
 /// forge-std's console.sol and `vm` addresses, as the engine routes them to the host.
 pub use chasm_revm_core::{CHEATCODE_ADDRESS as VM_ADDRESS, CONSOLE_ADDRESS};
