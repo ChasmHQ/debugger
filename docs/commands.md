@@ -5,6 +5,16 @@ expressions are Solidity and the machine underneath is the EVM.
 
 [back to README](../README.md)
 
+### Tab completion in the native TUI
+
+In the Rust debugger's fullscreen prompt, press `Tab` to complete a command name or an
+`info` topic. For example, `cont<Tab>` becomes `continue`, and `info loca<Tab>` becomes
+`info locals`. If several names match, the prompt grows to their common prefix and a
+notification lists up to 12 candidates; if none match, it is left unchanged and the
+bell rings. Enter still executes the command. The command palette is separate, and
+interactive Tab completion is not available in the line-oriented `--console` mode.
+The original Python frontend has not been changed.
+
 ## Execution
 
 | Command | Meaning here |

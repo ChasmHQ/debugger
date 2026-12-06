@@ -89,6 +89,82 @@ fn type_command(app: &mut App, text: &str) {
     app.handle_key(KeyEvent { code: KeyCode::Enter, ctrl: false, shift: false, alt: false, super_key: false });
 }
 
+fn key(app: &mut App, code: KeyCode) {
+    app.handle_key(KeyEvent::new(code));
+}
+
+fn enter_text(app: &mut App, text: &str) {
+    for ch in text.chars() {
+        key(app, KeyCode::Char(ch));
+    }
+}
+
+#[test]
+fn tab_completes_commands_and_info_without_running_them() {
+    let (mut app, _, _) = app();
+    enter_text(&mut app, "cont");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "continue");
+    assert!(app.take_effects().is_empty(), "completion must not execute the command");
+
+    app.handle_key(KeyEvent::ctrl(KeyCode::Char('u')));
+    enter_text(&mut app, "info loca");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "info locals");
+    assert!(app.take_effects().is_empty());
+
+    app.handle_key(KeyEvent::ctrl(KeyCode::Char('u')));
+    enter_text(&mut app, "i reg");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "i registers", "Tab expands an alias when a longer name matches");
+}
+
+#[test]
+fn tab_handles_ambiguity_selection_and_text_around_the_cursor() {
+    let (mut app, _, _) = app();
+    enter_text(&mut app, "co");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "co");
+    assert!(app.toast_regions().iter().any(|(toast, _)| toast.title == "Completions"));
+
+    app.handle_key(KeyEvent::ctrl(KeyCode::Char('u')));
+    enter_text(&mut app, "cont extra 名");
+    for _ in 0..8 { key(&mut app, KeyCode::Left); }
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "continue extra 名");
+
+    app.handle_key(KeyEvent::ctrl(KeyCode::Char('a')));
+    app.handle_key(KeyEvent { code: KeyCode::Char('a'), ctrl: true, shift: true, alt: false, super_key: false });
+    enter_text(&mut app, "continue");
+    for _ in 0..5 { key(&mut app, KeyCode::Left); }
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "continue", "existing token suffix is not duplicated");
+
+    app.handle_key(KeyEvent { code: KeyCode::Char('a'), ctrl: true, shift: true, alt: false, super_key: false });
+    enter_text(&mut app, "cont");
+    app.handle_key(KeyEvent { code: KeyCode::Char('a'), ctrl: true, shift: true, alt: false, super_key: false });
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "continue", "a selected prefix is replaced");
+}
+
+#[test]
+fn tab_no_match_and_modified_tab_do_not_change_prompt() {
+    let (mut app, _, _) = app();
+    enter_text(&mut app, "名");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "名");
+    assert_eq!(app.take_effects(), vec![chasm_debugger::ui::app::Effect::Bell]);
+    app.handle_key(KeyEvent { code: KeyCode::Tab, ctrl: false, shift: true, alt: false, super_key: false });
+    assert_eq!(app.prompt.value(), "名");
+    assert!(app.take_effects().is_empty());
+
+    app.handle_key(KeyEvent::super_key(KeyCode::Char('p')));
+    assert!(app.palette_open());
+    key(&mut app, KeyCode::Tab);
+    assert!(app.palette_open(), "prompt completion does not intercept the palette");
+    assert_eq!(app.prompt.value(), "名");
+}
+
 fn wait_for(app: &mut App) {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !app.poll_worker() {
@@ -109,6 +185,12 @@ fn the_ui_keeps_painting_while_a_command_runs() {
     assert!(screen(&app).contains("running ..."), "the status bar shows the running state");
     assert!(!app.poll_worker(), "no result yet");
 
+    // Completion uses the static command registry, not the locked live session.
+    enter_text(&mut app, "cont");
+    key(&mut app, KeyCode::Tab);
+    assert_eq!(app.prompt.value(), "continue");
+    app.handle_key(KeyEvent::ctrl(KeyCode::Char('u')));
+
     // Typing still edits the prompt, and a second command is refused with a bell.
     for ch in "abc".chars() {
         app.handle_key(KeyEvent { code: KeyCode::Char(ch), ctrl: false, shift: false, alt: false, super_key: false });
@@ -126,13 +208,19 @@ fn the_ui_keeps_painting_while_a_command_runs() {
         scope.spawn(|| {
             app.resize(80, 24);
             app.handle_key(KeyEvent { code: KeyCode::F(2), ctrl: false, shift: false, alt: false, super_key: false });
+            app.handle_key(KeyEvent { code: KeyCode::F(9), ctrl: false, shift: false, alt: false, super_key: false });
             app.refresh_panes();
             done_tx.send(()).unwrap();
         });
-        done_rx.recv_timeout(Duration::from_secs(5)).expect("the UI must not wait for the running command");
+        let result = done_rx.recv_timeout(Duration::from_secs(5));
+        // Release even on failure, so a regression cannot leave the scoped thread hung.
+        release.send(()).unwrap();
+        result.expect("the UI must not wait for the running command");
     });
+    app.spawn_effects();
+    assert_eq!(app.bells, 2, "F9 while busy rings the bell");
 
-    release.send(()).unwrap();
+
     wait_for(&mut app);
     assert!(!app.busy && !app.worker_running());
     let shown = screen(&app);

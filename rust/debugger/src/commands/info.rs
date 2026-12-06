@@ -10,6 +10,12 @@ use crate::commands::result::{CmdResult, CommandResult};
 use crate::commands::values::{addr, calldata, event_name, grouped, python_bool, short, wei};
 use crate::decode::{ArgValue, decode_calldata};
 
+/// Topics and aliases accepted by `info`, also used by the TUI's Tab completion.
+pub const INFO_TOPICS: &[&str] = &[
+    "registers", "r", "reg", "breakpoints", "b", "break", "watchpoints", "frame",
+    "args", "locals", "storage", "gas", "logs", "sources", "functions", "address",
+];
+
 pub fn cmd_info(proc: &mut CommandProcessor, args: &[String], _rest: &str) -> CmdResult {
     if args.is_empty() {
         return Ok(CommandResult {

@@ -374,7 +374,12 @@ bound on this pass:
   `AssemblyRunner`, `RestartFactory`, `Clipboard`, `CommandExecutor`) is `Send`.
   The gate cannot record a wall-clock repaint, so `tests/worker_thread.rs` pins the
   behaviour with a gated executor (5 mutants, all rejected, after a first run
-  showed a survivor in the vanished-worker path).
+  showed a survivor in the vanished-worker path). F9 checks `busy` before reading
+  breakpoints, so it does not block on the worker's session lock; cursor blinking
+  has its own deadline rather than restarting on every worker poll. A caught worker
+  panic does not invoke the terminal-restoring panic hook. On exit the terminal is
+  restored before detaching, but detachment can still wait for an in-flight command:
+  prompt cancellation and bounded shutdown are not yet gated.
 - **TUI, input and mouse:** prompt selection, horizontal scrolling, word motion,
   cut, local clipboard paste and bracketed paste are gated. Live drag highlight and
   copying on release are gated across source, low-level panes, columns and the log,

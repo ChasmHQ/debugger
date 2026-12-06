@@ -915,16 +915,16 @@ impl App {
         let effects = self.take_effects();
         for effect in effects {
             match effect {
-                Effect::RunCommand { line, echo } => {
+                Effect::RunCommand { line, echo: _ } => {
                     let executor = std::sync::Arc::clone(&self.executor);
                     let (sender, receiver) = std::sync::mpsc::channel();
                     self.worker = Some(receiver);
                     std::thread::spawn(move || {
                         // `_execute` turns anything that escapes into an error line, since a
                         // worker that never reports would leave `busy` set for good.
-                        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let outcome = crate::ui::terminal::catch_worker_panic(|| {
                             executor.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).execute(&line)
-                        }));
+                        });
                         let result = outcome.unwrap_or_else(|panic| {
                             let reason = panic
                                 .downcast_ref::<&str>()
@@ -1477,6 +1477,12 @@ impl App {
     }
 
     fn toggle_breakpoint(&mut self) {
+        // The running command owns the executor lock. Match run_command's busy guard
+        // before consulting breakpoints so F9 never blocks the terminal event loop.
+        if self.busy {
+            self.effects.push(Effect::Bell);
+            return;
+        }
         let Some(frame) = self.frame.clone() else {
             self.effects.push(Effect::Bell);
             return;
@@ -1768,8 +1774,67 @@ impl App {
 
     fn handle_prompt_key(&mut self, event: KeyEvent) {
         let before = self.prompt.selection();
-        self.prompt_key(event);
+        if event.code == KeyCode::Tab && !event.ctrl && !event.shift && !event.alt && !event.super_key {
+            self.complete_prompt();
+        } else {
+            self.prompt_key(event);
+        }
         self.sync_prompt_scroll(before);
+    }
+
+    /// Complete the command or `info` topic at the cursor without executing it. Only
+    /// registered names are offered; completion never needs to lock the running session.
+    fn complete_prompt(&mut self) {
+        let (a, b) = self.prompt.selection();
+        let (low, high) = (a.min(b), a.max(b));
+        let chars = &self.prompt.value;
+        let start = if low != high {
+            low
+        } else {
+            chars[..low].iter().rposition(|ch| ch.is_whitespace()).map_or(0, |index| index + 1)
+        };
+        let prefix: String = chars[start..high].iter().collect();
+        let before: String = chars[..start].iter().collect();
+        let words: Vec<&str> = before.split_whitespace().collect();
+        let names = match words.as_slice() {
+            [] => crate::commands::processor::verb_names(),
+            ["info" | "i"] => crate::commands::info::INFO_TOPICS.to_vec(),
+            _ => Vec::new(),
+        };
+        let mut matches: Vec<&str> = names.into_iter().filter(|name| name.starts_with(&prefix)).collect();
+        matches.sort_unstable();
+        matches.dedup();
+        // A complete alias can also prefix its full name (`cont` / `continue`).
+        // Prefer longer completions so Tab can expand it, without changing Enter.
+        if matches.iter().any(|name| name.len() > prefix.len()) {
+            matches.retain(|name| name.len() > prefix.len());
+        }
+        if matches.is_empty() {
+            self.effects.push(Effect::Bell);
+            return;
+        }
+        // Names are ASCII, but count characters rather than bytes for Prompt::replace.
+        let common: String = matches[0].chars().enumerate().take_while(|(index, ch)| {
+            matches.iter().all(|name| name.chars().nth(*index) == Some(*ch))
+        }).map(|(_, ch)| ch).collect();
+        // If the text to the right is already part of the candidate, replace the whole
+        // token so completing `con|tinue` does not duplicate `tinue`.
+        let token_end = if low == high {
+            chars[high..].iter().position(|ch| ch.is_whitespace()).map_or(chars.len(), |offset| high + offset)
+        } else {
+            high
+        };
+        let whole: String = chars[start..token_end].iter().collect();
+        let already_present = whole.starts_with(&common) && matches.iter().any(|name| name.starts_with(&whole));
+        let end = if common.starts_with(&whole) { token_end } else { high };
+        let replacement: Vec<char> = if already_present { prefix.chars().collect() } else { common.chars().collect() };
+        self.prompt.replace(&replacement, start as isize, end as isize);
+        if matches.len() > 1 {
+            // Keep the input visible and do not put suggestions into command history.
+            let shown = matches.iter().take(12).copied().collect::<Vec<_>>().join("  ");
+            let suffix = if matches.len() > 12 { format!("  … (+{})", matches.len() - 12) } else { String::new() };
+            self.notify(format!("{shown}{suffix}"), "Completions", "information", 5);
+        }
     }
 
     /// The Input's bindings, then printable characters.

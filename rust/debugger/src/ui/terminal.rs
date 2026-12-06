@@ -35,6 +35,24 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static MOUSE_CAPTURE: AtomicBool = AtomicBool::new(false);
 static BRACKETED_PASTE: AtomicBool = AtomicBool::new(false);
 
+thread_local! {
+    // The command worker catches panics and reports them to the UI. Its panic must not
+    // run the terminal's fatal-panic hook before catch_unwind gets a chance to handle it.
+    static HANDLED_WORKER_PANIC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(super) fn catch_worker_panic<F, R>(command: F) -> std::thread::Result<R>
+where
+    F: FnOnce() -> R,
+{
+    HANDLED_WORKER_PANIC.with(|handling| {
+        let previous = handling.replace(true);
+        let result = panic::catch_unwind(panic::AssertUnwindSafe(command));
+        handling.set(previous);
+        result
+    })
+}
+
 /// Restore the terminal without going through the guard, so the panic hook can call it.
 fn restore_terminal() {
     if !ACTIVE.swap(false, Ordering::SeqCst) {
@@ -62,6 +80,9 @@ fn install_panic_hook() {
     ONCE.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
+            if HANDLED_WORKER_PANIC.with(std::cell::Cell::get) {
+                return;
+            }
             restore_terminal();
             previous(info);
         }));
@@ -181,6 +202,8 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
     let mut last_tick = Instant::now();
+    let blink_period = Duration::from_millis(500);
+    let mut next_blink = Instant::now() + blink_period;
     let mut last_row: Option<u16> = None;
     let mut sync_clock = |app: &mut App| {
         let now = Instant::now();
@@ -211,7 +234,13 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
             if app.quit_requested {
                 break;
             }
-            let blink_in = Duration::from_millis(500);
+            let now = Instant::now();
+            if now >= next_blink {
+                app.cursor_visible = !app.cursor_visible;
+                next_blink = now + blink_period;
+                continue;
+            }
+            let blink_in = next_blink.saturating_duration_since(now);
             let mut timeout = app.next_toast_expiry().unwrap_or(blink_in).min(blink_in);
             if app.worker_running() {
                 timeout = timeout.min(Duration::from_millis(16));
@@ -220,9 +249,6 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
                 timeout = timeout.min(Duration::from_millis(1000 / 60));
             }
             if !event::poll(timeout)? {
-                if timeout == blink_in {
-                    app.cursor_visible = !app.cursor_visible;
-                }
                 continue;
             }
             sync_clock(app);
@@ -255,7 +281,27 @@ pub fn run(app: &mut App, no_mouse: bool) -> io::Result<()> {
         Ok(())
     })();
 
-    app.detach();
+    // Detaching may need to wait for a running command's session lock. Restore the
+    // terminal first, so the alternate screen and raw mode are not left active while
+    // that command finishes.
     drop(guard);
+    app.detach();
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HANDLED_WORKER_PANIC, catch_worker_panic};
+
+    #[test]
+    fn worker_panic_flag_is_scoped_and_restored() {
+        assert!(!HANDLED_WORKER_PANIC.with(std::cell::Cell::get));
+        let result = catch_worker_panic(|| {
+            assert!(HANDLED_WORKER_PANIC.with(std::cell::Cell::get));
+            assert!(catch_worker_panic(|| panic!("worker failure")).is_err());
+            assert!(HANDLED_WORKER_PANIC.with(std::cell::Cell::get));
+        });
+        assert!(result.is_ok());
+        assert!(!HANDLED_WORKER_PANIC.with(std::cell::Cell::get));
+    }
 }
